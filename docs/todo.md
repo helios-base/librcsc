@@ -4,11 +4,26 @@
 各項目には、記録した日付と、元の計画書の節や決定事項の番号を書く。
 対応したら、その項目に、対応した計画書や PR を書き添える。
 
+## 同じオプションを複数受け付ける
+
+- (2026-11-28) ValuePtr に std::vector<std::string>* を足し、analyze() で値を足していく形にする。
+
 ## RCG パーサの高速化 (`docs/plan/2026-11-24-02_rcg-parser-speedup.md`)
 
 - (2026-11-24) soccerwindow2 で rcg のファイルを読む所を、`rcsc::gzread_file()` とメモリの経路 (`Parser::create( data, size )`・`Parser::parse( data, size, handler )`) に替える。soccerwindow2 の別の計画で行う。今の `gzifstream` と `parse( std::istream & )` のままでも解析は速くなるが、`gzifstream` での展開の遅さは残る。(§8)
   - (2026-11-25) 試しのビルドで測った: `MainData::openRCG()` を替えるだけで、ログを開く時間が JSON で約 115 → 54 ms、ULG5 で約 96 → 48 ms、ULG6 で約 77 → 41 ms になる (rcssmonitor と同じ水準)。(§4.7.2)
 - (2026-11-24) simdjson のシンボルを `librcsc.so` から公開しないようにする。librcsc を使うプログラムが別の版の simdjson を使うと、ぶつかるおそれがある。(§8)
+  - (2026-11-25) 調べた方法。develop (`4291244`) の写しで試し、効くことを確かめた (リポジトリは変えていない)。
+    - 今の状態: `librcsc.so` は約 4,800 個のシンボルを公開していて、そのうち 172 個が simdjson のもの (`simdjson::get_active_implementation()`、各 CPU 向けの `dom_parser_implementation`、vtable・typeinfo など)。Linux では `simdjson.h` の `SIMDJSON_DLLIMPORTEXPORT` は空で、simdjson は公開の範囲を指定していない。
+    - 方法:
+      1. `simdjson.cpp` だけを `-fvisibility=hidden -fvisibility-inlines-hidden` でコンパイルする。
+      2. `parser_simdjson.cpp` で、標準のヘッダを先に読み込み、`#include "simdjson/simdjson.h"` を `#pragma GCC visibility push(hidden)` と `#pragma GCC visibility pop` で囲む (標準のヘッダを囲みの中で初めて読み込むと、その宣言まで非公開になるため)。
+      3. `ParserSimdJSON::Impl` を `struct __attribute__(( visibility( "hidden" ) )) ParserSimdJSON::Impl` とする。中に simdjson の型を持つので、そうしないと GCC が `-Wattributes` の警告 (`declared with greater visibility than the type of its field`) を出す。
+    - 結果 (CMake、GCC 13.3): 公開する simdjson のシンボルは 0 個になった (全体では 4,820 → 4,624 個)。`ParserSimdJSON` の公開の API (コンストラクタ、`parse()`、`parseData()`) は公開されたまま。ビルドの警告は 0 で、`ctest` の 19 個 (インストールしたヘッダ、`find_package`、インストールしたツールのテストを含む) はすべて通った。
+    - 実際に入れるときに要ること:
+      - Autotools: Automake では、ライブラリの中の 1 つのファイルだけにフラグを付けられない。`simdjson.cpp` を別の convenience library (`librcsc_rcg.la` に入れる) にして、そこに `-fvisibility=hidden` を付けるか、`#pragma` で囲んで `simdjson/simdjson.cpp` を読み込む包みのファイルを作るかを選ぶ。
+      - 確かめる仕組み: `nm -D --defined-only librcsc.so` に simdjson のシンボルがないことを、テストか CI で確かめる。
+      - Clang でも同じ `#pragma` とフラグが使える。GCC 15 でも警告が出ないかを CI で確かめる。
 - (2026-11-24) ライブ受信 (`ParserSimdJSON::parseData()`、`ParserV4::parseLine()`) の速さ。1 パケットずつの解析で、今は問題にならないため見送った。(§8)
 - (2026-11-24) `rcsc::gzifstream` 自体の速さ (8192 バイトのバッファなど)。(§8)
 - (2026-11-24) v1〜v3 (バイナリ) のパーサの速さ。(§8)
@@ -16,3 +31,14 @@
 - (2026-11-24) `example/` の修正。古いライブラリ名や、ないヘッダ (`rcsc/rcg/factory.h` など) を使っていて、ビルドできない。(§8。`docs/plan/2026-11-21_boost-cmake-maintenance.md` にも記録がある)
 - (2026-11-25) simdjson の On-Demand の対象の CPU を選ぶ手段 (CMake・configure のオプション) は、測って差がなかったため設けなかった。JSON の解析がさらに速くなり、SIMD が効く部分の割合が増えたら、測り直す。(S14、§4.2.2)
 - (2026-11-25) JSON の show のボールの高さ (`ball.z`) と鉛直方向の速さ (`ball.vz`) を読むこと。rcssmonitor は、計画中の 2.5 次元のシミュレータのために `BallT` に `z_`・`vz_` を足して読んでいるが、今のサーバもログもその値を書かず、キーの名前も仮のため見送った。サーバの形式が決まったら、`rcsc::rcg::BallT` に足し、読み込みと書き出し (`serializer_json` など) を直す。今は知らないキーとして飛ばす。(D9、§4.6)
+- (2026-11-26) `rcsc::gzread_file()` が、通常のファイルでないもの (ディレクトリなど) を拒むようにする。`read_raw()` は `seekg( 0, end )` と `tellg()` で大きさを求めて `std::string::resize()` するため、ext4 のディレクトリでは `tellg()` がとても大きな値を返し、`std::length_error` が `gzread_file()` の外に出る (tmpfs では `tellg()` が -1 になり、false を返す)。soccerwindow2 の PR #99 の CI (テスト `rcg_loading`) で見つかり、soccerwindow2 では `gzread_file()` を try/catch で囲んで守った (soccerwindow2 の `docs/plan/2026-11-25-00_rcg-load-in-memory.md` D14)。直すときは、`stat()` (または `std::filesystem::is_regular_file()`) で通常のファイルかを確かめる、`tellg()` の値を確かめる、例外を捕まえて false を返す、などを考え、`run_test_gzread_file` にディレクトリの場合を加える。(S16、§4.3)
+
+## C++20 への移行 (`docs/plan/2026-12-16-00_cxx20-migration.md`)
+
+- (2026-12-16) 文字列の解析と書式を標準の機能に置き換える: `sscanf`・`strtol`・`strtod`・`atoi` など (約 280 か所。サーバのメッセージ、rcg、フォーメーションの解析) → `std::from_chars`、`snprintf` など (約 70 か所) → `std::format`。Logger の printf 形式の公開 API (`dlog.addText()` など) も含む。空白や `+` の扱いなどで解析の結果が変わりやすく、解析の速さにも関わるため、回帰テストを用意してから別の計画で行う。`rcsc/rcg/parser_v4.cpp` の sscanf の書式と引数の型の不一致 (`-Wpedantic` で 13 件。`%hd` に `UInt16 *`、`%x` に `int *`) も、そのときに直す。(D5、§2.2、§8)
+- (2026-12-16) `rcsc/net` のソケット API (`sockaddr_in` のポート番号など) の `htons` などは、`std::endian` に置き換えずに残した。ソケット API のために `<arpa/inet.h>` などがどのみち要るため。(D6、§8)
+- (2026-12-16) C++23 に上げたら、`rcsc::rcg::byteswap16()`・`byteswap32()` (`rcsc/rcg/detail/byteorder.h`) を `std::byteswap` に替える。(S3、§8)
+- (2026-12-16) ビルドに入っていない古いファイルを消すか、`obsolete/` に移す。C++17 でもコンパイルできない: `rcsc/coach/clang_manager.cpp`、`rcsc/coach/player_change_state.cpp`、`rcsc/coach/cycle_data.cpp`、`rcsc/player/player_object_updater.cpp`、`rcsc/player/intercept_simulator_self_v7.cpp`、`rcsc/player/intercept_simulator_self_v13.cpp`、`rcsc/geom/test_qhull_delaunay.cpp`、`rcsc/geom/test_qhull_voronoi.cpp`。(§2.2、§8)
+- (2026-12-16) C++20 への移行の計画で `static constexpr` にしない `static const` のメンバ。`std::string` の 14 (`ServerParam` の `DEFAULT_TEAM_L_START` など、`FormationDT::NAME`、`FormationStatic::NAME`) は、`std::string_view` にすれば constexpr にできるが、型が変わり、利用側の使い方に関わる。`ViewGridMap` の 6 (`PITCH_MAX_X`、`PITCH_MAX_Y`、`PITCH_LENGTH`、`PITCH_WIDTH`、`GRID_X_SIZE`、`GRID_Y_SIZE`) は `std::ceil` で計算するため、C++23 に上げたら constexpr にできる。`Vector2D::INVALIDATED` は、クラスの中では型が完成していないため残す。(S16、§8)
+- (2026-12-16) Boost を使わないようにする。`boost/property_tree` (JSON と INI の読み込み) と Boost.Spirit Classic (`rcsc/clang/clang_parser.cpp`) の代わりが要る。(§2.7、§8)
+- (2026-12-16) 公開のマクロ (`PLAYMODE_STRINGS`、`BALL_STATUS_STRINGS`、`SAY_CHARACTERS`、`CLANG_TYPE_NAMES`) を constexpr の配列にする。利用側が使うため、利用側と合わせて行う。(S10、§8)
