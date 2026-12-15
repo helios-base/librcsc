@@ -147,7 +147,9 @@ AC_CHECK_FUNCS([memset pow rint select socket sqrt strerror strtol])
 # check C++
 ##################################################
 
-AX_CXX_COMPILE_STDCXX_17(noext)
+# C++20 without the GNU extensions: -std=c++20 is always added to CXX.
+# (docs/plan/2026-12-16-00_cxx20-migration.md S2)
+AX_CXX_COMPILE_STDCXX([20], [noext], [mandatory])
 
 ##################################################
 # check boost

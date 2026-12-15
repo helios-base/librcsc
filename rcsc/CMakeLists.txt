@@ -38,12 +38,13 @@ add_library(rcsc SHARED
   )
 
 # the include directory of the public headers (the top source directory in
-# the build tree, PREFIX/include in the installation), and C++17
+# the build tree, PREFIX/include in the installation), and C++20, which the
+# public headers require
 target_include_directories(rcsc PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   )
-target_compile_features(rcsc PUBLIC cxx_std_17)
+target_compile_features(rcsc PUBLIC cxx_std_20)
 
 # zlib is used only inside librcsc (the public headers do not include zlib.h)
 if(ZLIB_FOUND)

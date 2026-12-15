@@ -16,7 +16,7 @@ For a quick start, see [README.md](../README.md).
 
 | Software | Version | Note |
 |---|---|---|
-| C++ compiler | C++17 | GCC or Clang |
+| C++ compiler | C++20 | GCC or Clang. librcsc is compiled with `-std=c++20` (without the GNU extensions) by both builds |
 | CMake | 3.16 or later | for the CMake build (recommended) |
 | Autoconf / Automake / Libtool | | for the Autotools build |
 | Boost | 1.70 or later | only the headers are used (the Boost.System library is not needed) |
@@ -28,6 +28,8 @@ For a quick start, see [README.md](../README.md).
 
 The installed header files of librcsc do not include the Boost headers,
 so the programs using librcsc do not need Boost unless they use it themselves.
+The installed header files require C++20, so the programs using librcsc have to be compiled with C++20
+(see [Using librcsc in other programs](#using-librcsc-in-other-programs)).
 
 librcsc is tested by GitHub Actions on Ubuntu 24.04 (GCC 13.3, CMake 3.31, Boost 1.83)
 and Ubuntu 26.04 (GCC 15.2, CMake 4.5, Boost 1.90) with both CMake and Autotools.
@@ -204,6 +206,14 @@ To check librcsc installed anywhere (e.g. by Autotools), run:
 ./cmake-helper.sh check-tools ~/.local      # the tools run without LD_LIBRARY_PATH
 ```
 
+To check that librcsc is compiled with C++20 without the GNU extensions (the last `-std=` option is `-std=c++20`),
+give the build directory after configuring librcsc (the CI runs it for both builds):
+
+```
+test/check_cxx_standard.sh build    # CMake (the flags.make files of librcsc)
+test/check_cxx_standard.sh .        # Autotools, after ./configure (CXX and CXXFLAGS of Makefile)
+```
+
 The Autotools build runs the same unit tests by `make check`, if it is configured with `--enable-unit-test`
 (see [Building with Autotools](#building-with-autotools)).
 
@@ -273,6 +283,10 @@ Other targets:
 
 ## Using librcsc in other programs
 
+The installed header files of librcsc require C++20, so compile the programs using librcsc with C++20.
+The CMake target `librcsc::rcsc` adds it, but the options printed by pkg-config and `librcsc-config` do not,
+so give `-std=c++20` (or `-std=gnu++20`) yourself with them.
+
 ### CMake
 
 The CMake build installs the CMake package configuration files, with which a CMake project can use librcsc:
@@ -282,7 +296,8 @@ find_package(librcsc CONFIG REQUIRED)
 target_link_libraries(your_program PRIVATE librcsc::rcsc)
 ```
 
-- The imported target `librcsc::rcsc` adds the include directory of librcsc and requires C++17.
+- The imported target `librcsc::rcsc` adds the include directory of librcsc and requires C++20
+  (the standard of your target becomes C++20 or later; whether the GNU extensions are used follows your project).
 - CMake searches `PREFIX` when `PREFIX/bin` is in `PATH` (e.g. `~/.local/bin` on Ubuntu).
   Otherwise, give the installation directory by `-DCMAKE_PREFIX_PATH=PREFIX` (e.g. `-DCMAKE_PREFIX_PATH=$HOME/.local`).
 - A version can be requested, e.g. `find_package(librcsc 2024 CONFIG)`. A newer version of librcsc is accepted

@@ -213,3 +213,13 @@ Each item has the date when the change was made.
   - `FormationParser::checkPositionPair()` (protected) takes `Formation::Ptr` instead of `Formation::ConstPtr`,
     because it completes the position pairs as above.
 - (2026-11-28) Tests: added the unit test `run_test_formation` (`rcsc/formation`, CMake and Autotools).
+- (2026-12-16) C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 1):
+  - librcsc requires a C++20 compiler, and is compiled with `-std=c++20` (without the GNU extensions) by both the CMake and the Autotools builds.
+    Both builds used `-std=c++17` before.
+    The CMake build adds `-std=c++20` even if the default mode of the compiler is `gnu++20` or later.
+  - The programs using librcsc have to be compiled with C++20, because the installed header files require it.
+    The CMake target `librcsc::rcsc` (`find_package(librcsc CONFIG)`) requires C++20, so CMake adds it to the programs using the target.
+    pkg-config and `librcsc-config` do not print `-std=c++20`; give it yourself.
+  - The Autotools build uses `AX_CXX_COMPILE_STDCXX([20], [noext], [mandatory])`. The unused `m4/ax_cxx_compile_stdcxx_14.m4` and `m4/ax_cxx_compile_stdcxx_17.m4` are removed.
+  - Tests: `test/check_cxx_standard.sh` checks that `-std=c++20` is used (run by the CI for both builds).
+    The `installed_headers` test compiles each installed header file with C++20, and the `find_package` test checks that `librcsc::rcsc` requires C++20.

@@ -7,8 +7,11 @@ project(librcsc VERSION 2026 LANGUAGES CXX)
 set(LIBRCSC_SOVERSION 20) # protocol version
 set(LIBRCSC_BUILDVERSION ${LIBRCSC_SOVERSION}.0.0)
 
-# compiler options
-set(CMAKE_CXX_STANDARD 17)
+# compiler options: C++20 without the GNU extensions (-std=c++20), as the
+# Autotools build. Because CMAKE_CXX_STANDARD is set, -std=c++20 is added even
+# if the default mode of the compiler is gnu++20 or later (checked by
+# test/check_cxx_standard.sh in the CI).
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
