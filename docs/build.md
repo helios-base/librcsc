@@ -188,7 +188,8 @@ The tests of the CMake build are:
 | `run_test_game_time` | the unit test of the comparison operators of `rcsc::GameTime` (`rcsc/game_time.h`) in `rcsc/time` (CppUnit) |
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, and truncated gzip files) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
-| `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, and the position pairs read from the formation files in `rcsc/formation/test_data`) (CppUnit) |
+| `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
+| `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc` |

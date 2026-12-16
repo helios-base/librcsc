@@ -43,4 +43,8 @@
 - (2026-12-16) Boost を使わないようにする。`boost/property_tree` (JSON と INI の読み込み) と Boost.Spirit Classic (`rcsc/clang/clang_parser.cpp`) の代わりが要る。(§2.7、§8)
 - (2026-12-16) 公開のマクロ (`PLAYMODE_STRINGS`、`BALL_STATUS_STRINGS`、`SAY_CHARACTERS`、`CLANG_TYPE_NAMES`) を constexpr の配列にする。利用側が使うため、利用側と合わせて行う。(S10、§8)
 - (2026-12-16) `rcsc/coach/coach_visual_sensor.cpp` の `parseV7()`・`parseV6()` の先頭の比較は、条件が逆になっている (`"(see_global "` で始まらないときに 12 文字読み飛ばす)。`"(see_global "` のメッセージは `else if` の側で 9 文字読み飛ばされるが、その後で `)` を探して読み飛ばすため、結果は同じになっている。C++20 への移行の Phase 3 では、挙動を変えないため条件の意味を保った。直すときは、`(ok look ` の場合も含めて、読み飛ばす長さが合うことをテストで確かめる。(4.3.2)
+  - (2026-12-16) 対応した: C++20 への移行の Phase 3 で、条件を正し、知らないメッセージを読まないようにした。テスト `run_test_coach_visual_sensor` を足した。(D13、4.3.2)
 - (2026-12-16) `rcsc/formation/formation_parser_v3.cpp` は、CRLF の行のファイルを読めない。`"End Roles"` と `"End"` の行を `!=` で比べるため、行の末尾の `\r` で失敗する (`"End Samples"` の行は、C++20 への移行の Phase 3 で `starts_with()` にしたので受け付ける)。直すときは、ほかの版のパーサも含めて、行の末尾の `\r` の扱いをそろえ、テストで確かめる。(4.3.2、D12)
+  - (2026-12-16) 対応した: C++20 への移行の Phase 3 で、テキストのパーサ (v1、v2、v3、static、CSV) のすべてが、行の末尾の `\r` を取り除く `rcsc::detail::getline()` (`rcsc/formation/detail/getline.h`) で行を読むようにした。`run_test_formation` に CRLF のテストを足した。(D13、S19、4.3.2)
+- (2026-12-16) `rcsc/formation/formation_parser_v1.cpp` の `parseData()` は、`"End"` の行を読むと学習 (`train()`) をせずに `true` を返す。`"End"` のある v1 のファイルは、データが 0 件のフォーメーションになり、位置が無効になる (`"End"` がなければ、ファイルの終わりで学習する)。直すときは、`"End"` で繰り返しを抜けて学習するようにし、`run_test_formation` の `FormationParserLineEndingTest::testV1` で、データを書いたとおりの値と比べる。(4.3.2)
+  - (2026-12-16) 対応した: C++20 への移行の Phase 3 で、`"End"` で繰り返しを抜けて学習するようにした。`testV1` で、`"End"` がある場合とない場合のデータを比べる。(D14、4.3.2)

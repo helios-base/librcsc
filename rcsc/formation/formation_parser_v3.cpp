@@ -35,6 +35,8 @@
 
 #include "formation_parser_v3.h"
 
+#include "detail/getline.h"
+
 namespace rcsc {
 
 /*-------------------------------------------------------------------*/
@@ -69,7 +71,7 @@ std::string
 FormationParserV3::parseHeader( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -164,7 +166,7 @@ FormationParserV3::parseRoles( std::istream & is,
     for ( int unum = 1; unum <= 11; ++unum )
     {
         std::string line;
-        while ( std::getline( is, line ) )
+        while ( detail::getline( is, line ) )
         {
             if ( line.empty()
                  || line[0] == '#'
@@ -228,7 +230,7 @@ bool
 FormationParserV3::parseBeginRolesTag( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -258,7 +260,7 @@ bool
 FormationParserV3::parseEndRolesTag( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -303,7 +305,7 @@ FormationParserV3::parseData( std::istream & is,
     }
 
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -330,7 +332,7 @@ FormationParserV3::parseDataHeader( std::istream & is,
     int n_line = 0;
 
     // read data header
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         ++n_line;
         if ( line.empty()
@@ -380,7 +382,7 @@ FormationParserV3::parseOneData( std::istream & is,
     //
     // read index
     //
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -416,7 +418,7 @@ FormationParserV3::parseOneData( std::istream & is,
     //
     // read ball data
     //
-    if ( ! std::getline( is, line ) )
+    if ( ! detail::getline( is, line ) )
     {
         std::cerr << "(FormationParserV3::parseOneData) ERROR: failed to read ball data."
                   << " index=" << index << std::endl;
@@ -442,7 +444,7 @@ FormationParserV3::parseOneData( std::istream & is,
 
     for ( int unum = 1; unum <= 11; ++unum )
     {
-        if ( ! std::getline( is, line ) )
+        if ( ! detail::getline( is, line ) )
         {
             std::cerr << "(FormationParserV3::parseOneData) ERROR: failed to read a line."
                       << " index" << index << " unum=" << unum << std::endl;
@@ -481,7 +483,7 @@ bool
 FormationParserV3::parseEnd( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'

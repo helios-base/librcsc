@@ -249,5 +249,11 @@ Each item has the date when the change was made.
   - Two comparisons that did not match the length of their strings are fixed:
     the v3 formation parser accepts the line `End Samples` followed by other characters such as spaces (it failed to parse such a file before),
     and `tableprinter` accepts `--type` by its prefix, as it does the other options.
-  - Tests: added the unit test `run_test_game_time` (`rcsc/time`, CMake and Autotools),
-    and the tests of the line `End Samples` to `run_test_formation`.
+  - The text formation parsers (v1, v2, v3, static and CSV) read the files with CRLF line endings, as the files with LF.
+    They failed to parse such a file before, or, in the CSV format, read the last role name and type with `\r`.
+  - The v1 formation parser trains the formation when the data end with the line `End`, as at the end of the file.
+    It returned without training before, and the positions of such a formation were invalid.
+  - `rcsc::CoachVisualSensor` skips the head of the visual messages (`(see_global `, `(see ` and `(ok look `) by the right length,
+    and does not parse the other messages. The conditions were inverted; the visual messages were read correctly, but the other messages were also parsed.
+  - Tests: added the unit tests `run_test_game_time` (`rcsc/time`) and `run_test_coach_visual_sensor` (`rcsc/coach`) (CMake and Autotools),
+    and the tests of the line `End Samples` and of the CRLF line endings to `run_test_formation`.

@@ -38,3 +38,22 @@ AM_CXXFLAGS = -Wall -W
 AM_LDFLAGS =
 
 CLEANFILES = *~
+
+if UNIT_TEST
+TESTS = \
+	run_test_coach_visual_sensor
+endif
+
+check_PROGRAMS = $(TESTS)
+
+# the visual messages read by rcsc::CoachVisualSensor.
+# librcsc.la is built after this directory. Link the convenience libraries used by CoachVisualSensor.
+run_test_coach_visual_sensor_SOURCES = test_coach_visual_sensor.cpp
+run_test_coach_visual_sensor_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_coach_visual_sensor_LDADD = \
+	librcsc_coach.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(CPPUNIT_LIBS)

@@ -35,6 +35,8 @@
 
 #include "formation_parser_v1.h"
 
+#include "detail/getline.h"
+
 namespace rcsc {
 
 /*-------------------------------------------------------------------*/
@@ -64,7 +66,7 @@ std::string
 FormationParserV1::parseHeader( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -105,7 +107,7 @@ FormationParserV1::parseRoles( std::istream & is,
     if ( ! result ) return false;
 
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
@@ -157,11 +159,12 @@ FormationParserV1::parseData( std::istream & is,
     FormationData formation_data;
 
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line == "End" )
         {
-            return true;
+            // the data are trained below, as at the end of the stream
+            break;
         }
 
         //formation::SampleData new_sample;

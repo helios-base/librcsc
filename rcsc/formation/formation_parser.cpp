@@ -35,6 +35,8 @@
 
 #include "formation_parser.h"
 
+#include "detail/getline.h"
+
 #include <fstream>
 #include <string_view>
 #include <cstring>
@@ -140,7 +142,7 @@ FormationParser::create( const std::string & filepath )
 
     std::ifstream fin( filepath.c_str() );
     std::string line;
-    while ( std::getline( fin, line ) )
+    while ( detail::getline( fin, line ) )
     {
         if ( line.empty() ) continue;
         if ( line[0] == '#' ) continue;

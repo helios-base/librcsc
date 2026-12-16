@@ -37,6 +37,8 @@
 
 #include "formation_static.h"
 
+#include "detail/getline.h"
+
 #include <cstring>
 
 namespace rcsc {
@@ -48,7 +50,7 @@ std::string
 get_value_line( std::istream & is )
 {
     std::string buf;
-    while ( std::getline( is, buf ) )
+    while ( detail::getline( is, buf ) )
     {
         if ( buf.empty()
              || buf.front() == '#' )

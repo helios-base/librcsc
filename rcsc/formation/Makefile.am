@@ -49,6 +49,10 @@ librcsc_formationinclude_HEADERS = \
 #	formation_sbsp.h
 #	formation_uva.h
 
+# reading the lines of the text formation files (not installed)
+noinst_HEADERS = \
+	detail/getline.h
+
 AM_CPPFLAGS = -I$(top_srcdir)
 AM_CFLAGS = -Wall -W
 AM_CXXFLAGS = -Wall -W
