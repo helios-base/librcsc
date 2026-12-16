@@ -1190,7 +1190,7 @@ LocalizationDefault::Impl::getDistRange( const double & seen_dist,
 
  */
 LocalizationDefault::LocalizationDefault()
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
 
 }

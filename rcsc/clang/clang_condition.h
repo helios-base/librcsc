@@ -64,7 +64,7 @@ public:
     };
 
     //! smart pointer type
-    typedef std::shared_ptr< CLangCondition > Ptr;
+    using Ptr = std::shared_ptr< CLangCondition >;
 
 private:
 

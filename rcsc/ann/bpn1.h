@@ -154,12 +154,12 @@ template < std::size_t INPUT,
            typename FuncO = SigmoidFunc >
 class BPNetwork1 {
 public:
-    typedef double value_type; //!< typedef of the value type
+    using value_type = double; //!< alias of the value type
 
-    //! typedef of the input array type that uses template parameter.
-    typedef std::array< value_type, INPUT > input_array;
-    //! typedef of the output array type that uses template parameter.
-    typedef std::array< value_type, OUTPUT > output_array;
+    //! alias of the input array type that uses template parameter.
+    using input_array = std::array< value_type, INPUT >;
+    //! alias of the output array type that uses template parameter.
+    using output_array = std::array< value_type, OUTPUT >;
 
 private:
 

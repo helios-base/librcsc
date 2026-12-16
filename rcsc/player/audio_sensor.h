@@ -56,9 +56,9 @@ namespace rcsc {
 class AudioSensor {
 private:
 
-    //! typedef of the say message parser container
-    typedef std::unordered_map< char, SayMessageParser::Ptr > ParserMap;
-    typedef std::unordered_map< std::string, FreeformMessageParser::Ptr > FreeformParserMap;
+    //! alias of the say message parser container
+    using ParserMap = std::unordered_map< char, SayMessageParser::Ptr >;
+    using FreeformParserMap = std::unordered_map< std::string, FreeformMessageParser::Ptr >;
 
     //! player message parsers
     ParserMap M_say_message_parsers;

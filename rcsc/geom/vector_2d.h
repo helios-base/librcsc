@@ -44,11 +44,6 @@ namespace rcsc {
   \brief 2D point vector class
 */
 class Vector2D {
-    // : public boost::addable< Vector2D >
-    // , public boost::subtractable< Vector2D >
-    // , public multipliable2< Vector2D, double >
-    // , public dividable2< Vector2D, double >
-
 public:
 
     //! constant threshold value for calculation error

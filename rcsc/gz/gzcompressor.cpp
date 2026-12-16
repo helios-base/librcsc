@@ -316,7 +316,7 @@ public:
 
 */
 GZCompressor::GZCompressor( const int level )
-    : M_impl( new Impl( level ) )
+    : M_impl( std::make_unique< Impl >( level ) )
 {
 
 }
@@ -360,7 +360,7 @@ GZCompressor::compress( const char * src_buf,
 
 */
 GZDecompressor::GZDecompressor()
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
 
 }

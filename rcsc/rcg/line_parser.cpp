@@ -317,9 +317,9 @@ parse_lines( const std::vector< LineRef > & lines,
     blocks.reserve( threads );
     for ( std::size_t i = 0; i < threads; ++i )
     {
-        blocks.emplace_back( new Block( lines.size() * i / threads,
-                                        lines.size() * ( i + 1 ) / threads,
-                                        handler ) );
+        blocks.emplace_back( std::make_unique< Block >( lines.size() * i / threads,
+                                                        lines.size() * ( i + 1 ) / threads,
+                                                        handler ) );
     }
 
     std::vector< std::thread > workers;

@@ -165,7 +165,7 @@ public:
     /*!
       \brief get a pointer to the teammate (or self) object, specified by uniform number
       \param unum target uniform number
-      \return const pointer to the AbstractPlayerObject instance or NULL
+      \return const pointer to the AbstractPlayerObject instance or nullptr
     */
     const AbstractPlayerObject * ourPlayer( const int unum ) const
     {
@@ -176,7 +176,7 @@ public:
     /*!
       \brief get a pointer to the opponent object, specified by uniform number
       \param unum target uniform number
-      \return const pointer to the AbstractPlayerObject instance or NULL
+      \return const pointer to the AbstractPlayerObject instance or nullptr
     */
     const AbstractPlayerObject * theirPlayer( const int unum ) const
     {

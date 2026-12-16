@@ -460,7 +460,7 @@ TeamGraphic::fromRawXpm( const char * const * xpm_data )
     //
     for ( int i = 0; i < xpm_n_color; ++i, ++xpm_data )
     {
-        std::shared_ptr< std::string > ptr( new std::string( *xpm_data ) );
+        std::shared_ptr< std::string > ptr = std::make_shared< std::string >( *xpm_data );
         M_colors.push_back( ptr );
     }
 
@@ -484,9 +484,9 @@ TeamGraphic::fromRawXpm( const char * const * xpm_data )
 
             Index index( index_x, index_y );
 
-            XpmTile::Ptr tile( new XpmTile( ( max_x - start_x ) / xpm_cpp, // width
-                                            max_y - start_y, // height
-                                            xpm_cpp ) );
+            XpmTile::Ptr tile = std::make_shared< XpmTile >( ( max_x - start_x ) / xpm_cpp, // width
+                                                             max_y - start_y, // height
+                                                             xpm_cpp );
 
             for ( int y = start_y; y < max_y; ++y )
             {
@@ -573,7 +573,7 @@ TeamGraphic::addXpmTile( const int x,
     }
 
     const Index index( x, y );
-    XpmTile::Ptr tile( new XpmTile( xpm_width, xpm_height, xpm_cpp ) );
+    XpmTile::Ptr tile = std::make_shared< XpmTile >( xpm_width, xpm_height, xpm_cpp );
 
     //
     // colors
@@ -581,7 +581,7 @@ TeamGraphic::addXpmTile( const int x,
     const size_t color_max( 1 + xpm_n_color );
     for ( size_t i = 1; i < color_max; ++i )
     {
-        std::shared_ptr< std::string > new_col( new std::string( xpm_tile[i] ) );
+        std::shared_ptr< std::string > new_col = std::make_shared< std::string >( xpm_tile[i] );
         std::shared_ptr< std::string > col = findColor( *new_col );
         if ( col )
         {

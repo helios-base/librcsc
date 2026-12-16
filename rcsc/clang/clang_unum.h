@@ -46,10 +46,10 @@ class CLangUnumSet {
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< CLangUnumSet > Ptr;
+    using Ptr = std::shared_ptr< CLangUnumSet >;
 
     //! set container type
-    typedef std::set< int > Set;
+    using Set = std::set< int >;
 
     static const int All;
 

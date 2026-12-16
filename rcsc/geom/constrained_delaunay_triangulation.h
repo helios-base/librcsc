@@ -66,8 +66,8 @@ class ConstrainedDelaunayTriangulation
     : public DelaunayTriangulationCore {
 public:
 
-    typedef std::pair< int, int > ConstraintSegment; //!< constraint segment (pair of vertex Id)
-    typedef std::vector< ConstraintSegment > ConstraintCont; //!< constraint segment container type
+    using ConstraintSegment = std::pair< int, int >; //!< constraint segment (pair of vertex Id)
+    using ConstraintCont = std::vector< ConstraintSegment >; //!< constraint segment container type
 
 private:
 
@@ -189,7 +189,7 @@ public:
       \brief find triangle that contains pos from the computed triangle set.
       Uses the search strategy selected by setSearchMethod() (default: WALK).
       \param pos coordinates of the target point
-      \return const pointer to the found triangle. if no triangle, NULL is returned.
+      \return const pointer to the found triangle. if no triangle, nullptr is returned.
      */
     const Triangle * findTriangleContains( const Vector2D & pos ) const;
 

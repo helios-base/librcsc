@@ -77,7 +77,7 @@ gzfilterstreambuf::gzfilterstreambuf( std::streambuf & strm,
       M_input_buf( nullptr ),
       M_output_buf( nullptr ),
       M_write_buf( nullptr ),
-      M_impl( new Impl() )
+      M_impl( std::make_unique< Impl >() )
 #ifdef HAVE_LIBZ
     , M_level( level )
 #else
@@ -205,8 +205,8 @@ gzfilterstreambuf::writeData( int flush_type )
             M_impl->comp_stream_->zfree = Z_NULL;
             M_impl->comp_stream_->opaque = nullptr;
             M_impl->comp_stream_->avail_in = 0;
-            M_impl->comp_stream_->next_in = 0;
-            M_impl->comp_stream_->next_out = 0;
+            M_impl->comp_stream_->next_in = nullptr;
+            M_impl->comp_stream_->next_out = nullptr;
             M_impl->comp_stream_->avail_out = 0;
 
             if ( deflateInit( M_impl->comp_stream_, M_level ) != Z_OK )
@@ -444,9 +444,9 @@ gzfilterstreambuf::underflow()
             M_impl->decomp_stream_->zfree = Z_NULL;
             M_impl->decomp_stream_->opaque = nullptr;
             M_impl->decomp_stream_->avail_in = 0;
-            M_impl->decomp_stream_->next_in = 0;
+            M_impl->decomp_stream_->next_in = nullptr;
             M_impl->decomp_stream_->avail_out = 0;
-            M_impl->decomp_stream_->next_out = 0;
+            M_impl->decomp_stream_->next_out = nullptr;
 
             if ( inflateInit( M_impl->decomp_stream_ ) != Z_OK )
             {

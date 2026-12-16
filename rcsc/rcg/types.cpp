@@ -748,7 +748,7 @@ ServerParamT::ServerParamT()
       tcp_olcoach_port_( 0 ),
       ws_port_( 0 ),
       ws_allowed_origins_( "" ),
-      impl_( new Impl( this ) )
+      impl_( std::make_shared< Impl >( this ) )
 {
 
 }
@@ -1294,7 +1294,7 @@ PlayerParamT::PlayerParamT()
       foul_detect_probability_delta_factor_( 0.0 ),
       catchable_area_l_stretch_min_( 0.0 ),
       catchable_area_l_stretch_max_( 0.0 ),
-      impl_( new Impl( this ) )
+      impl_( std::make_shared< Impl >( this ) )
 {
 
 }
@@ -1493,7 +1493,7 @@ PlayerTypeT::PlayerTypeT()
       focus_dist_noise_rate_( 0.0125 ),
       land_dist_noise_rate_( 0.00125 ),
       land_focus_dist_noise_rate_( 0.00125 ),
-      impl_( new Impl( this ) )
+      impl_( std::make_shared< Impl >( this ) )
 {
 
 }

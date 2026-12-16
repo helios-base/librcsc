@@ -73,7 +73,7 @@ struct gzfilebuf::Impl {
 
 */
 gzfilebuf::gzfilebuf()
-    : M_impl( new Impl() ),
+    : M_impl( std::make_unique< Impl >() ),
       M_buf_size( 8192 ),
       M_buf( nullptr ),
       M_remained_size( 0 )
@@ -198,7 +198,7 @@ gzfilebuf::open( const char * path,
 
 */
 gzfilebuf *
-gzfilebuf::close() throw()
+gzfilebuf::close() noexcept
 {
 #ifdef HAVE_LIBZ
     if ( this->is_open() )
@@ -344,7 +344,7 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
 
 */
 void
-gzfilebuf::destroyInternalBuffer() throw()
+gzfilebuf::destroyInternalBuffer() noexcept
 {
     if ( M_buf )
     {

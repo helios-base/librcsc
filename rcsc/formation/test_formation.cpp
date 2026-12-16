@@ -61,7 +61,7 @@ using rcsc::Vector2D;
 
 namespace {
 
-typedef std::array< int, 11 > Pairs;
+using Pairs = std::array< int, 11 >;
 
 /*!
   \brief discard std::cerr while this object is alive (for the expected errors)

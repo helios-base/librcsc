@@ -51,9 +51,9 @@ namespace rcg {
 class Serializer {
 public:
 
-    typedef std::shared_ptr< Serializer > Ptr; //!< rcg serializer pointer type
-    typedef Ptr (*Creator)(); //!< rcg serializer creator function
-    typedef rcss::Factory< Creator, int > Creators; //!< creator function holder
+    using Ptr = std::shared_ptr< Serializer >; //!< rcg serializer pointer type
+    using Creator = Ptr (*)(); //!< rcg serializer creator function
+    using Creators = rcss::Factory< Creator, int >; //!< creator function holder
 
     /*!
       \brief factory holder singleton

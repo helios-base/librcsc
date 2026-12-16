@@ -86,13 +86,13 @@ Serializer::create( const int version )
         return ptr;
     }
 
-    if ( version == REC_VERSION_JSON ) ptr = Serializer::Ptr( new SerializerJSON() );
-    else if ( version == REC_VERSION_6 ) ptr = Serializer::Ptr( new SerializerV6() );
-    else if ( version == REC_VERSION_5 ) ptr = Serializer::Ptr( new SerializerV5() );
-    else if ( version == REC_VERSION_4 ) ptr = Serializer::Ptr( new SerializerV4() );
-    else if ( version == REC_VERSION_3 ) ptr = Serializer::Ptr( new SerializerV3() );
-    else if ( version == REC_VERSION_2 ) ptr = Serializer::Ptr( new SerializerV2() );
-    else if ( version == REC_OLD_VERSION ) ptr = Serializer::Ptr( new SerializerV1() );
+    if ( version == REC_VERSION_JSON ) ptr = std::make_shared< SerializerJSON >();
+    else if ( version == REC_VERSION_6 ) ptr = std::make_shared< SerializerV6 >();
+    else if ( version == REC_VERSION_5 ) ptr = std::make_shared< SerializerV5 >();
+    else if ( version == REC_VERSION_4 ) ptr = std::make_shared< SerializerV4 >();
+    else if ( version == REC_VERSION_3 ) ptr = std::make_shared< SerializerV3 >();
+    else if ( version == REC_VERSION_2 ) ptr = std::make_shared< SerializerV2 >();
+    else if ( version == REC_OLD_VERSION ) ptr = std::make_shared< SerializerV1 >();
 
     return ptr;
 }

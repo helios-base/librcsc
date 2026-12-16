@@ -257,3 +257,9 @@ Each item has the date when the change was made.
     and does not parse the other messages. The conditions were inverted; the visual messages were read correctly, but the other messages were also parsed.
   - Tests: added the unit tests `run_test_game_time` (`rcsc/time`) and `run_test_coach_visual_sensor` (`rcsc/coach`) (CMake and Autotools),
     and the tests of the line `End Samples` and of the CRLF line endings to `run_test_formation`.
+- (2026-12-17) The idioms of C++11 to C++17 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 4, in progress):
+  - `nullptr` instead of `NULL` (and of `0` as a null pointer), e.g. the default arguments `const char * color = nullptr` of `rcsc::Logger`.
+  - Type aliases by `using` instead of `typedef`, in the public header files too. The names and the types do not change.
+  - `noexcept` instead of `throw()` (`rcsc::gzfilebuf::close()`). They mean the same since C++17.
+  - `std::make_shared` and `std::make_unique` instead of the smart pointers made by `new`.
+  - Removed an unused include of Boost (`boost/algorithm/string.hpp`) and the commented-out lines of Boost.

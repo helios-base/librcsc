@@ -491,7 +491,7 @@ namespace {
 Serializer::Ptr
 create_v3()
 {
-    Serializer::Ptr ptr( new SerializerV3() );
+    Serializer::Ptr ptr = std::make_shared< SerializerV3 >();
     return ptr;
 }
 

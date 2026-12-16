@@ -40,7 +40,7 @@
 ////////////////////////////////////////////////////////////////////////
 
 struct Match {
-    typedef std::pair< std::string, std::string > Key;
+    using Key = std::pair< std::string, std::string >;
 
     std::string date_;
     std::string name_l_;
@@ -100,7 +100,7 @@ struct Match {
       }
 };
 
-typedef std::map< Match::Key, Match > MatchTable;
+using MatchTable = std::map< Match::Key, Match >;
 
 ////////////////////////////////////////////////////////////////////////
 

@@ -48,8 +48,8 @@ namespace rcsc {
 */
 class AudioCodec {
 public:
-    typedef std::unordered_map< char, int > CharToIntCont; //!< map from char to int
-    typedef std::vector< char > IntToCharCont; //!< map from int to char
+    using CharToIntCont = std::unordered_map< char, int >; //!< map from char to int
+    using IntToCharCont = std::vector< char >; //!< map from int to char
 
     //! constant error value (= std::numeric_limits< double >::max())
     static const double ERROR_VALUE;

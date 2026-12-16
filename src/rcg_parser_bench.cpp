@@ -158,14 +158,14 @@ std::unique_ptr< std::istream >
 open_file( const std::string & path )
 {
 #ifdef HAVE_LIBZ
-    std::unique_ptr< rcsc::gzifstream > fin( new rcsc::gzifstream( path.c_str() ) );
+    std::unique_ptr< rcsc::gzifstream > fin = std::make_unique< rcsc::gzifstream >( path.c_str() );
     if ( ! fin->is_open() )
     {
         return std::unique_ptr< std::istream >();
     }
     return std::unique_ptr< std::istream >( std::move( fin ) );
 #else
-    std::unique_ptr< std::ifstream > fin( new std::ifstream( path, std::ios_base::in | std::ios_base::binary ) );
+    std::unique_ptr< std::ifstream > fin = std::make_unique< std::ifstream >( path, std::ios_base::in | std::ios_base::binary );
     if ( ! fin->is_open() )
     {
         return std::unique_ptr< std::istream >();

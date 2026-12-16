@@ -404,14 +404,14 @@ public:
     /*!
       \brief get parameter entry that has the argument name
       \param long_name long version parameter name string
-      \return parameter entry pointer. if not found, NULL is returned.
+      \return parameter entry pointer. if not found, nullptr is returned.
      */
     ParamEntity::Ptr findLongName( const std::string & long_name );
 
     /*!
       \brief get parameter entry that has the argument name
       \param short_name set of the parameter name character
-      \return parameter entry pointer. if not found, NULL is returned.
+      \return parameter entry pointer. if not found, nullptr is returned.
      */
     ParamEntity::Ptr findShortName( const std::string & short_name );
 

@@ -372,7 +372,7 @@ ParamMap::Registrar::operator()( const std::string & long_name,
         return *this;
     }
 
-    ParamEntity::Ptr ptr( new ParamEntity( long_name, short_name, value_ptr, description ) );
+    ParamEntity::Ptr ptr = std::make_shared< ParamEntity >( long_name, short_name, value_ptr, description );
     M_param_map.add( ptr );
     return *this;
 }

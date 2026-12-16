@@ -317,7 +317,7 @@ WorldModel::WorldModel()
     : M_client_version( 8 ),
       M_localize(),
       M_intercept_table(),
-      M_audio_memory( new AudioMemory() ),
+      M_audio_memory( std::make_shared< AudioMemory >() ),
       M_our_side( NEUTRAL ),
       M_time( -1, 0 ),
       M_sense_body_time( -1, 0 ),
@@ -3816,7 +3816,7 @@ WorldModel::estimateUnknownPlayerUnum()
                                            unum,
                                            unum == M_their_goalie_unum );
             }
-            else // if ( unknown_opponent == NULL )
+            else // if ( unknown_opponent == nullptr )
             {
                 if ( M_unknown_players.size() == 1 )
                 {

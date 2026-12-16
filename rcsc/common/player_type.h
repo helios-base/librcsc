@@ -876,8 +876,8 @@ public:
 */
 class PlayerTypeSet {
 public:
-    //! typedef of the player type contaier. key: id, value: player type
-    typedef std::unordered_map< int, PlayerType > Map;
+    //! alias of the player type contaier. key: id, value: player type
+    using Map = std::unordered_map< int, PlayerType >;
 private:
 
     //! heterogeneous player type container

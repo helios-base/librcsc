@@ -45,7 +45,6 @@
 #include "clang_unum.h"
 
 #include <boost/spirit/include/classic.hpp>
-//#include <boost/bind.hpp>
 
 #include <functional>
 #include <stack>
@@ -646,7 +645,7 @@ public:
 
  */
 CLangParser::CLangParser()
-    : M_impl( new Impl( *this ) )
+    : M_impl( std::make_unique< Impl >( *this ) )
 {
 
 }

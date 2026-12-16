@@ -396,13 +396,13 @@ BodySensor::parse2( const char * msg,
         {
             M_attentionto_side = LEFT;
             M_attentionto_unum
-                = static_cast< int >( std::strtol( attentionto_target + 2, NULL, 10 ) );
+                = static_cast< int >( std::strtol( attentionto_target + 2, nullptr, 10 ) );
         }
         else if ( attentionto_target[0] == 'r' )
         {
             M_attentionto_side = RIGHT;
             M_attentionto_unum
-                = static_cast< int >( std::strtol( attentionto_target + 2, NULL, 10 ) );
+                = static_cast< int >( std::strtol( attentionto_target + 2, nullptr, 10 ) );
         }
         else
         {

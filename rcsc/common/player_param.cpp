@@ -116,7 +116,7 @@ PlayerParam::instance()
 
 */
 PlayerParam::PlayerParam()
-    : M_param_map( new ParamMap( "player_param" ) )
+    : M_param_map( std::make_unique< ParamMap >( "player_param" ) )
 {
     assert( M_param_map );
 

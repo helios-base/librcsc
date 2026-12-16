@@ -314,7 +314,7 @@ namespace {
 Parser::Ptr
 create_v3()
 {
-    Parser::Ptr ptr( new ParserV3() );
+    Parser::Ptr ptr = std::make_shared< ParserV3 >();
     return ptr;
 }
 

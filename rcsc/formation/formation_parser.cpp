@@ -156,7 +156,7 @@ FormationParser::create( const std::string & filepath )
              && line[first] == '{' )
         {
             // std::cerr << "(FormationParser::create) JSON" << std::endl;
-            ptr = FormationParser::Ptr( new FormationParserJSON() );
+            ptr = std::make_shared< FormationParserJSON >();
             return ptr;
         }
     }
@@ -166,7 +166,7 @@ FormationParser::create( const std::string & filepath )
     if ( std::sscanf( line.c_str(), " Method , %31[^,] ", method_name ) == 1 )
     {
         // std::cerr << "(FormationParser::create) CSV" << std::endl;
-        ptr = FormationParser::Ptr( new FormationParserCSV() );
+        ptr = std::make_shared< FormationParserCSV >();
         return ptr;
     }
 
@@ -176,20 +176,20 @@ FormationParser::create( const std::string & filepath )
     if ( n == 2 )
     {
         // std::cerr << "(FormationParser::create) method =" << method_name << " ver = " << ver << std::endl;
-        if ( ver == 3 ) ptr = FormationParser::Ptr( new FormationParserV3() );
-        if ( ver == 2 ) ptr = FormationParser::Ptr( new FormationParserV2() );
-        if ( ver == 1 ) ptr = FormationParser::Ptr( new FormationParserV1() );
+        if ( ver == 3 ) ptr = std::make_shared< FormationParserV3 >();
+        if ( ver == 2 ) ptr = std::make_shared< FormationParserV2 >();
+        if ( ver == 1 ) ptr = std::make_shared< FormationParserV1 >();
     }
     else if ( n == 1 )
     {
         // std::cerr << "(FormationParser::create) method =" << method_name << std::endl;
         if ( std::string_view( method_name ).starts_with( "Static" ) )
         {
-            ptr = FormationParser::Ptr( new FormationParserStatic() );
+            ptr = std::make_shared< FormationParserStatic >();
         }
         else
         {
-            ptr = FormationParser::Ptr( new FormationParserV2() );
+            ptr = std::make_shared< FormationParserV2 >();
         }
     }
     // else

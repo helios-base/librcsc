@@ -41,7 +41,7 @@
 
 namespace {
 
-typedef std::unordered_map< std::string, rcsc::GameMode::Pair > PlayModeMap;
+using PlayModeMap = std::unordered_map< std::string, rcsc::GameMode::Pair >;
 
 /*!
   \class MapHolder

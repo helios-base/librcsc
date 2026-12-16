@@ -384,7 +384,7 @@ public:
 
 
     //! alias of player record container type
-    typedef std::deque< std::pair< GameTime, Player > > PlayerRecord;
+    using PlayerRecord = std::deque< std::pair< GameTime, Player > >;
 
 protected:
 

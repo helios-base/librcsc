@@ -224,7 +224,7 @@ public:
      */
     bool isOpen()
       {
-          return ( M_fout != NULL );
+          return ( M_fout != nullptr );
       }
 
     /*!
@@ -256,7 +256,7 @@ public:
     void addPoint( const std::int32_t level,
                    const double x,
                    const double y,
-                   const char * color = NULL );
+                   const char * color = nullptr );
 
     /*!
       \brief add point info to buffer with cycle, level & message tag 'p'
@@ -266,7 +266,7 @@ public:
      */
     void addPoint( const std::int32_t level,
                    const Vector2D & pos,
-                   const char * color = NULL )
+                   const char * color = nullptr )
       {
           addPoint( level, pos.x, pos.y, color );
       }
@@ -314,7 +314,7 @@ public:
                   const double y1,
                   const double x2,
                   const double y2,
-                  const char * color = NULL );
+                  const char * color = nullptr );
 
     /*!
       \brief add line info to buffer with cycle, level & message tag 'l'
@@ -326,7 +326,7 @@ public:
     void addLine( const std::int32_t level,
                   const Vector2D & start,
                   const Vector2D & end,
-                  const char * color = NULL )
+                  const char * color = nullptr )
       {
           addLine( level, start.x, start.y, end.x, end.y, color );
       }
@@ -382,7 +382,7 @@ public:
                  const double radius,
                  const AngleDeg & start_angle,
                  const double span_angle,
-                 const char * color = NULL );
+                 const char * color = nullptr );
 
     /*!
       \brief add arc info to the buffer. message tag 'a'
@@ -398,7 +398,7 @@ public:
                  const double radius,
                  const AngleDeg & start_angle,
                  const double span_angle,
-                 const char * color = NULL )
+                 const char * color = nullptr )
       {
           addArc( level, center.x, center.y, radius, start_angle, span_angle, color );
       }
@@ -457,7 +457,7 @@ public:
                     const double x,
                     const double y,
                     const double radius,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false );
 
     /*!
@@ -471,7 +471,7 @@ public:
     void addCircle( const std::int32_t level,
                     const Vector2D & center,
                     const double radius,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false )
       {
           addCircle( level, center.x, center.y, radius, color, fill );
@@ -486,7 +486,7 @@ public:
      */
     void addCircle( const std::int32_t level,
                     const Circle2D & circle,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false )
       {
           addCircle( level, circle.center().x, circle.center().y, circle.radius(), color, fill );
@@ -568,7 +568,7 @@ public:
                       const double y2,
                       const double x3,
                       const double y3,
-                      const char * color = NULL,
+                      const char * color = nullptr,
                       const bool fill = false );
 
     /*!
@@ -584,7 +584,7 @@ public:
                       const Vector2D & p1,
                       const Vector2D & p2,
                       const Vector2D & p3,
-                      const char * color = NULL,
+                      const char * color = nullptr,
                       const bool fill = false )
       {
           addTriangle( level,
@@ -604,7 +604,7 @@ public:
      */
     void addTriangle( const std::int32_t level,
                       const Triangle2D & tri,
-                      const char * color = NULL,
+                      const char * color = nullptr,
                       const bool fill = false )
       {
           addTriangle( level,
@@ -702,7 +702,7 @@ public:
                   const double top,
                   const double length,
                   const double width,
-                  const char * color = NULL,
+                  const char * color = nullptr,
                   const bool fill = false );
 
     /*!
@@ -714,7 +714,7 @@ public:
      */
     void addRect( const std::int32_t level,
                   const Rect2D & rect,
-                  const char * color = NULL,
+                  const char * color = nullptr,
                   const bool fill = false )
       {
           addRect( level,
@@ -784,7 +784,7 @@ public:
                     const double max_radius,
                     const AngleDeg & start_angle,
                     const double span_angle,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false );
 
     /*!
@@ -804,7 +804,7 @@ public:
                     const double max_radius,
                     const AngleDeg & start_angle,
                     const double span_angle,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false )
       {
           addSector( level,
@@ -876,7 +876,7 @@ public:
      */
     void addSector( const std::int32_t level,
                     const Sector2D & sector,
-                    const char * color = NULL,
+                    const char * color = nullptr,
                     const bool fill = false );
 
     /*!
@@ -905,7 +905,7 @@ public:
                      const double x,
                      const double y,
                      const char * msg,
-                     const char * color = NULL );
+                     const char * color = nullptr );
 
     /*!
       \brief add message info to buffer with cycle, level & message tag 'm'
@@ -917,7 +917,7 @@ public:
     void addMessage( const std::int32_t level,
                      const Vector2D & pos,
                      const char * msg,
-                     const char * color = NULL )
+                     const char * color = nullptr )
       {
           addMessage( level,
                       pos.x, pos.y, msg,

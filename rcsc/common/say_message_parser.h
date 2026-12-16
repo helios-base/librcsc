@@ -51,7 +51,7 @@ class SayMessageParser {
 public:
 
     //! pointer type alias
-    typedef std::shared_ptr< SayMessageParser > Ptr;
+    using Ptr = std::shared_ptr< SayMessageParser >;
 
 private:
 

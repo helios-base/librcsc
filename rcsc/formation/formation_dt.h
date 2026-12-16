@@ -69,7 +69,7 @@ public:
     static
     Formation::Ptr create()
     {
-        return Formation::Ptr( new FormationDT() );
+        return std::make_shared< FormationDT >();
     }
 
     /*!

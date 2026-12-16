@@ -340,7 +340,7 @@ namespace {
 Serializer::Ptr
 create_v1()
 {
-    Serializer::Ptr ptr( new SerializerV1() );
+    Serializer::Ptr ptr = std::make_shared< SerializerV1 >();
     return ptr;
 }
 

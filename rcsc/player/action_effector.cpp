@@ -1777,7 +1777,7 @@ ActionEffector::queuedNextSelfBody() const
          && M_command_body->type() == PlayerCommand::TURN )
     {
         double moment = 0.0;
-        getTurnInfo( &moment, NULL );
+        getTurnInfo( &moment, nullptr );
         next_angle += moment;
     }
 
@@ -1858,7 +1858,7 @@ ActionEffector::queuedNextBallPos() const
     if ( M_command_body
          && M_command_body->type() == PlayerCommand::KICK )
     {
-        getKickInfo( &accel, NULL );
+        getKickInfo( &accel, nullptr );
     }
 
     vel += accel;
@@ -1883,7 +1883,7 @@ ActionEffector::queuedNextBallVel() const
     if ( M_command_body
          && M_command_body->type() == PlayerCommand::KICK )
     {
-        getKickInfo( &accel, NULL );
+        getKickInfo( &accel, nullptr );
     }
 
     vel += accel;

@@ -47,7 +47,7 @@ namespace rcsc {
 Formation::Ptr
 FormationParserStatic::parseImpl( std::istream & is )
 {
-    Formation::Ptr ptr( new FormationStatic() );
+    Formation::Ptr ptr = std::make_shared< FormationStatic >();
 
     if ( ! parseHeader( is, ptr ) ) return Formation::Ptr();
     if ( ! parseData( is, ptr ) ) return Formation::Ptr();

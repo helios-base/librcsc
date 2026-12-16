@@ -662,7 +662,7 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
  */
 PlayerAgent::PlayerAgent()
     : SoccerAgent(),
-      M_impl( new PlayerAgent::Impl( *this ) ),
+      M_impl( std::make_unique< PlayerAgent::Impl >( *this ) ),
       M_debug_client(),
       M_worldmodel(),
       M_fullstate_worldmodel(),
@@ -694,11 +694,11 @@ PlayerAgent::createConsoleClient()
     if ( 1 <= config().offlineClientNumber()
          && config().offlineClientNumber() <= 11 )
     {
-        ptr = std::shared_ptr< AbstractClient >( new OfflineClient() );
+        ptr = std::make_shared< OfflineClient >();
     }
     else
     {
-        ptr = std::shared_ptr< AbstractClient >( new OnlineClient() );
+        ptr = std::make_shared< OnlineClient >();
     }
 
     return ptr;
@@ -841,8 +841,8 @@ PlayerAgent::initImpl( CmdLineParser & cmd_parser )
     AudioCodec::instance().createMap( config().audioShift() );
 
 
-    M_worldmodel.setLocalization( std::shared_ptr< Localization >( new LocalizationDefault() ) );
-    M_fullstate_worldmodel.setLocalization( std::shared_ptr< Localization >( new LocalizationDefault() ) );
+    M_worldmodel.setLocalization( std::make_shared< LocalizationDefault >() );
+    M_fullstate_worldmodel.setLocalization( std::make_shared< LocalizationDefault >() );
 
     return true;
 }

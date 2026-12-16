@@ -168,8 +168,8 @@ public:
       }
 };
 
-//! typedef of the ViewArea container
-typedef std::deque< ViewArea > ViewAreaCont;
+//! alias of the ViewArea container
+using ViewAreaCont = std::deque< ViewArea >;
 
 }
 

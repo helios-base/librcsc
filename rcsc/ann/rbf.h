@@ -47,10 +47,10 @@ namespace rcsc {
 class RBFNetwork {
 public:
 
-    //! typedef of the input value container
-    typedef std::vector< double > input_vector;
-    //! typedef of the output value container
-    typedef std::vector< double > output_vector;
+    //! alias of the input value container
+    using input_vector = std::vector< double >;
+    //! alias of the output value container
+    using output_vector = std::vector< double >;
 
     /*!
       \struct Unit

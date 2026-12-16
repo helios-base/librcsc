@@ -35,8 +35,6 @@
 
 #include "formation_static.h"
 
-#include <boost/algorithm/string.hpp>
-
 #include <algorithm>
 #include <cstdio>
 
@@ -119,7 +117,7 @@ FormationStatic::train( const FormationData & data )
 FormationData::Ptr
 FormationStatic::toData() const
 {
-    FormationData::Ptr ptr( new FormationData() );
+    FormationData::Ptr ptr = std::make_shared< FormationData >();
 
     FormationData::Data d;
 

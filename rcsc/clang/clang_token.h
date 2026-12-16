@@ -49,10 +49,10 @@ class CLangToken {
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< const CLangToken > ConstPtr;
+    using ConstPtr = std::shared_ptr< const CLangToken >;
 
     // container type
-    typedef std::vector< ConstPtr > Cont;
+    using Cont = std::vector< ConstPtr >;
 
 protected:
 

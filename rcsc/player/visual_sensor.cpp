@@ -170,7 +170,7 @@ VisualSensor::VisualSensor()
       M_their_team_name( "" )
 {
     using namespace rcsc;
-    typedef std::pair< std::string, MarkerID > MarkerPair;
+    using MarkerPair = std::pair< std::string, MarkerID >;
 
     M_marker_map.insert( MarkerPair( "g l", Goal_L ) );
     M_marker_map.insert( MarkerPair( "g r", Goal_R ) );
@@ -555,7 +555,7 @@ VisualSensor::parseMarker( const char * tok,
     }
 
     // read dir
-    info->dir_ = std::strtod( tok, NULL );
+    info->dir_ = std::strtod( tok, nullptr );
     if ( info->dir_ == -HUGE_VAL
          || info->dir_ == HUGE_VAL )
     {
@@ -685,7 +685,7 @@ VisualSensor::parseLine( const char * tok,
     }
 
     // read dir
-    info->dir_ = std::strtod( tok, NULL );
+    info->dir_ = std::strtod( tok, nullptr );
     if ( info->dir_ == -HUGE_VAL
          || info->dir_== HUGE_VAL )
     {
@@ -749,7 +749,7 @@ VisualSensor::parseBall( const char * tok,
     {
         info->dist_chng_ = std::strtod( tok, &next );
         tok = next;
-        info->dir_chng_ = std::strtod( tok, NULL );
+        info->dir_chng_ = std::strtod( tok, nullptr );
         info->has_vel_ = true;
         if ( info->dist_chng_ == -HUGE_VAL
              || info->dist_chng_ == HUGE_VAL
@@ -909,7 +909,7 @@ VisualSensor::parsePlayer( const char * tok,
         }
         else
         {
-            info->arm_ = std::strtod( tok, NULL );
+            info->arm_ = std::strtod( tok, nullptr );
         }
     }
     // <DIST> <DIR> <DISTCH> <DIRCH> <BODY> <HEAD>
@@ -920,7 +920,7 @@ VisualSensor::parsePlayer( const char * tok,
         info->dist_chng_ = std::strtod( tok, &next ); tok = next;
         info->dir_chng_  = std::strtod( tok, &next ); tok = next;
         info->body_ = std::strtod( tok, &next ); tok = next;
-        info->face_ = std::strtod( tok, NULL );
+        info->face_ = std::strtod( tok, nullptr );
         info->has_vel_ = true;
     }
     // <DIST> <DIR> <DISTCH> <DIRCH> <BODY>
@@ -930,7 +930,7 @@ VisualSensor::parsePlayer( const char * tok,
         info->dir_  = std::strtod( tok, &next ); tok = next;
         info->dist_chng_ = std::strtod( tok, &next ); tok = next;
         info->dir_chng_  = std::strtod( tok, &next ); tok = next;
-        info->body_ = std::strtod( tok, NULL );
+        info->body_ = std::strtod( tok, nullptr );
         info->face_ = 0.0;
         info->has_vel_ = true;
     }
@@ -954,7 +954,7 @@ VisualSensor::parsePlayer( const char * tok,
         else
         {
             info->dist_chng_ = tmp;
-            info->dir_chng_ = std::strtod( tok, NULL );
+            info->dir_chng_ = std::strtod( tok, nullptr );
         }
     }
     // <DIST> <DIR> <POINTDIR>
@@ -973,14 +973,14 @@ VisualSensor::parsePlayer( const char * tok,
         }
         else
         {
-            info->arm_ = std::strtod( tok, NULL );
+            info->arm_ = std::strtod( tok, nullptr );
         }
     }
     // <DIST> <DIR>
     else if ( n_space == 2 )
     {
         info->dist_ = std::strtod( tok, &next ); tok = next;
-        info->dir_  = std::strtod( tok, NULL );
+        info->dir_  = std::strtod( tok, nullptr );
     }
     else
     {

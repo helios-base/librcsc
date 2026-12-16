@@ -757,7 +757,7 @@ namespace {
 Serializer::Ptr
 create_json()
 {
-    Serializer::Ptr ptr( new SerializerJSON() );
+    Serializer::Ptr ptr = std::make_shared< SerializerJSON >();
     return ptr;
 }
 

@@ -428,12 +428,12 @@ main( int argc, char** argv )
 
     if ( output_file.ends_with( ".gz" ) )
     {
-        fout = std::shared_ptr< std::ostream >( new rcsc::gzofstream( output_file.c_str() ) );
+        fout = std::make_shared< rcsc::gzofstream >( output_file.c_str() );
     }
     else
     {
-        fout = std::shared_ptr< std::ostream >( new std::ofstream( output_file.c_str(),
-                                                                   std::ios_base::out | std::ios_base::binary ) );
+        fout = std::make_shared< std::ofstream >( output_file.c_str(),
+                                                  std::ios_base::out | std::ios_base::binary );
     }
 
     if ( ! fout

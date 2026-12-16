@@ -95,7 +95,7 @@ public:
     };
 
     //! type of marker map container
-    typedef std::unordered_map< MarkerID, Vector2D > MarkerMap;
+    using MarkerMap = std::unordered_map< MarkerID, Vector2D >;
 
 private:
 

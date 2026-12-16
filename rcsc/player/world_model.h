@@ -790,7 +790,7 @@ public:
     /*!
       \brief get state specified by game time
       \param t game time
-      \return const pointer to the WorldState instance. if not found, returns NULL
+      \return const pointer to the WorldState instance. if not found, returns nullptr
     */
     WorldState::ConstPtr getState( const GameTime & t ) const
     {
@@ -911,7 +911,7 @@ public:
     /*!
       \brief get a teammate (or self) specified by uniform number
       \param unum wanted player's uniform number
-      \return const pointer to the AbstractPlayerObject instance or NULL
+      \return const pointer to the AbstractPlayerObject instance or nullptr
     */
     const AbstractPlayerObject * ourPlayer( const int unum ) const
       {
@@ -922,7 +922,7 @@ public:
     /*!
       \brief get an opponent specified by uniform number
       \param unum wanted player's uniform number
-      \return const pointer to the AbstractPlayerObject instance or NULL
+      \return const pointer to the AbstractPlayerObject instance or nullptr
     */
     const AbstractPlayerObject * theirPlayer( const int unum ) const
       {
@@ -958,7 +958,7 @@ private:
       \param last last iterator of PlayerObject pointer container
       \param count_thr accuracy count threshold
       \param with_goalie if this value is false, goalie is ignored.
-      \return if found, const pointer to the PlayerOjbect. else NULL
+      \return if found, const pointer to the PlayerOjbect. else nullptr
     */
     const PlayerObject * getFirstPlayer( const PlayerObject::Cont & players,
                                          const int count_thr,
@@ -987,7 +987,7 @@ public:
       \brief get teammate nearest to self with confidence count check
       \param count_thr accuracy count threshold
       \param with_goalie include goalie if true
-      \return if found, const pointer to the PlayerOjbect. else NULL
+      \return if found, const pointer to the PlayerOjbect. else nullptr
     */
     const PlayerObject * getTeammateNearestToSelf( const int count_thr,
                                                    const bool with_goalie = true ) const
@@ -1001,7 +1001,7 @@ public:
       \brief get opponent nearest to self with accuracy count check
       \param count_thr accuracy count threshold
       \param with_goalie include goalie if true
-      \return if found, const pointer to the PlayerOjbect. else NULL
+      \return if found, const pointer to the PlayerOjbect. else nullptr
     */
     const PlayerObject * getOpponentNearestToSelf( const int count_thr,
                                                    const bool with_goalie = true ) const
@@ -1041,7 +1041,7 @@ public:
       \brief get teammate nearest to with with confidence count check
       \param count_thr accuracy count threshold
       \param with_goalie include goalie if true
-      \return if found, const pointer to the PlayerOjbect. else NULL
+      \return if found, const pointer to the PlayerOjbect. else nullptr
     */
     const PlayerObject * getTeammateNearestToBall( const int count_thr,
                                                    const bool with_goalie = true ) const
@@ -1055,7 +1055,7 @@ public:
       \brief get opponent nearest to ball with confidence count check
       \param count_thr accuracy count threshold
       \param with_goalie include goalie if true
-      \return if found, const pointer to the PlayerOjbect. else NULL
+      \return if found, const pointer to the PlayerOjbect. else nullptr
     */
     const PlayerObject * getOpponentNearestToBall( const int count_thr,
                                                    const bool with_goalie = true ) const
@@ -1387,13 +1387,13 @@ public:
 
     /*!
       \brief get a goalie teammate (include self)
-      \return if found pointer to goalie object, otherwise NULL
+      \return if found pointer to goalie object, otherwise nullptr
     */
     const AbstractPlayerObject * getOurGoalie() const;
 
     /*!
       \get opponent goalie pointer
-      \return if found pointer to goalie object, otherwise NULL
+      \return if found pointer to goalie object, otherwise nullptr
      */
     const AbstractPlayerObject * getTheirGoalie() const;
 
@@ -1406,7 +1406,7 @@ private:
       \param count_thr confidence count threshold
       \param dist_to_point variable pointer to store the distance
       from retuned player to point
-      \return if found, pointer to player object, othewise NULL
+      \return if found, pointer to player object, othewise nullptr
      */
     const PlayerObject * getPlayerNearestTo( const Vector2D & point,
                                              const PlayerObject::Cont & players,
@@ -1465,7 +1465,7 @@ public:
       \param count_thr confidence count threshold
       \param dist_to_point variable pointer to store the distance
       from retuned player to point
-      \return if found, pointer to player object, othewise NULL
+      \return if found, pointer to player object, othewise nullptr
     */
     const PlayerObject * getTeammateNearestTo( const Vector2D & point,
                                                const int count_thr,
@@ -1480,7 +1480,7 @@ public:
       \param count_thr accuracy count threshold
       \param dist_to_point variable pointer to store the distance
       from retuned player to point
-      \return if found, pointer to player object, othewise NULL
+      \return if found, pointer to player object, othewise nullptr
      */
     const PlayerObject * getTeammateNearestTo( const PlayerObject * p,
                                                const int count_thr,
@@ -1496,7 +1496,7 @@ public:
       \param count_thr accuracy count threshold
       \param dist_to_point variable pointer to store the distance
       from retuned player to point
-      \return if found pointer to player object, othewise NULL
+      \return if found pointer to player object, othewise nullptr
     */
     const PlayerObject * getOpponentNearestTo( const Vector2D & point,
                                                const int count_thr,
@@ -1511,7 +1511,7 @@ public:
       \param count_thr accuracy count threshold
       \param dist_to_point variable pointer to store the distance
       from retuned player to point
-      \return if found, pointer to player object, othewise NULL
+      \return if found, pointer to player object, othewise nullptr
      */
     const PlayerObject * getOpponentNearestTo( const PlayerObject * p,
                                          const int count_thr,

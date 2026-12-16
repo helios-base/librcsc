@@ -135,8 +135,8 @@ TeamNameLoader::print( std::ostream & os ) const
 
 class Scheduler {
 public:
-    typedef std::pair< int, int > MatchId;
-    typedef std::vector< MatchId > MatchCont;
+    using MatchId = std::pair< int, int >;
+    using MatchCont = std::vector< MatchId >;
 
 private:
     int M_total_teams;
@@ -369,7 +369,7 @@ main( int argc, char** argv )
                 return 1;
             }
 
-            long num = std::strtol( argv[i], NULL, 10 );
+            long num = std::strtol( argv[i], nullptr, 10 );
             if ( num == LONG_MAX
                  || num == LONG_MIN
                  || num < 1 )

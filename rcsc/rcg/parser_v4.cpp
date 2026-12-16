@@ -923,7 +923,7 @@ namespace {
 Parser::Ptr
 create_v4()
 {
-    Parser::Ptr ptr( new ParserV4() );
+    Parser::Ptr ptr = std::make_shared< ParserV4 >();
     return ptr;
 }
 

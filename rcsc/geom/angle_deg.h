@@ -43,14 +43,6 @@ namespace rcsc {
   \brief degree wrapper class
 */
 class AngleDeg {
-    // : public boost::addable< AngleDeg >
-    // , public boost::addable2< AngleDeg, double >
-    // , public boost::addable2_left< double,  AngleDeg >
-    // , public boost::subtractable< AngleDeg >
-    // , public boost::subtractable2< AngleDeg, double >
-    // , public boost::subtractable2_left< double, AngleDeg >
-    // , public boost::multipliable2< AngleDeg, double >
-    // , public boost::dividable2< AngleDeg, double >
 private:
     //! degree, NOT radian
     double M_degree;

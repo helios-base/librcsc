@@ -132,7 +132,7 @@ public:
     };
 
 
-    typedef std::vector< PlayerT > PlayerCont; //!< player information container
+    using PlayerCont = std::vector< PlayerT >; //!< player information container
 
 private:
 

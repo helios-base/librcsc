@@ -62,7 +62,7 @@ edge_pairs[3] = { std::pair< std::size_t, std::size_t >( 0, 1 ),
 constexpr double VERTEX_MERGE_DIST2 = 1.0e-6;
 
 //! grid cell coordinate type used by the spatial hash in addVertices().
-typedef std::pair< long, long > GridCell;
+using GridCell = std::pair< long, long >;
 
 /*-------------------------------------------------------------------*/
 struct GridCellHash {

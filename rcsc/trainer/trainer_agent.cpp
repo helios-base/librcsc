@@ -436,12 +436,12 @@ TrainerAgent::Impl::updateServerStatus()
 */
 TrainerAgent::TrainerAgent()
     : SoccerAgent(),
-      M_impl( new Impl( *this ) ),
+      M_impl( std::make_unique< Impl >( *this ) ),
       M_config()
 {
     M_worldmodel.init( M_config.teamName(), NEUTRAL, 999 );
 
-    std::shared_ptr< AudioMemory > audio_memory( new AudioMemory );
+    std::shared_ptr< AudioMemory > audio_memory = std::make_shared< AudioMemory >();
 
     M_worldmodel.setAudioMemory( audio_memory );
 }
@@ -466,11 +466,11 @@ TrainerAgent::createConsoleClient()
 
     if ( config().offlineClientMode() )
     {
-        ptr = std::shared_ptr< AbstractClient >( new OfflineClient() );
+        ptr = std::make_shared< OfflineClient >();
     }
     else
     {
-        ptr = std::shared_ptr< AbstractClient >( new OnlineClient() );
+        ptr = std::make_shared< OnlineClient >();
     }
 
     return ptr;
