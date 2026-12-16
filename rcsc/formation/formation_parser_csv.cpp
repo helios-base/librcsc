@@ -376,7 +376,7 @@ FormationParserCSV::parseData( std::istream & is,
     // read data header
     {
         const std::string line = get_value_line( is );
-        if ( line.compare( 0, 3, "idx" ) != 0 )
+        if ( ! line.starts_with( "idx" ) )
         {
             std::cerr << "(FormationParserCSV::parseData) Illegal header line"
                       << '[' << line << ']' << std::endl;

@@ -48,6 +48,7 @@
 #include <algorithm>
 #include <numbers>
 #include <random>
+#include <vector>
 
 using std::min;
 using std::max;
@@ -586,13 +587,11 @@ LocalizationDefault::Impl::updatePointsBy( const WorldModel & wm,
     int initial_size = M_points.size();
 #endif
 
-    M_points.erase( std::remove_if( M_points.begin(),
-                                    M_points.end(),
-                                    [&]( const Vector2D & p )
-                                      {
-                                          return ! sector.contains( p );
-                                      } ),
-                    M_points.end() );
+    std::erase_if( M_points,
+                   [&]( const Vector2D & p )
+                     {
+                         return ! sector.contains( p );
+                     } );
 
 #ifdef DEBUG_PROFILE_REMOVE
     dlog.addText( Logger::WORLD,

@@ -36,6 +36,7 @@
 #include "formation_parser.h"
 
 #include <fstream>
+#include <string_view>
 #include <cstring>
 
 namespace rcsc {
@@ -180,7 +181,7 @@ FormationParser::create( const std::string & filepath )
     else if ( n == 1 )
     {
         // std::cerr << "(FormationParser::create) method =" << method_name << std::endl;
-        if ( std::strncmp( method_name, "Static", std::strlen( "Static" ) ) == 0 )
+        if ( std::string_view( method_name ).starts_with( "Static" ) )
         {
             ptr = FormationParser::Ptr( new FormationParserStatic() );
         }

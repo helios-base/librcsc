@@ -74,7 +74,7 @@ FormationParserV2::parseHeader( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -118,7 +118,7 @@ FormationParserV2::parseRoles( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -143,7 +143,7 @@ FormationParserV2::parseRoles( std::istream & is,
         {
             if ( line.empty()
                  || line[0] == '#'
-                 || ! line.compare( 0, 2, "//" ) )
+                 || line.starts_with( "//" ) )
             {
                 continue;
             }
@@ -184,7 +184,7 @@ FormationParserV2::parseRoles( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -241,12 +241,12 @@ FormationParserV2::parseDataHeader( std::istream & is,
         ++n_line;
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
 
-        if ( ! line.compare( 0, 13, "Begin Samples" ) )
+        if ( line.starts_with( "Begin Samples" ) )
         {
             int version = 0;
             int n_val = std::sscanf( line.c_str(),
@@ -290,7 +290,7 @@ FormationParserV2::parseOneData( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }

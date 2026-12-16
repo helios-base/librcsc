@@ -125,7 +125,7 @@ ParserV4::parse( const char * data,
 
     if ( lines.empty()
          || line.length() < 4
-         || line.compare( 0, 3, "ULG" ) != 0 )
+         || ! line.starts_with( "ULG" ) )
     {
         std::cerr << "Unknown header line: [" << line << "]" << std::endl;
         return false;
@@ -471,6 +471,9 @@ ParserV4::parseShow( const int n_line,
         //
         // playmode
         //
+        // std::strncmp is kept for the pointer moving in the line, because
+        // std::string_view would call strlen for the rest of the line.
+        // (docs/plan/2026-12-16-00_cxx20-migration.md 4.3.2)
         if ( ! std::strncmp( buf, "(pm", 3 ) )
         {
             int n_read = 0;
@@ -733,7 +736,7 @@ ParserV4::parseMsg( const int n_line,
     msg.erase( pos ); // remove the last 2 characters
 
     // team graphic
-    if ( ! msg.compare( 0, std::strlen( "(team_graphic_" ), "(team_graphic_" ) )
+    if ( msg.starts_with( "(team_graphic_" ) )
     {
         return parseTeamGraphic( n_line, msg, handler );
     }

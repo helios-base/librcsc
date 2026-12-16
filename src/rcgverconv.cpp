@@ -41,6 +41,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
@@ -363,7 +364,7 @@ main( int argc, char** argv )
                 return 1;
             }
 
-            if ( std::strncmp( argv[i], "json", 4 ) == 0 )
+            if ( std::string_view( argv[i] ).starts_with( "json" ) )
             {
                 version = -1;
             }
@@ -425,7 +426,7 @@ main( int argc, char** argv )
 
     std::shared_ptr< std::ostream > fout;
 
-    if ( output_file.compare( output_file.length() - 3, 3, ".gz" ) == 0 )
+    if ( output_file.ends_with( ".gz" ) )
     {
         fout = std::shared_ptr< std::ostream >( new rcsc::gzofstream( output_file.c_str() ) );
     }

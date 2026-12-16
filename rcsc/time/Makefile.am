@@ -40,4 +40,16 @@ AM_LDFLAGS =
 
 CLEANFILES = *~
 
+if UNIT_TEST
+TESTS = \
+	run_test_game_time
+endif
+
+check_PROGRAMS = $(TESTS)
+
+# the comparison operators of rcsc::GameTime (rcsc/game_time.h, header only)
+run_test_game_time_SOURCES = test_game_time.cpp
+run_test_game_time_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_game_time_LDADD = $(CPPUNIT_LIBS)
+
 #EXTRA_DIST =

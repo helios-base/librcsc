@@ -31,6 +31,7 @@
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <string_view>
 #include <list>
 #include <map>
 #include <cstdio>
@@ -312,7 +313,9 @@ TablePrinter::parseCmdLine( int argc,
 
     for ( int i = 1; i < argc; ++i )
     {
-        if ( ! std::strncmp( argv[i], "--input", 7 ) )
+        const std::string_view arg( argv[i] );
+
+        if ( arg.starts_with( "--input" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -323,7 +326,7 @@ TablePrinter::parseCmdLine( int argc,
             M_input_file = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--output", 8 ) )
+        else if ( arg.starts_with( "--output" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -334,7 +337,7 @@ TablePrinter::parseCmdLine( int argc,
             M_output_file = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--group", 7 ) )
+        else if ( arg.starts_with( "--group" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -345,7 +348,7 @@ TablePrinter::parseCmdLine( int argc,
             M_group_name = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--log-dir", 9 ) )
+        else if ( arg.starts_with( "--log-dir" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -356,7 +359,7 @@ TablePrinter::parseCmdLine( int argc,
             M_log_dir = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--type", 7 ) )
+        else if ( arg.starts_with( "--type" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -364,15 +367,16 @@ TablePrinter::parseCmdLine( int argc,
                 break;
             }
 
-            if ( ! std::strncmp( argv[i+1], "pukiwiki", 8 ) )
+            const std::string_view type( argv[i+1] );
+            if ( type.starts_with( "pukiwiki" ) )
             {
                 M_print_type = PukiWiki;
             }
-            else if ( ! std::strncmp( argv[i+1], "html", 4 ) )
+            else if ( type.starts_with( "html" ) )
             {
                 M_print_type = HTML;
             }
-            else if ( ! std::strncmp( argv[i+1], "xml", 3 ) )
+            else if ( type.starts_with( "xml" ) )
             {
                 M_print_type = XML;
             }
@@ -384,12 +388,12 @@ TablePrinter::parseCmdLine( int argc,
             }
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--help", 6 ) )
+        else if ( arg.starts_with( "--help" ) )
         {
             help = true;
             break;
         }
-        else if ( ! std::strncmp( argv[i], "--", 2 ) )
+        else if ( arg.starts_with( "--" ) )
         {
             usage = true;
             break;

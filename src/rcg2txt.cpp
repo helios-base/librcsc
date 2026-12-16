@@ -11,6 +11,7 @@
 #include <numbers>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #include <rcsc/gz.h>
 #include <rcsc/rcg.h>
@@ -592,8 +593,8 @@ int
 main( int argc, char** argv )
 {
     if ( argc != 2
-         || ! std::strncmp( argv[1], "--help", 6 )
-         || ! std::strncmp( argv[1], "-h", 2 ) )
+         || std::string_view( argv[1] ).starts_with( "--help" )
+         || std::string_view( argv[1] ).starts_with( "-h" ) )
     {
         std::cerr << "usage: " << argv[0] << " <RcgFile>[.gz]" << std::endl;
         return 0;

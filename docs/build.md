@@ -185,6 +185,7 @@ The tests of the CMake build are:
 | `run_test_rcg_parser` | the unit test of the rcg parsers of `rcsc/rcg`, on the first records of real game logs in `rcsc/rcg/test_data` (CppUnit) |
 | `run_test_rcg_line_parser` | the unit test of parsing the lines of a game log in parallel in `rcsc/rcg` (CppUnit) |
 | `run_test_rcg_byteorder` | the unit test of the byte order of the binary game logs (v1-v3) in `rcsc/rcg`: the conversion functions of `rcsc/rcg/detail/byteorder.h` (not installed), and the conversions of `rcsc/rcg/util.h` on bytes written by hand (CppUnit) |
+| `run_test_game_time` | the unit test of the comparison operators of `rcsc::GameTime` (`rcsc/game_time.h`) in `rcsc/time` (CppUnit) |
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, and truncated gzip files) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, and the position pairs read from the formation files in `rcsc/formation/test_data`) (CppUnit) |

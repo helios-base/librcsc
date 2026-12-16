@@ -68,7 +68,7 @@ FormationParserV1::parseHeader( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -109,7 +109,7 @@ FormationParserV1::parseRoles( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }

@@ -54,6 +54,7 @@
 #include <rcsc/version.h>
 
 #include <sstream>
+#include <string_view>
 #include <cstdio>
 #include <cstring>
 
@@ -658,55 +659,56 @@ TrainerAgent::finalize()
 void
 TrainerAgent::parse( const char * msg )
 {
+    const std::string_view msg_view( msg );
 
-    if ( ! std::strncmp( msg, "(see_global ", strlen("(see_global ")) )
+    if ( msg_view.starts_with( "(see_global " ) )
     {
         M_impl->analyzeSeeGlobal( msg );
     }
-    else if ( ! std::strncmp( msg, "(hear ", 6 ) )
+    else if ( msg_view.starts_with( "(hear " ) )
     {
         M_impl->analyzeHear( msg );
     }
-    else if ( ! std::strncmp( msg, "(think)", 7 ) )
+    else if ( msg_view.starts_with( "(think)" ) )
     {
         M_impl->think_received_ = true;
     }
-    else if ( ! std::strncmp( msg, "(change_player_type ", 20 ) )
+    else if ( msg_view.starts_with( "(change_player_type " ) )
     {
         M_impl->analyzeChangePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_type ", 13 ) )  // hetero param
+    else if ( msg_view.starts_with( "(player_type " ) )  // hetero param
     {
         M_impl->analyzePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_param ", 14 ) ) // tradeoff param
+    else if ( msg_view.starts_with( "(player_param " ) ) // tradeoff param
     {
         M_impl->analyzePlayerParam( msg );
     }
-    else if ( ! std::strncmp( msg, "(server_param ", 14 ) )
+    else if ( msg_view.starts_with( "(server_param " ) )
     {
         M_impl->analyzeServerParam( msg );
     }
-    else if ( ! std::strncmp( msg, "(ok ", 4 ) )
+    else if ( msg_view.starts_with( "(ok " ) )
     {
         M_impl->analyzeOK( msg );
     }
-    else if ( ! std::strncmp( msg, "(error ", 7 ) )
+    else if ( msg_view.starts_with( "(error " ) )
     {
         M_impl->analyzeError( msg );
     }
-    else if ( ! std::strncmp( msg, "(warning ", 9 ) )
+    else if ( msg_view.starts_with( "(warning " ) )
     {
         M_impl->analyzeWarning( msg );
     }
-    else if ( ! std::strncmp( msg, "(score ", 7 ) )
+    else if ( msg_view.starts_with( "(score " ) )
     {
         std::cerr << "trainer: "
                   << M_impl->current_time_
                   << " recv score " << msg << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(init ", 6 )
-              || ! std::strncmp( msg, "(reconnect ", 11 ) )
+    else if ( msg_view.starts_with( "(init " )
+              || msg_view.starts_with( "(reconnect " ) )
     {
         M_impl->analyzeInit( msg );
     }
@@ -726,7 +728,7 @@ TrainerAgent::parse( const char * msg )
 void
 TrainerAgent::Impl::analyzeInit( const char * msg )
 {
-    if ( std::strncmp( msg, "(init ok)", std::strlen( "(init ok)" ) ) )
+    if ( ! std::string_view( msg ).starts_with( "(init ok)" ) )
     {
         std::cerr << "trainer: Failed to init trainer.. init reply message=["
                   << msg << ']'
@@ -861,7 +863,8 @@ TrainerAgent::Impl::analyzeHearReferee( const char * msg )
 
     if ( ! game_mode_.update( mode, current_time_ ) )
     {
-        if ( ! std::strncmp( mode, "yellow_card", std::strlen( "yellow_card" ) ) )
+        const std::string_view mode_view( mode );
+        if ( mode_view.starts_with( "yellow_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -878,7 +881,7 @@ TrainerAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          YELLOW );
         }
-        else if ( ! std::strncmp( mode, "red_card", std::strlen( "red_card" ) ) )
+        else if ( mode_view.starts_with( "red_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -895,7 +898,7 @@ TrainerAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          RED );
         }
-        else if ( ! std::strncmp( mode, "training", std::strlen( "training" ) ) )
+        else if ( mode_view.starts_with( "training" ) )
         {
             // end keepaway (or some training) episode
             agent_.M_worldmodel.setTrainingTime( current_time_ );
@@ -1039,22 +1042,21 @@ TrainerAgent::Impl::analyzeServerParam( const char * msg )
 void
 TrainerAgent::Impl::analyzeOK( const char * msg )
 {
-    if ( ! std::strncmp( msg, "(ok look ",
-                         std::strlen( "(ok look " ) ) )
+    const std::string_view msg_view( msg );
+
+    if ( msg_view.starts_with( "(ok look " ) )
     {
         std::cout << "trainer: "
                   << current_time_
                   << " recv (ok look ..." << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(ok check_ball ",
-                              std::strlen( "(ok check_ball " ) ) )
+    else if ( msg_view.starts_with( "(ok check_ball " ) )
     {
         std::cout << "trainer: "
                   << current_time_
                   << " recv (ok check_ball ..." << std::endl;;
     }
-    else if ( ! std::strncmp( msg, "(ok compression ",
-                              std::strlen( "(ok compression " ) ) )
+    else if ( msg_view.starts_with( "(ok compression " ) )
     {
         int level = 0;
         if ( std::sscanf( msg, "(ok compression %d)", &level ) == 1 )
@@ -1065,20 +1067,19 @@ TrainerAgent::Impl::analyzeOK( const char * msg )
             agent_.M_client->setCompressionLevel( level );
         }
     }
-    else if ( ! std::strncmp( msg, "(ok eye ", std::strlen( "(ok eye " ) ) )
+    else if ( msg_view.starts_with( "(ok eye " ) )
     {
         std::cout << "trainer: "
                   << current_time_
                   << " recv " << msg << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(ok ear ", std::strlen( "(ok ear " ) ) )
+    else if ( msg_view.starts_with( "(ok ear " ) )
     {
         std::cout << "trainer: "
                   << current_time_
                   << " recv " << msg << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(ok team_names ",
-                              std::strlen( "(ok team_names " ) ) )
+    else if ( msg_view.starts_with( "(ok team_names " ) )
     {
         std::cout << "trainer: "
                   << current_time_

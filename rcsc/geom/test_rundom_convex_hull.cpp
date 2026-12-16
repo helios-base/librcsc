@@ -33,32 +33,18 @@
 
 #include "convex_hull.h"
 
+#include <chrono>
 #include <random>
 #include <fstream>
-
-#include <sys/time.h> // struct timeval, gettimeofday()
+#include <iostream>
 
 void
-print_elapsed( const timeval & start,
-               const timeval & end )
+print_elapsed( const std::chrono::steady_clock::time_point & start,
+               const std::chrono::steady_clock::time_point & end )
 {
-    long sec_diff = end.tv_sec - start.tv_sec;
-    long usec_diff = end.tv_usec - start.tv_usec;
-
-    while ( usec_diff >= (1000 * 1000) )
-    {
-        usec_diff -= 1000 * 1000;
-        ++sec_diff;
-    }
-
-    while ( usec_diff < 0 && sec_diff > 0 )
-    {
-        usec_diff += (1000 * 1000);
-        --sec_diff;
-    }
-
+    const std::chrono::duration< double, std::milli > elapsed = end - start;
     std::cout << "  elapsed "
-              << sec_diff * 1000.0 + usec_diff * 0.001
+              << elapsed.count()
               << " [ms]" << std::endl;
 }
 
@@ -89,19 +75,11 @@ main()
     }
 
     {
-        timeval start;
-        if ( ::gettimeofday( &start, NULL ) == -1 )
-        {
-            std::perror( "gettimeofday" );
-        }
+        const auto start = std::chrono::steady_clock::now();
 
         c0.compute( rcsc::ConvexHull::WrappingMethod );
 
-        timeval end;
-        if ( ::gettimeofday( &end, NULL ) == -1 )
-        {
-            std::perror( "gettimeofday" );
-        }
+        const auto end = std::chrono::steady_clock::now();
 
         std::cout << "WrappingMethod\n"
                   << "  points = " << c0.inputPoints().size() << '\n'
@@ -113,19 +91,11 @@ main()
 
 
     {
-        timeval start;
-        if ( ::gettimeofday( &start, NULL ) == -1 )
-        {
-            std::perror( "gettimeofday" );
-        }
+        const auto start = std::chrono::steady_clock::now();
 
         c1.compute( rcsc::ConvexHull::GrahamScan );
 
-        timeval end;
-        if ( ::gettimeofday( &end, NULL ) == -1 )
-        {
-            std::perror( "gettimeofday" );
-        }
+        const auto end = std::chrono::steady_clock::now();
 
         std::cout << "GrahamScan\n"
                   << "  points = " << c1.inputPoints().size() << '\n'

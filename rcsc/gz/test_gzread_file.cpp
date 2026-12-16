@@ -257,7 +257,7 @@ GZReadFileTest::testGzipTruncated()
     CPPUNIT_ASSERT( rcsc::gzread_file( file.path(), &data ) );
     CPPUNIT_ASSERT( ! data.empty() );
     CPPUNIT_ASSERT( data.size() < text.size() );
-    CPPUNIT_ASSERT( text.compare( 0, data.size(), data ) == 0 );
+    CPPUNIT_ASSERT( text.starts_with( data ) );
 }
 
 /*-------------------------------------------------------------------*/

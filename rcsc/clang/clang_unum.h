@@ -114,7 +114,7 @@ public:
      */
     bool isAll() const
       {
-          return M_entries.find( All ) != M_entries.end();
+          return M_entries.contains( All );
       }
 
     /*!
@@ -124,7 +124,7 @@ public:
      */
     bool contains( const int unum ) const
       {
-          return M_entries.find( unum ) != M_entries.end();
+          return M_entries.contains( unum );
       }
 
     /*!

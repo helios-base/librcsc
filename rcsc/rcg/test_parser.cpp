@@ -151,7 +151,7 @@ find_line( const std::string & path,
     std::string line;
     while ( std::getline( fin, line ) )
     {
-        if ( ! line.compare( 0, prefix.length(), prefix ) )
+        if ( line.starts_with( prefix ) )
         {
             return line;
         }
@@ -605,12 +605,12 @@ many_text_lines( const std::map< int, std::string > & broken = std::map< int, st
     std::string line;
     while ( std::getline( is, line ) )
     {
-        if ( ! line.compare( 0, 8, "(show 4 " ) )
+        if ( line.starts_with( "(show 4 " ) )
         {
             show = line.substr( 8 );
         }
-        else if ( line.rfind( "(show ", 0 ) != 0
-                  && line.rfind( "(playmode 4 ", 0 ) != 0 ) // the play mode at the time 4
+        else if ( ! line.starts_with( "(show " )
+                  && ! line.starts_with( "(playmode 4 " ) ) // the play mode at the time 4
         {
             data += line + '\n';
         }
@@ -643,11 +643,11 @@ many_json_lines( const std::map< int, std::string > & broken = std::map< int, st
     std::string data = "[\n";
     for ( const std::string & record : records )
     {
-        if ( ! record.compare( 0, prefix.length(), prefix ) )
+        if ( record.starts_with( prefix ) )
         {
             show = record.substr( prefix.length() );
         }
-        else if ( record.compare( 0, 8, "{\"show\":" ) != 0
+        else if ( ! record.starts_with( "{\"show\":" )
                   && record.find( "\"time\":5," ) == std::string::npos )
         {
             data += record + ",\n";

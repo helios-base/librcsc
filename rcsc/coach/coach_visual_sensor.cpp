@@ -36,6 +36,7 @@
 #include "coach_visual_sensor.h"
 
 #include <string>
+#include <string_view>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -118,11 +119,15 @@ CoachVisualSensor::parseV7( const char * msg )
     // temporal variables
     double x, y, vx, vy, body, neck;
 
-    if ( std::strncmp( msg, "(see_global ", 12 ) )
+    // NOTE: the conditions are inverted, but the result is the same, because the
+    // goals are skipped by searching ')' below. They are kept as they were.
+    // (docs/plan/2026-12-16-00_cxx20-migration.md 4.3.2)
+    const std::string_view msg_view( msg );
+    if ( ! msg_view.starts_with( "(see_global " ) )
     {
         msg += 12;
     }
-    else if ( std::strncmp( msg, "(ok look ", 9 ) )
+    else if ( ! msg_view.starts_with( "(ok look " ) )
     {
         msg += 9;
     }
@@ -329,11 +334,13 @@ CoachVisualSensor::parseV6( const char * msg )
 
     double x, y, vx, vy, body, neck;
 
-    if ( std::strncmp( msg, "(see ", 5 ) )
+    // NOTE: the conditions are inverted, as in parseV7(). They are kept as they were.
+    const std::string_view msg_view( msg );
+    if ( ! msg_view.starts_with( "(see " ) )
     {
         msg += 5;
     }
-    else if ( std::strncmp( msg, "(ok look ", 9 ) )
+    else if ( ! msg_view.starts_with( "(ok look " ) )
     {
         msg += 9;
     }

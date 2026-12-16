@@ -37,6 +37,7 @@
 
 #include <sstream>
 #include <algorithm>
+#include <vector>
 
 namespace rcsc {
 
@@ -474,13 +475,11 @@ ParamMap::add( ParamEntity::Ptr param )
 void
 ParamMap::remove( const std::string & long_name )
 {
-    M_parameters.erase( std::remove_if( M_parameters.begin(),
-                                        M_parameters.end(),
-                                        [&]( const ParamEntity::Ptr & v )
-                                          {
-                                              return v->longName() == long_name;
-                                          } ),
-                        M_parameters.end() );
+    std::erase_if( M_parameters,
+                   [&]( const ParamEntity::Ptr & v )
+                     {
+                         return v->longName() == long_name;
+                     } );
 
     Map::iterator it_long = M_long_name_map.find( long_name );
     if ( it_long != M_long_name_map.end() )

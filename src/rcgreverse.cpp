@@ -360,8 +360,8 @@ main( int argc, char** argv )
         out_filepath += argv[1];
     }
 
-    if ( out_filepath.length() > 3
-         && out_filepath.compare( out_filepath.length() - 3, 3, ".gz" ) == 0 )
+    if ( 3 < out_filepath.length()
+         && out_filepath.ends_with( ".gz" ) )
     {
         out_filepath.erase( out_filepath.length() - 3 );
     }

@@ -450,7 +450,7 @@ main( int argc, char** argv )
 
     std::shared_ptr< std::ostream > fout;
 
-    if ( output_file.compare( output_file.length() - 3, 3, ".gz" ) == 0 )
+    if ( output_file.ends_with( ".gz" ) )
     {
         fout = std::shared_ptr< std::ostream >( new rcsc::gzofstream( output_file.c_str() ) );
     }

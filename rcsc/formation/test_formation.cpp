@@ -34,14 +34,17 @@
 #include "formation_data.h"
 #include "formation.h"
 #include "formation_parser.h"
+#include "formation_parser_v3.h"
 #include "formation_static.h"
 
 #include <cppunit/extensions/HelperMacros.h>
 
 #include <array>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // See https://github.com/helios-base/librcsc/issues/124
@@ -524,6 +527,99 @@ public:
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( FormationParserPairsTest );
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief the line "End Samples" read by FormationParserV3
+  (docs/plan/2026-12-16-00_cxx20-migration.md 4.3.2, D12)
+*/
+class FormationParserV3EndSamplesTest
+    : public CppUnit::TestFixture {
+
+    CPPUNIT_TEST_SUITE( FormationParserV3EndSamplesTest );
+    CPPUNIT_TEST( testExact );
+    CPPUNIT_TEST( testTrailingCharacters );
+    CPPUNIT_TEST( testMissing );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+
+    // parseImpl() is protected
+    class ParserV3
+        : public rcsc::FormationParserV3 {
+    public:
+        Formation::Ptr parseString( const std::string & str )
+          {
+              std::istringstream is( str );
+              return parseImpl( is );
+          }
+    };
+
+    static
+    std::string read_file( const std::string & name )
+      {
+          std::ifstream fin( test_data_path( name ) );
+          CPPUNIT_ASSERT( fin.is_open() );
+
+          std::ostringstream os;
+          os << fin.rdbuf();
+          return os.str();
+      }
+
+    // the v3 test data, whose "End Samples\n" is replaced with the given line
+    static
+    std::string replace_end_samples( const std::string & end_samples )
+      {
+          const std::string_view tag = "End Samples\n";
+
+          std::string str = read_file( "pairs_reversed_v3.conf" );
+          const std::string::size_type pos = str.find( tag );
+          CPPUNIT_ASSERT( pos != std::string::npos );
+          str.replace( pos, tag.length(), end_samples );
+          return str;
+      }
+
+    static
+    Formation::Ptr parse( const std::string & str )
+      {
+          CerrSilencer silencer;
+          ParserV3 parser;
+          return parser.parseString( str );
+      }
+
+public:
+
+    void testExact()
+      {
+          Formation::Ptr f = parse( replace_end_samples( "End Samples\n" ) );
+          CPPUNIT_ASSERT( f );
+      }
+
+    // the line "End Samples" was accepted only when it had no trailing characters
+    void testTrailingCharacters()
+      {
+          for ( const char * end_samples : { "End Samples \n",
+                                             "End Samples\t\n",
+                                             "End Samples  # comment\n" } )
+          {
+              Formation::Ptr f = parse( replace_end_samples( end_samples ) );
+              CPPUNIT_ASSERT_MESSAGE( end_samples, f );
+          }
+      }
+
+    void testMissing()
+      {
+          for ( const char * end_samples : { "\n",
+                                             "End Sample\n",
+                                             " End Samples\n" } )
+          {
+              Formation::Ptr f = parse( replace_end_samples( end_samples ) );
+              CPPUNIT_ASSERT_MESSAGE( end_samples, ! f );
+          }
+      }
+};
+
+CPPUNIT_TEST_SUITE_REGISTRATION( FormationParserV3EndSamplesTest );
 
 /*-------------------------------------------------------------------*/
 

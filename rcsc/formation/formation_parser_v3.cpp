@@ -73,7 +73,7 @@ FormationParserV3::parseHeader( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -168,7 +168,7 @@ FormationParserV3::parseRoles( std::istream & is,
         {
             if ( line.empty()
                  || line[0] == '#'
-                 || ! line.compare( 0, 2, "//" ) )
+                 || line.starts_with( "//" ) )
             {
                 continue;
             }
@@ -232,7 +232,7 @@ FormationParserV3::parseBeginRolesTag( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -262,7 +262,7 @@ FormationParserV3::parseEndRolesTag( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -307,12 +307,12 @@ FormationParserV3::parseData( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
 
-        if ( ! line.compare( 0, 13, "End Samples" ) )
+        if ( line.starts_with( "End Samples" ) )
         {
             return true;
         }
@@ -335,12 +335,12 @@ FormationParserV3::parseDataHeader( std::istream & is,
         ++n_line;
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
 
-        if ( ! line.compare( 0, 13, "Begin Samples" ) )
+        if ( line.starts_with( "Begin Samples" ) )
         {
             int version = 0;
             int n_val = std::sscanf( line.c_str(),
@@ -384,7 +384,7 @@ FormationParserV3::parseOneData( std::istream & is,
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -485,7 +485,7 @@ FormationParserV3::parseEnd( std::istream & is )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }

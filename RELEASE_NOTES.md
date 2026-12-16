@@ -239,3 +239,15 @@ Each item has the date when the change was made.
       The game logs v3 written by `rcgverconv` and the other tools now have the correct velocity y of the ball.
   - Tests: added the unit test `run_test_rcg_byteorder` (`rcsc/rcg`, CMake and Autotools).
     `test/compare_rcg_output.sh` also compares the outputs of v3 and v2, and their conversions back into v6.
+- (2026-12-16) The features of C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 3):
+  - `rcsc::GameTime` has the defaulted `operator==` and `operator<=>` of C++20, instead of the six comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`).
+    They compare the cycle and then the stopped cycle as before, and the comparisons are written as before.
+    A program that calls the operators as functions, e.g. `rcsc::operator<( a, b )`, has to compare them as `a < b` instead.
+  - The prefix and suffix comparisons of strings use `starts_with()` and `ends_with()`, e.g. the dispatch of the server messages in `PlayerAgent`, `CoachAgent` and `TrainerAgent`.
+    `std::set::contains()`, `std::erase()` and `std::erase_if()` are also used. The behavior does not change,
+    except for the next item and that `rcgrenameteam` and `rcgverconv` no longer throw `std::out_of_range` for an output file name shorter than 3 characters.
+  - Two comparisons that did not match the length of their strings are fixed:
+    the v3 formation parser accepts the line `End Samples` followed by other characters such as spaces (it failed to parse such a file before),
+    and `tableprinter` accepts `--type` by its prefix, as it does the other options.
+  - Tests: added the unit test `run_test_game_time` (`rcsc/time`, CMake and Autotools),
+    and the tests of the line `End Samples` to `run_test_formation`.
