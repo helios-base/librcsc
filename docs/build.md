@@ -184,6 +184,7 @@ The tests of the CMake build are:
 | `run_test_rcg_types` | the unit test of the data types of `rcsc/rcg` (e.g. the output of `rcsc::rcg::PlayerTypeT`) (CppUnit) |
 | `run_test_rcg_parser` | the unit test of the rcg parsers of `rcsc/rcg`, on the first records of real game logs in `rcsc/rcg/test_data` (CppUnit) |
 | `run_test_rcg_line_parser` | the unit test of parsing the lines of a game log in parallel in `rcsc/rcg` (CppUnit) |
+| `run_test_rcg_byteorder` | the unit test of the byte order of the binary game logs (v1-v3) in `rcsc/rcg`: the conversion functions of `rcsc/rcg/detail/byteorder.h` (not installed), and the conversions of `rcsc/rcg/util.h` on bytes written by hand (CppUnit) |
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, and truncated gzip files) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, and the position pairs read from the formation files in `rcsc/formation/test_data`) (CppUnit) |
@@ -234,7 +235,8 @@ They need real game logs, so they are not run by the tests, and they are not ins
   If `LD_LIBRARY_PATH` contains an installed librcsc (e.g. a debug build), it is measured instead of the built one,
   so run the program with `env -u LD_LIBRARY_PATH` as above.
 - `test/compare_rcg_output.sh` checks that two builds of librcsc read the same data from game logs.
-  `rcgverconv` of each build converts each game log into two other formats, and the outputs are compared:
+  `rcgverconv` of each build converts each game log into two other text formats and the binary formats v3 and v2,
+  and the outputs are compared. The outputs of v3 and v2 are also converted back into v6 by the same build and compared:
 
   ```
   test/compare_rcg_output.sh ~/librcsc-old/bin build/src game1.rcg.gz game2.rcg

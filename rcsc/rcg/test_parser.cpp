@@ -734,6 +734,8 @@ class RcgParserTest
     CPPUNIT_TEST( testJsonUnknownRecords );
     CPPUNIT_TEST( testJsonLiveShowWithTeam );
     CPPUNIT_TEST( testJsonLiveBroken );
+    CPPUNIT_TEST( testTextNegativeTime );
+    CPPUNIT_TEST( testJsonNegativeTime );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -785,6 +787,8 @@ protected:
     void testJsonUnknownRecords();
     void testJsonLiveShowWithTeam();
     void testJsonLiveBroken();
+    void testTextNegativeTime();
+    void testJsonNegativeTime();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( RcgParserTest );
@@ -1509,6 +1513,65 @@ RcgParserTest::testCreateWithoutHeader()
 
     std::istringstream short_data( "UL" );
     CPPUNIT_ASSERT( ! Parser::create( short_data ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a show of a negative time is rejected, because the time is unsigned (rcsc::rcg::UInt32)
+  (docs/plan/2026-12-16-00_cxx20-migration.md S13)
+*/
+void
+RcgParserTest::testTextNegativeTime()
+{
+    for ( const char * file : { "head_v5.rcg", "head_v6.rcg" } )
+    {
+        std::string line = find_line( data_path( file ), "(show 1 " );
+        CPPUNIT_ASSERT_MESSAGE( file, ! line.empty() );
+
+        {
+            ParserV4 parser;
+            RecordHandler handler;
+            CPPUNIT_ASSERT_MESSAGE( file, parser.parseLine( 1, line, handler ) );
+            assert_events( { "show 1" }, handler.events_ );
+        }
+
+        line.replace( 0, 8, "(show -1 " );
+        ParserV4 parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT_MESSAGE( file, ! parser.parseLine( 1, line, handler ) );
+        CPPUNIT_ASSERT_MESSAGE( file, handler.events_.empty() );
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a show of a negative time or stime is rejected, because the time is unsigned (rcsc::rcg::UInt32)
+  (docs/plan/2026-12-16-00_cxx20-migration.md S13)
+*/
+void
+RcgParserTest::testJsonNegativeTime()
+{
+    const std::string prefix = "{\"show\":{\"time\":5,";
+    std::string record = find_line( data_path( "head_json.rcg" ), prefix );
+    CPPUNIT_ASSERT( ! record.empty() );
+    if ( record.back() == ',' ) record.pop_back();
+    const std::string rest = record.substr( prefix.length() );
+
+    {
+        ParserSimdJSON parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT( parser.parseData( "{\"show\":{\"time\":5,\"stime\":2," + rest, handler ) );
+        assert_events( { "show 5" }, handler.events_ );
+        CPPUNIT_ASSERT_EQUAL( 2.0, static_cast< double >( handler.shows_.front().stime_ ) );
+    }
+
+    for ( const std::string time : { "\"time\":-5,", "\"time\":5,\"stime\":-1," } )
+    {
+        ParserSimdJSON parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT_MESSAGE( time, ! parser.parseData( "{\"show\":{" + time + rest, handler ) );
+        CPPUNIT_ASSERT_MESSAGE( time, handler.events_.empty() );
+    }
 }
 
 /*-------------------------------------------------------------------*/

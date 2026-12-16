@@ -41,12 +41,7 @@
 #include <cstring>
 #include <cmath>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -107,7 +102,7 @@ std::ostream &
 SerializerV2::serialize( std::ostream & os,
                          const dispinfo_t & disp )
 {
-    switch ( ntohs( disp.mode ) ) {
+    switch ( net_to_host16( disp.mode ) ) {
     case SHOW_MODE:
         serialize( os, disp.body.show );
         break;
@@ -200,7 +195,7 @@ SerializerV2::serialize( std::ostream & os,
 {
     msginfo_t info;
 
-    info.board = htons( board );
+    info.board = host_to_net16( board );
     std::memset( info.message, 0, sizeof( info.message ) );
     std::strncpy( info.message, msg.c_str(),
                   std::min( sizeof( info.message ) - 1, msg.length() ) );

@@ -41,12 +41,7 @@
 #include <iostream>
 #include <cstring>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -117,7 +112,7 @@ ParserV2::parseData( std::istream & is,
     }
 
     // read each data block
-    switch ( ntohs( info.mode ) ) {
+    switch ( net_to_host16( info.mode ) ) {
     case NO_INFO:
         return true;
     case SHOW_MODE:
@@ -141,7 +136,7 @@ ParserV2::parseData( std::istream & is,
         break;
     default:
         std::cerr << __FILE__ << ':' << __LINE__
-                  << " Unknown mode" << htons( info.mode )
+                  << " Unknown mode" << net_to_host16( info.mode )
                   << std::endl;;
         break;
     }
@@ -165,7 +160,7 @@ ParserV2::parseMsgInfo( std::istream & is,
     {
         return false;
     }
-    board = ntohs( board );
+    board = net_to_host16( board );
 
     Int16 len;
     is.read( reinterpret_cast< char* >( &len ), sizeof( Int16 ) );
@@ -173,7 +168,7 @@ ParserV2::parseMsgInfo( std::istream & is,
     {
         return false;
     }
-    len = ntohs( len );
+    len = net_to_host16( len );
 
     char * msg = new char[len];
     is.read( msg, len );

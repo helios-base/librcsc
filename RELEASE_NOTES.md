@@ -223,3 +223,19 @@ Each item has the date when the change was made.
   - The Autotools build uses `AX_CXX_COMPILE_STDCXX([20], [noext], [mandatory])`. The unused `m4/ax_cxx_compile_stdcxx_14.m4` and `m4/ax_cxx_compile_stdcxx_17.m4` are removed.
   - Tests: `test/check_cxx_standard.sh` checks that `-std=c++20` is used (run by the CI for both builds).
     The `installed_headers` test compiles each installed header file with C++20, and the `find_package` test checks that `librcsc::rcsc` requires C++20.
+- (2026-12-16) The byte order and pi by C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 2):
+  - The byte order of the binary game logs (v1-v3) and the player parameters is converted by the functions based on `std::endian`
+    (`rcsc/rcg/detail/byteorder.h`, not installed), instead of `htons`, `ntohs`, `htonl` and `ntohl`.
+    The files of `rcsc/rcg`, `rcsc/common/player_param.cpp` and `rcg2txt` no longer include `<arpa/inet.h>`, `<netinet/in.h>` or `<windows.h>`.
+    The sockets (`rcsc/net`) still use them.
+  - `M_PI` is replaced by `std::numbers::pi` (e.g. `rcsc/geom/sector_2d.h`, which is installed, includes `<numbers>`). The values are the same.
+  - Fixed `rcsc::rcg::UInt32`, which was `std::int32_t` by mistake. It is `std::uint32_t` now. It is used only by `ShowInfoT::time_` and `ShowInfoT::stime_`.
+    The rcg parsers reject a show whose time or stime is negative (text: `Illegal show info time`, JSON: the show is skipped).
+  - Fixed the conversions of the binary game logs in `rcsc/rcg/util.cpp`:
+    - `convert( const pos_t &, PlayerT & )` (reading v1 and v2) read a negative angle as an unsigned value, e.g. -90 as 65446.
+      The angles of the players read from the game logs v1 and v2 are now correct.
+    - `convert( const pos_t &, player_t & )` (v1, v2 to v3) converted the angle in degree with the scale of the positions, not into radian.
+    - `convert()` from `ShowInfoT` to `showinfo_t2` and `short_showinfo_t2` (writing v3) wrote the velocity x of the ball as its velocity y.
+      The game logs v3 written by `rcgverconv` and the other tools now have the correct velocity y of the ball.
+  - Tests: added the unit test `run_test_rcg_byteorder` (`rcsc/rcg`, CMake and Autotools).
+    `test/compare_rcg_output.sh` also compares the outputs of v3 and v2, and their conversions back into v6.

@@ -451,8 +451,11 @@ ParserV4::parseShow( const int n_line,
         const bool time_read = ( next != buf ); // strtol() returns 0 if it fails (B3)
         buf = next;
 
+        // a negative time is rejected, because the time is unsigned (UInt32)
+        // (docs/plan/2026-12-16-00_cxx20-migration.md S13)
         if ( ! time_read
-             || time == LONG_MIN || time == LONG_MAX )
+             || time < 0
+             || time == LONG_MAX )
         {
             std::cerr << n_line << ": error: "
                       << " Illegal show info time. "

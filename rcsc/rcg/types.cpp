@@ -44,12 +44,7 @@
 #include <variant>
 #include <cstring>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -529,7 +524,7 @@ TeamT::TeamT( const team_t & from )
     std::strncpy( buf, from.name, sizeof( buf ) - 1 );
 
     name_ = buf;
-    score_ = ntohs( from.score );
+    score_ = net_to_host16( from.score );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1406,7 +1401,7 @@ PlayerParamT::fromStruct( const player_params_t & from )
     effort_max_delta_factor_ = nltohd( from.effort_max_delta_factor );
     effort_min_delta_factor_ = nltohd( from.effort_min_delta_factor );
 
-    random_seed_ = static_cast< int >( static_cast< rcg::Int32 >( ntohl( from.random_seed ) ) );
+    random_seed_ = static_cast< int >( static_cast< rcg::Int32 >( net_to_host32( from.random_seed ) ) );
 
     new_dash_power_rate_delta_min_ = nltohd( from.new_dash_power_rate_delta_min );
     new_dash_power_rate_delta_max_ = nltohd( from.new_dash_power_rate_delta_max );

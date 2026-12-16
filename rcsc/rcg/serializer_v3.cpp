@@ -42,12 +42,7 @@
 #include <cstring>
 #include <cstdio>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -105,7 +100,7 @@ std::ostream &
 SerializerV3::serialize( std::ostream & os,
                          const dispinfo_t & disp )
 {
-    switch ( ntohs( disp.mode ) ) {
+    switch ( net_to_host16( disp.mode ) ) {
     case SHOW_MODE:
         serialize( os, disp.body.show );
         break;
@@ -181,7 +176,7 @@ SerializerV3::serialize( std::ostream & os,
 {
     msginfo_t info;
 
-    info.board = htons( board );
+    info.board = host_to_net16( board );
     std::memset( info.message, 0, sizeof( info.message ) );
     std::strncpy( info.message, msg.c_str(),
                   std::min( sizeof( info.message ) - 1, msg.length() ) );
@@ -458,7 +453,7 @@ SerializerV3::serialize( std::ostream & os,
     to.extra_stamina_delta_max = hdtonl( param.extra_stamina_delta_max_ );
     to.effort_max_delta_factor = hdtonl( param.effort_max_delta_factor_ );
     to.effort_min_delta_factor = hdtonl( param.effort_min_delta_factor_ );
-    to.random_seed = htonl( param.random_seed_ );
+    to.random_seed = host_to_net32( param.random_seed_ );
     to.new_dash_power_rate_delta_min = hdtonl( param.new_dash_power_rate_delta_min_ );
     to.new_dash_power_rate_delta_max = hdtonl( param.new_dash_power_rate_delta_max_ );
     to.new_stamina_inc_max_delta_factor = hdtonl( param.new_stamina_inc_max_delta_factor_ );

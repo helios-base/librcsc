@@ -4,13 +4,16 @@
 #
 # Usage: test/compare_rcg_output.sh <OldBinDir> <NewBinDir> <RcgFile>[.gz]...
 #
-# rcgverconv of each build converts each game log into two other formats,
-# and the outputs are compared byte by byte:
-#   text v4, v5 -> JSON and v6
-#   text v6     -> JSON and v5
-#   JSON        -> v6 and v5
+# rcgverconv of each build converts each game log into two other text formats
+# and the binary formats v3 and v2, and the outputs are compared byte by byte:
+#   text v4, v5 -> JSON, v6, v3 and v2
+#   text v6     -> JSON, v5, v3 and v2
+#   JSON        -> v6, v5, v3 and v2
 # rcgverconv writes everything that the parser passes to the handler, so the
 # same outputs mean that both builds read the same data from the game log.
+# The outputs of v3 and v2 are also converted back into v6 by the same build,
+# and compared, so that the parsers of v3 and v2 are also compared.
+# (docs/plan/2026-12-16-00_cxx20-migration.md 4.2)
 #
 # <OldBinDir> and <NewBinDir> are the directories that have rcgverconv, e.g. the
 # bin directory of an installation, or the src directory of a CMake build tree.
@@ -57,9 +60,9 @@ for log in "$@"; do
 
     header=$(gzip -cdf "$log" 2>/dev/null | head -c 4)
     case "$header" in
-        '['*) targets="6 5" ;;
-        ULG6) targets="json 5" ;;
-        ULG4|ULG5) targets="json 6" ;;
+        '['*) targets="6 5 3 2" ;;
+        ULG6) targets="json 5 3 2" ;;
+        ULG4|ULG5) targets="json 6 3 2" ;;
         *)
             echo "$log: unsupported header [$header]" >&2
             status=1
@@ -83,6 +86,25 @@ for log in "$@"; do
             echo "DIFFERENT: $name -> $target"
             status=1
         fi
+
+        # the binary formats: convert them back into v6 by the same build
+        case "$target" in
+            2|3)
+                if [ -s "$old_out" ] && [ -s "$new_out" ]; then
+                    env -u LD_LIBRARY_PATH "$old_bin/rcgverconv" -v 6 -o "$old_out.6" "$old_out" > "$old_out.6.log" 2>&1
+                    env -u LD_LIBRARY_PATH "$new_bin/rcgverconv" -v 6 -o "$new_out.6" "$new_out" > "$new_out.6.log" 2>&1
+                    if [ ! -s "$old_out.6" ] || [ ! -s "$new_out.6" ]; then
+                        echo "EMPTY:     $name -> $target -> 6 (see $old_out.6.log and $new_out.6.log)"
+                        status=1
+                    elif cmp -s "$old_out.6" "$new_out.6"; then
+                        echo "same:      $name -> $target -> 6 ($(wc -c < "$new_out.6" | tr -d ' ') bytes)"
+                    else
+                        echo "DIFFERENT: $name -> $target -> 6"
+                        status=1
+                    fi
+                fi
+                ;;
+        esac
     done
 done
 
