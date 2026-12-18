@@ -791,13 +791,14 @@ private:
           }
       }
 
+    template < typename Values >
     static
     void write_csv_list( std::ostream & os,
                          const char * type,
-                         const auto & values )
+                         const Values & values )
       {
           os << type;
-          for ( const auto & v : values )
+          for ( const typename Values::value_type & v : values )
           {
               os << ',' << v;
           }

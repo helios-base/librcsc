@@ -1468,19 +1468,16 @@ PlayerTypeSet::insert( const PlayerType & param )
 void
 PlayerTypeSet::createDummyType()
 {
-    for ( Map::iterator it = M_player_type_map.begin(),
-              end = M_player_type_map.end();
-          it != end;
-          ++it )
+    for ( const Map::value_type & elem : M_player_type_map )
     {
-        if ( it->second.realSpeedMax() > M_dummy_type.realSpeedMax() )
+        if ( elem.second.realSpeedMax() > M_dummy_type.realSpeedMax() )
         {
-            M_dummy_type = PlayerType( it->second, Hetero_Unknown );
+            M_dummy_type = PlayerType( elem.second, Hetero_Unknown );
         }
-        else if ( std::fabs( it->second.realSpeedMax() - M_dummy_type.realSpeedMax() ) < 0.01
-                  && it->second.cyclesToReachMaxSpeed() < M_dummy_type.cyclesToReachMaxSpeed() )
+        else if ( std::fabs( elem.second.realSpeedMax() - M_dummy_type.realSpeedMax() ) < 0.01
+                  && elem.second.cyclesToReachMaxSpeed() < M_dummy_type.cyclesToReachMaxSpeed() )
         {
-            M_dummy_type = PlayerType( it->second, Hetero_Unknown );
+            M_dummy_type = PlayerType( elem.second, Hetero_Unknown );
         }
     }
 }
@@ -1520,11 +1517,9 @@ PlayerTypeSet::print( std::ostream & os ) const
 {
     os << "All Player Types: n";
 
-    for ( Map::const_iterator it = M_player_type_map.begin(), end = M_player_type_map.end();
-          it != end;
-          ++it )
+    for ( const Map::value_type & elem : M_player_type_map )
     {
-        it->second.print( os );
+        elem.second.print( os );
     }
     return os;
 }

@@ -36,6 +36,7 @@
 #include <rcsc/geom/rect_2d.h>
 #include <rcsc/geom/delaunay_triangulation.h>
 
+#include <optional>
 #include <vector>
 #include <set>
 
@@ -53,7 +54,8 @@ public:
 
 private:
 
-    Rect2D * M_bounding_rect;
+    //! the bounding rectangle, if set
+    std::optional< Rect2D > M_bounding_rect;
 
     DelaunayTriangulation M_triangulation;
 

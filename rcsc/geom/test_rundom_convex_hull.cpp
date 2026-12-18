@@ -75,11 +75,11 @@ main()
     }
 
     {
-        const auto start = std::chrono::steady_clock::now();
+        const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 
         c0.compute( rcsc::ConvexHull::WrappingMethod );
 
-        const auto end = std::chrono::steady_clock::now();
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 
         std::cout << "WrappingMethod\n"
                   << "  points = " << c0.inputPoints().size() << '\n'
@@ -91,11 +91,11 @@ main()
 
 
     {
-        const auto start = std::chrono::steady_clock::now();
+        const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 
         c1.compute( rcsc::ConvexHull::GrahamScan );
 
-        const auto end = std::chrono::steady_clock::now();
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 
         std::cout << "GrahamScan\n"
                   << "  points = " << c1.inputPoints().size() << '\n'

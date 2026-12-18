@@ -438,19 +438,20 @@ TablePrinter::parseCmdLine( int argc,
 bool
 TablePrinter::read()
 {
+    std::ifstream fin;
     std::istream * is = &std::cin;
 
     if ( ! M_input_file.empty()
          && M_input_file != "-" )
     {
-        is = new std::ifstream( M_input_file.c_str() );
-        if ( ! *is )
+        fin.open( M_input_file );
+        if ( ! fin )
         {
             std::cerr << "Error: could not open the input file. " << M_input_file
                       << std::endl;
-            delete is;
             return false;
         }
+        is = &fin;
     }
 
     int n_line = 0;
@@ -491,12 +492,6 @@ TablePrinter::read()
         addMatch( date,
                   name_l, score_l, pen_score_l,
                   name_r, score_r, pen_score_r );
-    }
-
-    if ( is != &std::cin )
-    {
-        delete is;
-        is = &std::cin;
     }
 
     sortTeams();
@@ -702,13 +697,11 @@ TablePrinter::sortCopyTieTeams( std::list< Team > & sorted_teams,
         {
             bool all_win = false;
 
-            for ( std::list< Team >::iterator t2 = teams.begin();
-                  t2 != teams.end();
-                  ++t2 )
+            for ( const Team & t2 : teams )
             {
-                if ( &(*t1) == &(*t2) ) continue;
+                if ( &(*t1) == &t2 ) continue;
 
-                MatchTable::const_iterator m = M_match_table.find( Match::Key( t1->name_, t2->name_ ) );
+                MatchTable::const_iterator m = M_match_table.find( Match::Key( t1->name_, t2.name_ ) );
                 if ( m == M_match_table.end() ) continue;
 
                 if ( m->second.score_l_ + m->second.pen_score_l_
@@ -1397,19 +1390,20 @@ TablePrinter::printXml( std::ostream & os ) const
 bool
 TablePrinter::print() const
 {
+    std::ofstream fout;
     std::ostream * os = &std::cout;
 
     if ( ! M_output_file.empty()
          && M_output_file != "-" )
     {
-        os = new std::ofstream( M_output_file.c_str() );
-        if ( ! *os )
+        fout.open( M_output_file );
+        if ( ! fout )
         {
             std::cerr << "Error: could not open the output file. " << M_output_file
                       << std::endl;
-            delete os;
             return false;
         }
+        os = &fout;
     }
 
     switch ( M_print_type ) {
@@ -1426,13 +1420,7 @@ TablePrinter::print() const
         break;
     }
 
-    if ( os != &std::cout )
-    {
-        os->flush();
-        delete os;
-        os = &std::cout;
-    }
-
+    // fout is flushed and closed by its destructor.
     return true;
 }
 

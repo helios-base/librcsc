@@ -736,6 +736,7 @@ class RcgParserTest
     CPPUNIT_TEST( testJsonLiveBroken );
     CPPUNIT_TEST( testTextNegativeTime );
     CPPUNIT_TEST( testJsonNegativeTime );
+    CPPUNIT_TEST( testBinaryMessageLength );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -789,6 +790,7 @@ protected:
     void testJsonLiveBroken();
     void testTextNegativeTime();
     void testJsonNegativeTime();
+    void testBinaryMessageLength();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( RcgParserTest );
@@ -1571,6 +1573,76 @@ RcgParserTest::testJsonNegativeTime()
         RecordHandler handler;
         CPPUNIT_ASSERT_MESSAGE( time, ! parser.parseData( "{\"show\":{" + time + rest, handler ) );
         CPPUNIT_ASSERT_MESSAGE( time, handler.events_.empty() );
+    }
+}
+
+/*-------------------------------------------------------------------*/
+namespace {
+
+/*!
+  \brief the bytes of a 16-bit value in the network byte order (big endian)
+*/
+std::string
+int16_bytes( const int value )
+{
+    const unsigned int v = static_cast< unsigned int >( value ) & 0xffffu;
+    return std::string{ static_cast< char >( ( v >> 8 ) & 0xffu ),
+                        static_cast< char >( v & 0xffu ) };
+}
+
+/*!
+  \brief a binary game log (v2 or v3) of one message record
+*/
+std::string
+binary_msg_log( const int version,
+                const int len,
+                const std::string & text )
+{
+    return std::string( "ULG" ) + static_cast< char >( version )
+        + int16_bytes( MSG_MODE ) + int16_bytes( 1 ) // board
+        + int16_bytes( len ) + text;
+}
+
+}
+
+/*!
+  \brief the message records of the binary game logs (v2, v3) whose length is 0 or less
+  are rejected. The length 0 read msg[-1], and a negative length threw an exception.
+  (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
+*/
+void
+RcgParserTest::testBinaryMessageLength()
+{
+    for ( const int version : { REC_VERSION_2, REC_VERSION_3 } )
+    {
+        const std::string label = "version " + std::to_string( version );
+
+        // "hello" and the null character
+        {
+            std::istringstream is( binary_msg_log( version, 6, std::string( "hello", 6 ) ) );
+            Parser::Ptr parser = Parser::create( is );
+            CPPUNIT_ASSERT_MESSAGE( label, parser );
+            CPPUNIT_ASSERT_EQUAL( version, parser->version() );
+
+            RecordHandler handler;
+            CPPUNIT_ASSERT_MESSAGE( label, parser->parse( is, handler ) );
+            CPPUNIT_ASSERT_EQUAL_MESSAGE( label, std::size_t( 1 ), handler.msgs_.size() );
+            CPPUNIT_ASSERT_EQUAL_MESSAGE( label, std::string( "hello" ), handler.msgs_.front() );
+        }
+
+        for ( const int len : { 0, -1, -32768 } )
+        {
+            const std::string message = label + " len " + std::to_string( len );
+            std::istringstream is( binary_msg_log( version, len, std::string( "hello", 6 ) ) );
+            Parser::Ptr parser = Parser::create( is );
+            CPPUNIT_ASSERT_MESSAGE( message, parser );
+
+            RecordHandler handler;
+            bool result = true;
+            CPPUNIT_ASSERT_NO_THROW_MESSAGE( message, result = parser->parse( is, handler ) );
+            CPPUNIT_ASSERT_MESSAGE( message, ! result );
+            CPPUNIT_ASSERT_MESSAGE( message, handler.msgs_.empty() );
+        }
     }
 }
 

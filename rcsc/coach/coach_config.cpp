@@ -45,7 +45,7 @@ namespace rcsc {
 
 */
 CoachConfig::CoachConfig()
-    : M_param_map( new ParamMap( "Coach options" ) )
+    : M_param_map( std::make_unique< ParamMap >( "Coach options" ) )
 {
     setDefaultParam();
     createParamMap();
@@ -53,13 +53,9 @@ CoachConfig::CoachConfig()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  defined here, where ParamMap is a complete type, to destroy M_param_map.
 */
-CoachConfig::~CoachConfig()
-{
-    delete M_param_map;
-    M_param_map = nullptr;
-}
+CoachConfig::~CoachConfig() = default;
 
 /*-------------------------------------------------------------------*/
 /*!

@@ -2131,26 +2131,22 @@ WorldModel::updatePlayer( const PlayerObject * player,
 {
     if ( side == ourSide() )
     {
-        for ( PlayerObject::List::iterator p = M_teammates.begin(), end = M_teammates.end();
-              p != end;
-              ++p )
+        for ( PlayerObject & p : M_teammates )
         {
-            if ( &(*p) == player )
+            if ( &p == player )
             {
-                p->setTeam( side, unum, goalie );
+                p.setTeam( side, unum, goalie );
                 return;
             }
         }
     }
     else if ( side != NEUTRAL )
     {
-        for ( PlayerObject::List::iterator p = M_opponents.begin(), end = M_opponents.end();
-              p != end;
-              ++p )
+        for ( PlayerObject & p : M_opponents )
         {
-            if ( &(*p) == player )
+            if ( &p == player )
             {
-                p->setTeam( side, unum, goalie );
+                p.setTeam( side, unum, goalie );
                 return;
             }
         }

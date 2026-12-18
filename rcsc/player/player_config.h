@@ -32,6 +32,7 @@
 #ifndef RCSC_PLAYER_PLAYER_CONFIG_H
 #define RCSC_PLAYER_PLAYER_CONFIG_H
 
+#include <memory>
 #include <string>
 #include <iosfwd>
 
@@ -47,7 +48,8 @@ class ParamParser;
 class PlayerConfig {
 private:
 
-    ParamMap * M_param_map;
+    //! parameter map instance. held by a pointer, not to include param_map.h in this header.
+    std::unique_ptr< ParamMap > M_param_map;
 
     // basic setting
 

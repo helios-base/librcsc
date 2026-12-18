@@ -44,7 +44,7 @@ namespace rcsc {
 
  */
 VoronoiDiagram::VoronoiDiagram()
-    : M_bounding_rect( static_cast< Rect2D * >( 0 ) ),
+    : M_bounding_rect(),
       M_vertices(),
       M_segments(),
       M_rays()
@@ -57,7 +57,7 @@ VoronoiDiagram::VoronoiDiagram()
 
  */
 VoronoiDiagram::VoronoiDiagram( const std::vector< Vector2D > & v )
-    : M_bounding_rect( static_cast< Rect2D * >( 0 ) ),
+    : M_bounding_rect(),
       M_vertices(),
       M_segments(),
       M_rays()
@@ -81,8 +81,7 @@ VoronoiDiagram::~VoronoiDiagram()
 void
 VoronoiDiagram::setBoundingRect( const Rect2D & rect )
 {
-    clearBoundingRect();
-    M_bounding_rect = new Rect2D( rect );
+    M_bounding_rect = rect;
 }
 
 /*-------------------------------------------------------------------*/
@@ -104,11 +103,7 @@ VoronoiDiagram::clear()
 void
 VoronoiDiagram::clearBoundingRect()
 {
-    if ( M_bounding_rect )
-    {
-        delete M_bounding_rect;
-        M_bounding_rect = nullptr;
-    }
+    M_bounding_rect.reset();
 }
 
 /*-------------------------------------------------------------------*/

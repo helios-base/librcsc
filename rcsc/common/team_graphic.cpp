@@ -348,36 +348,19 @@ TeamGraphic::readXpmFile( const std::string & filepath )
     }
 
     //
-    // create the char array
+    // create the array of the lines
     //
-    const size_t array_size = xpm_strings.size();
-    char ** xpm;
-    xpm = new char*[ array_size ];
-    for ( size_t i = 0; i < array_size; ++i )
+    std::vector< const char * > xpm;
+    xpm.reserve( xpm_strings.size() );
+    for ( const std::string & s : xpm_strings )
     {
-        xpm[i] = new char[ xpm_strings[i].length() + 1 ];
-        std::strcpy( xpm[i], xpm_strings[i].c_str() );
+        xpm.push_back( s.c_str() );
     }
 
     //
     // create xpm tiles
     //
-    bool result = true;
-    if ( ! fromRawXpm( xpm ) )
-    {
-        result = false;
-    }
-
-    //
-    // release the char array
-    //
-    for ( size_t i = 0; i < array_size; ++i )
-    {
-        delete [] xpm[i];
-    }
-    delete [] xpm;
-
-    return result;
+    return fromRawXpm( xpm.data() );
 }
 
 /*-------------------------------------------------------------------*/

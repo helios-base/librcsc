@@ -256,11 +256,9 @@ public:
     std::list< Index > list() const
       {
           std::list< Index > rval;
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              rval.push_back( i->first );
+              rval.push_back( i.first );
           }
           return rval;
       }
@@ -272,12 +270,10 @@ public:
      */
     std::ostream & printList( std::ostream & o = std::cout ) const
       {
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              o << "\t" << i->first
-                << "(" << i->second.size() << ")"
+              o << "\t" << i.first
+                << "(" << i.second.size() << ")"
                 << std::endl;
           }
           return o;
@@ -299,14 +295,12 @@ public:
      */
     size_t size( const Index & idx ) const
       {
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              if ( ! Compare()( idx, i->first )
-                   && ! Compare()( i->first, idx ) )
+              if ( ! Compare()( idx, i.first )
+                   && ! Compare()( i.first, idx ) )
               {
-                  return i->second.size();
+                  return i.second.size();
               }
           }
           return 0;

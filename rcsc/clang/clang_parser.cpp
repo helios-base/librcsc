@@ -46,7 +46,6 @@
 
 #include <boost/spirit/include/classic.hpp>
 
-#include <functional>
 #include <stack>
 #include <utility>
 #include <iostream>
@@ -273,8 +272,10 @@ public:
 
         definition( const Impl & self )
           {
-              using std::placeholders::_1;
-              using std::placeholders::_2;
+              // The semantic actions of Spirit Classic are called with the range of the
+              // characters (first, last) of const char *, or with the value of uint_p and int_p.
+              // A lambda in [] is put in () not to begin an attribute [[.
+              // (docs/plan/2026-12-16-00_cxx20-migration.md 4.4)
 
               lp_p = bsc::ch_p( '(' );
               rp_p = bsc::ch_p( ')' );
@@ -292,20 +293,20 @@ public:
               clang_str_p = ( bsc::ch_p( '"' )
                               >> clang_raw_str_p
                               >> bsc::ch_p( '"' )
-                              )[std::bind( &Impl::handleString, &self, _1, _2 )];
+                              )[ ( [&self]( const char * first, const char * last ) { self.handleString( first, last ); } ) ];
               clang_var_p = ( ( bsc::chset_p( "abefghijklmnoqrtuvwxyz" )
                                 | bsc::upper_p
                                 | bsc::ch_p( '_' ) )
                               >> +( bsc::alnum_p | bsc::ch_p( '_' ) )
-                              )[std::bind( &Impl::handleVariable, &self, _1, _2 )];
+                              )[ ( [&self]( const char * first, const char * last ) { self.handleVariable( first, last ); } ) ];
 
-              clang_unum_p = bsc::uint_p[std::bind( &Impl::handleUnum, &self, _1 )];
+              clang_unum_p = bsc::uint_p[ ( [&self]( unsigned int value ) { self.handleUnum( value ); } ) ];
               clang_unum_set_p = ( lb_p >> *clang_unum_p >> rb_p
-                                   )[std::bind( &Impl::handleUnumSet, &self )];
+                                   )[ ( [&self]( const char *, const char * ) { self.handleUnumSet(); } ) ];
 
               clang_cond_bool_p
-                  = ( lp_p >> clang_true_p >> rp_p )[std::bind( &Impl::handleConditionBool, &self, true )]
-                  | ( lp_p >> clang_false_p >> rp_p )[std::bind( &Impl::handleConditionBool, &self, false )];
+                  = ( lp_p >> clang_true_p >> rp_p )[ ( [&self]( const char *, const char * ) { self.handleConditionBool( true ); } ) ]
+                  | ( lp_p >> clang_false_p >> rp_p )[ ( [&self]( const char *, const char * ) { self.handleConditionBool( false ); } ) ];
               clang_cond_p = clang_cond_bool_p;
 
               clang_act_mark_p = ( lp_p
@@ -313,7 +314,7 @@ public:
                                    >> rp_p );
               clang_act_htype_p = ( lp_p
                                     >> bsc::str_p( "htype" )
-                                    >> bsc::int_p[std::bind( &Impl::handleActHeteroTypeId, &self, _1 )]
+                                    >> bsc::int_p[ ( [&self]( int type ) { self.handleActHeteroTypeId( type ); } ) ]
                                     >> rp_p );
               clang_act_hold_p = ( lp_p
                                    >> bsc::str_p( "hold" )
@@ -321,44 +322,44 @@ public:
               clang_act_bto_p = ( lp_p
                                   >> bsc::str_p( "bto" ) >> clang_unum_set_p
                                   >> rp_p );
-              clang_act_p = ( clang_act_mark_p[std::bind( &Impl::handleActMark, &self )]
-                              | clang_act_htype_p[std::bind( &Impl::handleActHeteroType, &self )]
-                              | clang_act_hold_p[std::bind( &Impl::handleActHold, &self )]
-                              | clang_act_bto_p[std::bind( &Impl::handleActBallTo, &self )]
+              clang_act_p = ( clang_act_mark_p[ ( [&self]( const char *, const char * ) { self.handleActMark(); } ) ]
+                              | clang_act_htype_p[ ( [&self]( const char *, const char * ) { self.handleActHeteroType(); } ) ]
+                              | clang_act_hold_p[ ( [&self]( const char *, const char * ) { self.handleActHold(); } ) ]
+                              | clang_act_bto_p[ ( [&self]( const char *, const char * ) { self.handleActBallTo(); } ) ]
                               );
 
               clang_do_dont_p
-                  = bsc::str_p( "dont" )[std::bind( &Impl::handlePositive, &self, false )]
-                  | bsc::str_p( "do" )[std::bind( &Impl::handlePositive, &self, true )];
+                  = bsc::str_p( "dont" )[ ( [&self]( const char *, const char * ) { self.handlePositive( false ); } ) ]
+                  | bsc::str_p( "do" )[ ( [&self]( const char *, const char * ) { self.handlePositive( true ); } ) ];
 
               clang_team_p
-                  = bsc::str_p( "our" )[std::bind( &Impl::handleTeam, &self, true )]
-                  | bsc::str_p( "opp" )[std::bind( &Impl::handleTeam, &self, false )];
+                  = bsc::str_p( "our" )[ ( [&self]( const char *, const char * ) { self.handleTeam( true ); } ) ]
+                  | bsc::str_p( "opp" )[ ( [&self]( const char *, const char * ) { self.handleTeam( false ); } ) ];
 
               clang_directive_p = ( ( lp_p
                                       >> clang_do_dont_p
                                       >> clang_team_p
                                       >> clang_unum_set_p
                                       >> *clang_act_p
-                                      >> rp_p )[std::bind( &Impl::handleDirectiveCommon, &self )]
-                                    | clang_str_p[std::bind( &Impl::handleDirectiveNamed, &self )]
+                                      >> rp_p )[ ( [&self]( const char *, const char * ) { self.handleDirectiveCommon(); } ) ]
+                                    | clang_str_p[ ( [&self]( const char *, const char * ) { self.handleDirectiveNamed(); } ) ]
                                     );
 
               clang_token_p = ( ( lp_p
-                                  >> bsc::int_p[std::bind( &Impl::handleTokenTTL, &self, _1 )]
-                                  >> clang_cond_p //[std::bind( &Impl::handleCondition, &self )]
+                                  >> bsc::int_p[ ( [&self]( int ttl ) { self.handleTokenTTL( ttl ); } ) ]
+                                  >> clang_cond_p
                                   >> *clang_directive_p
                                   >> rp_p
-                                  )[std::bind( &Impl::handleTokenRule, &self )]
+                                  )[ ( [&self]( const char *, const char * ) { self.handleTokenRule(); } ) ]
                                 | ( lp_p >> bsc::str_p( "clear" ) >> rp_p
-                                    )[std::bind( &Impl::handleTokenClear, &self )]
+                                    )[ ( [&self]( const char *, const char * ) { self.handleTokenClear(); } ) ]
                                 );
 
               clang_info_msg_p = ( lp_p
                                    >> bsc::str_p( "info" )
                                    >> *clang_token_p
                                    >> rp_p
-                                   )[std::bind( &Impl::handleInfoMessage, &self )];
+                                   )[ ( [&self]( const char *, const char * ) { self.handleInfoMessage(); } ) ];
 
               clang_msg_p = clang_info_msg_p;
 

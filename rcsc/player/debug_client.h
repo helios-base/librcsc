@@ -68,7 +68,7 @@ private:
 
     struct Impl; //!< pimpl ideom
 
-    Impl * M_impl; //!< pimpl object
+    std::unique_ptr< Impl > M_impl; //!< pimpl object
 
     //! if false, all debug info are not created.
     bool M_on;

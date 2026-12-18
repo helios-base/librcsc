@@ -45,7 +45,7 @@ namespace rcsc {
 
 */
 TrainerConfig::TrainerConfig()
-    : M_param_map( new ParamMap( "Trainer options" ) )
+    : M_param_map( std::make_unique< ParamMap >( "Trainer options" ) )
 {
     setDefaultParam();
     createParamMap();
@@ -53,13 +53,9 @@ TrainerConfig::TrainerConfig()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  defined here, where ParamMap is a complete type, to destroy M_param_map.
 */
-TrainerConfig::~TrainerConfig()
-{
-    delete M_param_map;
-    M_param_map = nullptr;
-}
+TrainerConfig::~TrainerConfig() = default;
 
 /*-------------------------------------------------------------------*/
 /*!

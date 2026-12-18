@@ -39,6 +39,7 @@
 #include "types.h"
 
 #include <iostream>
+#include <vector>
 #include <cstring>
 
 #include "detail/byteorder.h"
@@ -187,19 +188,25 @@ ParserV3::parseMsgInfo( std::istream & is,
     }
     len = net_to_host16( len );
 
-    char * msg = new char[len];
-    is.read( msg, len );
+    // a message has one character at least (the null character at its end).
+    // (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
+    if ( len <= 0 )
+    {
+        return false;
+    }
+
+    std::vector< char > msg( len );
+    is.read( msg.data(), len );
     if ( is.gcount() == len )
     {
         if ( msg[len - 1] == 0 )
         {
-            len = std::strlen( msg );
+            len = std::strlen( msg.data() );
         }
 
-        result = handler.handleMsgInfo( board, std::string( msg, len ) );
+        result = handler.handleMsgInfo( board, std::string( msg.data(), len ) );
     }
 
-    delete [] msg;
     return result;
 }
 

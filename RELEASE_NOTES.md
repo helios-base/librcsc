@@ -257,9 +257,24 @@ Each item has the date when the change was made.
     and does not parse the other messages. The conditions were inverted; the visual messages were read correctly, but the other messages were also parsed.
   - Tests: added the unit tests `run_test_game_time` (`rcsc/time`) and `run_test_coach_visual_sensor` (`rcsc/coach`) (CMake and Autotools),
     and the tests of the line `End Samples` and of the CRLF line endings to `run_test_formation`.
-- (2026-12-17) The idioms of C++11 to C++17 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 4, in progress):
+- (2026-12-17, 2026-12-18) The idioms of C++11 to C++17 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 4):
   - `nullptr` instead of `NULL` (and of `0` as a null pointer), e.g. the default arguments `const char * color = nullptr` of `rcsc::Logger`.
   - Type aliases by `using` instead of `typedef`, in the public header files too. The names and the types do not change.
   - `noexcept` instead of `throw()` (`rcsc::gzfilebuf::close()`). They mean the same since C++17.
   - `std::make_shared` and `std::make_unique` instead of the smart pointers made by `new`.
   - Removed an unused include of Boost (`boost/algorithm/string.hpp`) and the commented-out lines of Boost.
+  - (2026-12-18) The objects owned by raw pointers are held by `std::unique_ptr` (or `std::optional`, `std::vector`):
+    the pimpl of `rcsc::DebugClient` and `rcsc::CoachDebugClient`, the parameter maps of `PlayerConfig`, `CoachConfig` and `TrainerConfig`,
+    the commands of `rcsc::ActionEffector`, the buffer of `rcsc::gzfilebuf`, and the bounding rectangle of `rcsc::VoronoiDiagram`.
+    The types of these private members in the public header files change, and the getters (e.g. `ActionEffector::bodyCommand()`) still return raw pointers.
+    Programs built with an older librcsc have to be rebuilt.
+  - (2026-12-18) Removed `rcsc::gzfilterstream`, `gzifilterstream` and `gzofilterstream` (`rcsc/gz/gzfilterstream.h`), which were used by no program,
+    and could not read back a finished stream, nor finish reading without compression. Use the filters of Boost.Iostreams or the like instead.
+  - (2026-12-18) Fixed bugs:
+    `ActionEffector::queuedNextSelfBody()` added the rotation of the dash of the two legs when the body command was a turn, not a dash.
+    The consumed stamina of the dash of the two legs (the power by `ActionEffector::getDashInfo( &accel, &power )`) was calculated by a wrong expression,
+    and is calculated as rcssserver does.
+    The parsers of rcg v2 and v3 read out of range (length 0) or threw an exception (negative length) for a broken message record, and they reject it now.
+  - (2026-12-18) Lambdas instead of `std::bind` in the clang parser, and range-based for loops where the iterator is only dereferenced.
+    `rcsc::GameTime::operator<=>` writes its return type `std::strong_ordering` (no change of the behavior).
+  - Tests: added the test of the length of the message records of rcg v2 and v3 to `run_test_rcg_parser`.

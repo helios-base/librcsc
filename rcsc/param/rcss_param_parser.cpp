@@ -74,24 +74,22 @@ RCSSParamParser::parse( ParamMap & param_map )
     }
 
     int n_params = 0;
-    for ( StrPairVec::iterator it = M_str_pairs.begin();
-          it != M_str_pairs.end();
-          ++it )
+    for ( const StrPairVec::value_type & name_value : M_str_pairs )
     {
         // get parameter entry from map
-        ParamEntity::Ptr param_ptr = param_map.findLongName( it->first );
+        ParamEntity::Ptr param_ptr = param_map.findLongName( name_value.first );
 
         // analyze value string
         if ( param_ptr
-             && param_ptr->analyze( it->second ) )
+             && param_ptr->analyze( name_value.second ) )
         {
             ++n_params;
         }
         else
         {
             std::cerr << __FILE__ << ": ***ERROR*** unknown parameter name or invalid value."
-                      << " name=[" << it->first << "]"
-                      << " value=[" << it->second << "]"
+                      << " name=[" << name_value.first << "]"
+                      << " value=[" << name_value.second << "]"
                       << std::endl;
         }
     }

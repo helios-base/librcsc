@@ -172,7 +172,7 @@ public:
       The times are compared by the cycle, and then by the stopped cycle,
       in the order of the members (docs/plan/2026-12-16-00_cxx20-migration.md S7).
     */
-    auto operator<=>( const GameTime & ) const = default;
+    std::strong_ordering operator<=>( const GameTime & ) const = default;
 
     /*!
       \struct Less

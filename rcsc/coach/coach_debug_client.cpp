@@ -341,7 +341,7 @@ struct CoachDebugClient::Impl {
 
  */
 CoachDebugClient::CoachDebugClient()
-    : M_impl( new Impl() ),
+    : M_impl( std::make_unique< Impl >() ),
       M_on( false ),
       M_connected( false ),
       M_write_mode( false ),
@@ -367,9 +367,6 @@ CoachDebugClient::CoachDebugClient()
 CoachDebugClient::~CoachDebugClient()
 {
     this->close();
-
-    delete M_impl;
-    M_impl = nullptr;
 }
 
 /*-------------------------------------------------------------------*/

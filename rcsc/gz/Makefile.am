@@ -6,7 +6,6 @@ noinst_LTLIBRARIES = librcsc_gz.la
 librcsc_gz_la_SOURCES = \
 	gzcompressor.cpp \
 	gzfstream.cpp \
-	gzfilterstream.cpp \
 	gzread_file.cpp
 
 librcsc_gzincludedir = $(includedir)/rcsc/gz
@@ -15,7 +14,6 @@ librcsc_gzincludedir = $(includedir)/rcsc/gz
 librcsc_gzinclude_HEADERS = \
 	gzcompressor.h \
 	gzfstream.h \
-	gzfilterstream.h \
 	gzread_file.h
 
 librcsc_gz_la_LDFLAGS = -version-info 0:2:0

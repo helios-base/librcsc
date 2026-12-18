@@ -409,7 +409,7 @@ struct DebugClient::Impl {
 
  */
 DebugClient::DebugClient()
-    : M_impl( new Impl() ),
+    : M_impl( std::make_unique< Impl >() ),
       M_on( false ),
       M_connected( false ),
       M_write_mode( false ),
@@ -434,9 +434,6 @@ DebugClient::DebugClient()
 DebugClient::~DebugClient()
 {
     this->close();
-
-    delete M_impl;
-    M_impl = nullptr;
 }
 
 /*-------------------------------------------------------------------*/
