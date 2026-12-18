@@ -35,6 +35,7 @@
 #include <rcsc/geom/angle_deg.h>
 
 #include <iostream>
+#include <limits>
 #include <cmath>
 
 namespace rcsc {
@@ -50,7 +51,7 @@ public:
     static const double EPSILON;
 
     //! constant error value for XY (= std::numeric_limits< doulble >::max()).
-    static const double ERROR_VALUE;
+    static constexpr double ERROR_VALUE = std::numeric_limits< double >::max();
 
     //! invalidated value vector
     static const Vector2D INVALIDATED;

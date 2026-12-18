@@ -49,7 +49,7 @@ class ObjectTable {
 public:
 
     //! server epsilon parameter
-    static const double SERVER_EPS;
+    static constexpr double SERVER_EPS = 1.0e-10;
 
     /*!
       \brief distance table entry

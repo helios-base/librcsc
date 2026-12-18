@@ -10,7 +10,6 @@ librcsc_player_la_SOURCES = \
 	body_sensor.cpp \
 	debug_client.cpp \
 	fullstate_sensor.cpp \
-	intercept.cpp \
 	intercept_simulator_player.cpp \
 	intercept_simulator_self_v17.cpp \
 	intercept_table.cpp \

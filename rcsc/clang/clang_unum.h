@@ -51,7 +51,7 @@ public:
     //! set container type
     using Set = std::set< int >;
 
-    static const int All;
+    static constexpr int All = 0;
 
 private:
 

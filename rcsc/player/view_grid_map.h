@@ -78,7 +78,6 @@ public:
     static const int GRID_X_SIZE;
     static const int GRID_Y_SIZE;
     static const double GRID_RADIUS;
-    static const double GRID_RADIUS2;
 
 public:
 

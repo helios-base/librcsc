@@ -40,6 +40,7 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <limits>
 
 namespace rcsc {
 
@@ -49,8 +50,8 @@ namespace rcsc {
 */
 class VisualSensor {
 public:
-    static const double DIST_ERR; //!< error value
-    static const double DIR_ERR; //!< error value
+    static constexpr double DIST_ERR = std::numeric_limits< double >::max(); //!< error value
+    static constexpr double DIR_ERR = -360.0; //!< error value
 
     /*!
       \brief seen object type

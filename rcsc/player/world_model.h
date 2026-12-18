@@ -74,10 +74,10 @@ public:
         DIR_CONF_DIVS = 72
     };
 
-    static const double DIST_TOO_FAR; //!< long distance
+    static constexpr double DIST_TOO_FAR = 1.0e+14; //!< long distance
 
     static const std::size_t MAX_RECORD; //!< max record size
-    static const double DIR_STEP; //!< the angle steps for dir confidence
+    static constexpr double DIR_STEP = 360.0 / static_cast< double >( DIR_CONF_DIVS ); //!< the angle steps for dir confidence
 
 private:
 

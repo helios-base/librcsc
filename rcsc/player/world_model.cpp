@@ -305,9 +305,7 @@ struct PlayerPtrAccuracySorter {
 
 /*-------------------------------------------------------------------*/
 
-const double WorldModel::DIST_TOO_FAR = 1.0e+14;
 const std::size_t WorldModel::MAX_RECORD = 30;
-const double WorldModel::DIR_STEP = 360.0 / static_cast< double >( DIR_CONF_DIVS );
 
 /*-------------------------------------------------------------------*/
 /*!

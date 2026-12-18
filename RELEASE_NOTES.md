@@ -278,3 +278,16 @@ Each item has the date when the change was made.
   - (2026-12-18) Lambdas instead of `std::bind` in the clang parser, and range-based for loops where the iterator is only dereferenced.
     `rcsc::GameTime::operator<=>` writes its return type `std::strong_ordering` (no change of the behavior).
   - Tests: added the test of the length of the message records of rcg v2 and v3 to `run_test_rcg_parser`.
+- (2026-12-18) `static constexpr` constants (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 5):
+  - The constants fixed by their definition and the sentinel values are `static constexpr` in the header files, so they can be used in constant expressions:
+    `rcsc::AngleDeg::PI`, `TWO_PI`, `DEG2RAD` and `RAD2DEG` (`rcsc/geom/angle_deg.h` includes `<numbers>`),
+    `ERROR_VALUE` of `rcsc::Vector2D`, `Line2D` and `AudioCodec`, `rcsc::Intercept::MIN_VALUE`, `rcsc::VisualSensor::DIST_ERR` and `DIR_ERR`,
+    `rcsc::CLangUnumSet::All`, `rcsc::WorldModel::DIST_TOO_FAR` and `DIR_STEP`, and `rcsc::ObjectTable::SERVER_EPS`.
+    The values do not change.
+  - The constants that were already initialized in the class (the log levels of `rcsc::Logger`, `MAX_LINE` etc. of `rcsc::DebugClient` and `rcsc::CoachDebugClient`)
+    are `static constexpr` too.
+  - The tuning values (e.g. `Vector2D::EPSILON`, `FormationData::PRECISION`, `ViewGridMap::GRID_LENGTH`) and the default values of rcssserver
+    (`ServerParam` and `PlayerParam`) are still defined in the source files, so that changing them does not require recompiling the programs using librcsc.
+  - The 14 constants above that were defined in the source files no longer have symbols in `librcsc.so`.
+    Programs built with an older librcsc have to be rebuilt.
+  - Removed `rcsc::ViewGridMap::GRID_RADIUS2`, which was declared but never defined (a program using it could not be linked).

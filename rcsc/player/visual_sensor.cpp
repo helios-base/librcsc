@@ -39,7 +39,6 @@
 
 #include <iterator>
 #include <algorithm>
-#include <limits> // std::numeric_limits
 #include <cstdlib>
 #include <cstring>
 #include <cmath> // HUGE_VAL
@@ -155,11 +154,6 @@ operator<<( std::ostream & os,
 
     return os;
 }
-
-/*-------------------------------------------------------------------*/
-
-const double VisualSensor::DIST_ERR = std::numeric_limits< double >::max();
-const double VisualSensor::DIR_ERR = -360;
 
 /*-------------------------------------------------------------------*/
 /*!

@@ -34,6 +34,8 @@
 
 #include <rcsc/geom/vector_2d.h>
 
+#include <limits>
+
 namespace rcsc {
 
 /*-------------------------------------------------------------------*/
@@ -66,7 +68,7 @@ public:
         UNKNOWN_TYPE = 100,
     };
 
-    static const double MIN_VALUE;
+    static constexpr double MIN_VALUE = -std::numeric_limits< double >::max();
 
 private:
     int M_index; //!< index value in all candidates

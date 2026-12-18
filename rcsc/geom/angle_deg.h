@@ -34,6 +34,7 @@
 
 #include <functional>
 #include <iostream>
+#include <numbers>
 #include <cmath>
 
 namespace rcsc {
@@ -51,14 +52,15 @@ public:
     //! epsilon value
     static const double EPSILON;
 
+    // (docs/plan/2026-12-16-00_cxx20-migration.md S4)
     //! pi valur
-    static const double PI;
+    static constexpr double PI = std::numbers::pi;
     //! 2*pi valur
-    static const double TWO_PI;
+    static constexpr double TWO_PI = std::numbers::pi * 2.0;
     //! constant variable to convert DEGREE to RADIAN.
-    static const double DEG2RAD;
+    static constexpr double DEG2RAD = std::numbers::pi / 180.0;
     //! constant variable to convert RADIAN to DEGREE.
-    static const double RAD2DEG;
+    static constexpr double RAD2DEG = 180.0 / std::numbers::pi;
 
     //! default constructor.
     AngleDeg()

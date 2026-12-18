@@ -53,39 +53,39 @@ class GameTime;
 class Logger {
 public:
 
-    static const std::int32_t LEVEL_00 = 0x00000000; //!< log level definition variable
-    static const std::int32_t LEVEL_01 = 0x00000001; //!< log level definition variable
-    static const std::int32_t LEVEL_02 = 0x00000002; //!< log level definition variable
-    static const std::int32_t LEVEL_03 = 0x00000004; //!< log level definition variable
-    static const std::int32_t LEVEL_04 = 0x00000008; //!< log level definition variable
-    static const std::int32_t LEVEL_05 = 0x00000010; //!< log level definition variable
-    static const std::int32_t LEVEL_06 = 0x00000020; //!< log level definition variable
-    static const std::int32_t LEVEL_07 = 0x00000040; //!< log level definition variable
-    static const std::int32_t LEVEL_08 = 0x00000080; //!< log level definition variable
-    static const std::int32_t LEVEL_09 = 0x00000100; //!< log level definition variable
-    static const std::int32_t LEVEL_10 = 0x00000200; //!< log level definition variable
-    static const std::int32_t LEVEL_11 = 0x00000400; //!< log level definition variable
-    static const std::int32_t LEVEL_12 = 0x00000800; //!< log level definition variable
-    static const std::int32_t LEVEL_13 = 0x00001000; //!< log level definition variable
-    static const std::int32_t LEVEL_14 = 0x00002000; //!< log level definition variable
-    static const std::int32_t LEVEL_15 = 0x00004000; //!< log level definition variable
-    static const std::int32_t LEVEL_16 = 0x00008000; //!< log level definition variable
-    static const std::int32_t LEVEL_17 = 0x00010000; //!< log level definition variable
-    static const std::int32_t LEVEL_18 = 0x00020000; //!< log level definition variable
-    static const std::int32_t LEVEL_19 = 0x00040000; //!< log level definition variable
-    static const std::int32_t LEVEL_20 = 0x00080000; //!< log level definition variable
-    static const std::int32_t LEVEL_21 = 0x00100000; //!< log level definition variable
-    static const std::int32_t LEVEL_22 = 0x00200000; //!< log level definition variable
-    static const std::int32_t LEVEL_23 = 0x00400000; //!< log level definition variable
-    static const std::int32_t LEVEL_24 = 0x00800000; //!< log level definition variable
-    static const std::int32_t LEVEL_25 = 0x01000000; //!< log level definition variable
-    static const std::int32_t LEVEL_26 = 0x02000000; //!< log level definition variable
-    static const std::int32_t LEVEL_27 = 0x04000000; //!< log level definition variable
-    static const std::int32_t LEVEL_28 = 0x08000000; //!< log level definition variable
-    static const std::int32_t LEVEL_29 = 0x10000000; //!< log level definition variable
-    static const std::int32_t LEVEL_30 = 0x20000000; //!< log level definition variable
-    static const std::int32_t LEVEL_31 = 0x40000000; //!< log level definition variable
-    static const std::int32_t LEVEL_32 = 0x80000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_00 = 0x00000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_01 = 0x00000001; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_02 = 0x00000002; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_03 = 0x00000004; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_04 = 0x00000008; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_05 = 0x00000010; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_06 = 0x00000020; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_07 = 0x00000040; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_08 = 0x00000080; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_09 = 0x00000100; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_10 = 0x00000200; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_11 = 0x00000400; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_12 = 0x00000800; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_13 = 0x00001000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_14 = 0x00002000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_15 = 0x00004000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_16 = 0x00008000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_17 = 0x00010000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_18 = 0x00020000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_19 = 0x00040000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_20 = 0x00080000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_21 = 0x00100000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_22 = 0x00200000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_23 = 0x00400000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_24 = 0x00800000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_25 = 0x01000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_26 = 0x02000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_27 = 0x04000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_28 = 0x08000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_29 = 0x10000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_30 = 0x20000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_31 = 0x40000000; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_32 = 0x80000000; //!< log level definition variable
 
     /*************************************************
     Log Message Line Format:
@@ -117,32 +117,32 @@ public:
     Message := <x:Real> <y:Real>[ (c <Color>)] <Str>
     **************************************************/
 
-    static const std::int32_t SYSTEM    = LEVEL_01; //!< log level definition alias
-    static const std::int32_t SENSOR    = LEVEL_02; //!< log level definition alias
-    static const std::int32_t WORLD     = LEVEL_03; //!< log level definition alias
-    static const std::int32_t ACTION    = LEVEL_04; //!< log level definition alias
-    static const std::int32_t INTERCEPT = LEVEL_05; //!< log level definition alias
-    static const std::int32_t KICK      = LEVEL_06; //!< log level definition alias
-    static const std::int32_t HOLD      = LEVEL_07; //!< log level definition alias
-    static const std::int32_t DRIBBLE   = LEVEL_08; //!< log level definition alias
-    static const std::int32_t PASS      = LEVEL_09; //!< log level definition alias
-    static const std::int32_t CROSS     = LEVEL_10; //!< log level definition alias
-    static const std::int32_t SHOOT     = LEVEL_11; //!< log level definition alias
-    static const std::int32_t CLEAR     = LEVEL_12; //!< log level definition alias
-    static const std::int32_t BLOCK     = LEVEL_13; //!< log level definition alias
-    static const std::int32_t MARK      = LEVEL_14; //!< log level definition alias
-    static const std::int32_t POSITIONING = LEVEL_15; //!< log level definition alias
-    static const std::int32_t ROLE      = LEVEL_16; //!< log level definition alias
-    static const std::int32_t TEAM      = LEVEL_17; //!< log level definition alias
-    static const std::int32_t COMMUNICATION = LEVEL_18; //!< log level definition alias
-    static const std::int32_t ANALYZER  = LEVEL_19; //!< log level definition alias
-    static const std::int32_t ACT_SEQ   = LEVEL_20; //!< log level definition alias
-    static const std::int32_t ACTION_CHAIN = ACT_SEQ; //!< log level definition alias
-    static const std::int32_t PLAN      = LEVEL_21; //!< log level definition alias
+    static constexpr std::int32_t SYSTEM    = LEVEL_01; //!< log level definition alias
+    static constexpr std::int32_t SENSOR    = LEVEL_02; //!< log level definition alias
+    static constexpr std::int32_t WORLD     = LEVEL_03; //!< log level definition alias
+    static constexpr std::int32_t ACTION    = LEVEL_04; //!< log level definition alias
+    static constexpr std::int32_t INTERCEPT = LEVEL_05; //!< log level definition alias
+    static constexpr std::int32_t KICK      = LEVEL_06; //!< log level definition alias
+    static constexpr std::int32_t HOLD      = LEVEL_07; //!< log level definition alias
+    static constexpr std::int32_t DRIBBLE   = LEVEL_08; //!< log level definition alias
+    static constexpr std::int32_t PASS      = LEVEL_09; //!< log level definition alias
+    static constexpr std::int32_t CROSS     = LEVEL_10; //!< log level definition alias
+    static constexpr std::int32_t SHOOT     = LEVEL_11; //!< log level definition alias
+    static constexpr std::int32_t CLEAR     = LEVEL_12; //!< log level definition alias
+    static constexpr std::int32_t BLOCK     = LEVEL_13; //!< log level definition alias
+    static constexpr std::int32_t MARK      = LEVEL_14; //!< log level definition alias
+    static constexpr std::int32_t POSITIONING = LEVEL_15; //!< log level definition alias
+    static constexpr std::int32_t ROLE      = LEVEL_16; //!< log level definition alias
+    static constexpr std::int32_t TEAM      = LEVEL_17; //!< log level definition alias
+    static constexpr std::int32_t COMMUNICATION = LEVEL_18; //!< log level definition alias
+    static constexpr std::int32_t ANALYZER  = LEVEL_19; //!< log level definition alias
+    static constexpr std::int32_t ACT_SEQ   = LEVEL_20; //!< log level definition alias
+    static constexpr std::int32_t ACTION_CHAIN = ACT_SEQ; //!< log level definition alias
+    static constexpr std::int32_t PLAN      = LEVEL_21; //!< log level definition alias
 
-    static const std::int32_t TRAINING  = LEVEL_32; //!< log level definition alias
+    static constexpr std::int32_t TRAINING  = LEVEL_32; //!< log level definition alias
 
-    static const std::int32_t LEVEL_ANY = 0xffffffff; //!< log level definition variable
+    static constexpr std::int32_t LEVEL_ANY = 0xffffffff; //!< log level definition variable
 
 private:
 

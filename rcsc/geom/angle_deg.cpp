@@ -36,18 +36,11 @@
 #include "angle_deg.h"
 
 #include <algorithm>
-#include <numbers>
 #include <vector>
 
 namespace rcsc {
 
 const double AngleDeg::EPSILON = 1.0e-5;
-
-// (docs/plan/2026-12-16-00_cxx20-migration.md S4)
-const double AngleDeg::PI = std::numbers::pi;
-const double AngleDeg::TWO_PI = std::numbers::pi * 2.0;
-const double AngleDeg::DEG2RAD = std::numbers::pi / 180.0;
-const double AngleDeg::RAD2DEG = 180.0 / std::numbers::pi;
 
 /*-------------------------------------------------------------------*/
 /*!

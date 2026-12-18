@@ -43,8 +43,6 @@
 
 namespace rcsc {
 
-const double ObjectTable::SERVER_EPS = 1.0e-10;
-
 /*-------------------------------------------------------------------*/
 /*!
 

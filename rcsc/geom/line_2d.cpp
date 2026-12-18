@@ -36,12 +36,10 @@
 #include "line_2d.h"
 
 #include <iostream>
-#include <limits>
 
 namespace rcsc {
 
 const double Line2D::EPSILON = 1.0e-10;
-const double Line2D::ERROR_VALUE = std::numeric_limits< double >::max();
 
 /*-------------------------------------------------------------------*/
 /*!
