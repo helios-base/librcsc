@@ -6,16 +6,11 @@ LT_PREREQ(2.2)
 # NOTE: Update the version in CMakeLists.txt (project) at the same time.
 AC_INIT([librcsc],[2026],[akky@users.sourceforge.jp])
 
-#LT_PREREQ(2.2.4)
-
 AC_CONFIG_SRCDIR([config.h.in])
-#AM_CONFIG_HEADER([config.h])
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_AUX_DIR([config])
 AC_CONFIG_MACRO_DIR([m4])
 
-#
-#AM_INIT_AUTOMAKE([gnu check-news])
 AM_INIT_AUTOMAKE([gnu])
 
 # it is necessary to check c++ header files.
@@ -27,21 +22,16 @@ AC_LANG([C++])
 
 LT_INIT([shared disable-static])
 LT_LANG([C++])
-# AC_PROG_LIBTOOL
-# AC_ENABLE_SHARED
-# AC_DISABLE_STATIC
 AC_SUBST(LIBTOOL_DEPS)
 
 ##################################################
 # Checks for programs.
 ##################################################
 
+# There are no C sources. The C compiler, ln -s and make are checked by libtool
+# and automake. (docs/plan/2026-12-16-00_cxx20-migration.md D20)
 AC_PROG_CXX
-AC_PROG_CC
-AC_PROG_CPP
 AC_PROG_INSTALL
-AC_PROG_LN_S
-AC_PROG_MAKE_SET
 
 ##################################################
 # Checks for libraries.
@@ -87,9 +77,6 @@ AS_IF([test "x$have_libdeflate" = xyes],
 AC_CHECK_HEADERS([arpa/inet.h],
                  break,
                  [AC_MSG_ERROR([*** arpa/inet.h not found ***])])
-AC_CHECK_HEADERS([fcntl.h],
-                 break,
-                 [AC_MSG_ERROR([*** fcntl.h not found ***])])
 AC_CHECK_HEADERS([netinet/in.h],
                  break,
                  [AC_MSG_ERROR([*** netinet/in.h not found ***])])
@@ -99,49 +86,16 @@ AC_CHECK_HEADERS([netdb.h],
 AC_CHECK_HEADERS([sys/socket.h],
                  break,
                  [AC_MSG_ERROR([*** sys/socket.h not found ***])])
-AC_CHECK_HEADERS([sys/time.h],
-                 break,
-                 [AC_MSG_ERROR([*** sys/time.h not found ***])])
 AC_CHECK_HEADERS([unistd.h],
                  break,
                  [AC_MSG_ERROR([*** unistd.h not found ***])])
 
 ##################################################
-# Checks for types.
-##################################################
-
-AC_CHECK_TYPES(socklen_t,,
-               AC_DEFINE(socklen_t, int, [Define missing socklen_t.]), [
-#if HAVE_SYS_TYPES_H
-# include <sys/types.h>
-#endif
-#include <sys/socket.h>])
-
-##################################################
-# Checks for typedefs, structures, and compiler characteristics.
-##################################################
-
-AC_HEADER_STDBOOL
-AC_C_CONST
-AC_C_INLINE
-#AC_TYPE_INT16_T
-#AC_TYPE_INT32_T
-#AC_TYPE_INT64_T
-#AC_TYPE_UINT32_T
-AC_TYPE_SIZE_T
-#AC_HEADER_TIME
-
-##################################################
 # Checks for library functions.
 ##################################################
-#AC_HEADER_STDC
-AC_FUNC_MALLOC
-AC_FUNC_REALLOC
-AC_FUNC_SELECT_ARGTYPES
-AC_FUNC_STRTOD
-AC_FUNC_VPRINTF
-AC_CHECK_FUNCS([floor inet_addr getaddrinfo gethostbyname gettimeofday])
-AC_CHECK_FUNCS([memset pow rint select socket sqrt strerror strtol])
+
+# used by rcsc/net/abstract_socket.cpp
+AC_CHECK_FUNCS([inet_addr getaddrinfo gethostbyname socket])
 
 ##################################################
 # check C++
@@ -183,7 +137,6 @@ AC_ARG_ENABLE(debug,
               AS_HELP_STRING([--enable-debug],[turn on debugging. DEBUG is defined in preprocessor. (default=no)]))
 if test "x$enable_debug" = "xyes"; then
   AC_MSG_NOTICE(enabled debug)
-#  AC_DEFINE([DEBUG], [1], [debugging flag])
   CFLAGS="-DDEBUG $CFLAGS"
   CXXFLAGS="-DDEBUG $CXXFLAGS"
 fi
@@ -207,11 +160,11 @@ fi
 # check external tools
 ##################################################
 
-#AC_CHECK_PROG([DOXYGEN], [doxygen], [yes], [no])
-#AM_CONDITIONAL(DOXYGEN, test x$DOXYGEN = xyes)
-AC_SUBST(DOXYGEN)
-AC_SUBST(HAVE_DOT)
-AC_PATH_PROG([DOXYGEN], [doxygen], [AC_MSG_NOTICE(doxygen not found)])
+# DOXYGEN is used by "make doc", and HAVE_DOT by Doxyfile.
+# (docs/plan/2026-12-16-00_cxx20-migration.md D21)
+AC_PATH_PROG([DOXYGEN], [doxygen])
+AS_IF([test -z "$DOXYGEN"],
+      [AC_MSG_NOTICE([doxygen not found])])
 AC_CHECK_PROG([HAVE_DOT], [dot], [YES], [NO])
 
 ##################################################

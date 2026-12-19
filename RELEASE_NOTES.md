@@ -291,3 +291,19 @@ Each item has the date when the change was made.
   - The 14 constants above that were defined in the source files no longer have symbols in `librcsc.so`.
     Programs built with an older librcsc have to be rebuilt.
   - Removed `rcsc::ViewGridMap::GRID_RADIUS2`, which was declared but never defined (a program using it could not be linked).
+- (2026-12-19) The checks of configure.ac and CMake, and the API documents (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 6):
+  - `configure.ac` checks only what the sources use. Removed the unused checks (e.g. `fcntl.h`, `sys/time.h`, `socklen_t`, `AC_FUNC_MALLOC`,
+    `AC_C_INLINE`, and `floor`, `gettimeofday`, `select` etc. of `AC_CHECK_FUNCS`), the commented-out lines,
+    and `AC_PROG_CC`, `AC_PROG_CPP`, `AC_PROG_LN_S` and `AC_PROG_MAKE_SET` (there are no C sources;
+    libtool and automake check the C compiler, `ln -s` and `make`, so a C compiler is still needed).
+    The macros used by the sources are defined as before.
+  - The CMake build checks the same set: removed the checks of `windows.h`, `fcntl.h`, `sys/time.h`, `gettimeofday` and `select`,
+    and added the check of `sys/types.h` (`HAVE_SYS_TYPES_H`, used by `rcsc/net`, was not defined by the CMake build).
+  - Fixed the check of Doxygen in `configure.ac`: without Doxygen, configure printed a shell error (`doxygen: command not found`).
+  - The CMake build has the target `doc`, which generates the API documents in `build/doc` as `make doc` of the Autotools build does
+    (`./cmake-helper.sh doc` or `cmake --build build --target doc`). Doxygen and Graphviz are found when librcsc is configured.
+    Without Doxygen, `doc` (and `make doc`) fails with a message; `make doc` did nothing before.
+    `make doc` generates the documents again even if `doc` exists; it did nothing the second time before.
+  - Fixed `#ifdef HAVE_CONFIG` (for `HAVE_CONFIG_H`) in 11 files of `rcsc/geom`, which did not include `config.h`.
+  - Tests: `test/check_config_macros.sh` checks that `config.h` defines the `HAVE_` macros used by the sources
+    (run by the CI for both builds; see `docs/build.md`).

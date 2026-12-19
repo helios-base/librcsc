@@ -68,6 +68,12 @@ jobs:
           CXXFLAGS=-std=gnu++20 cmake -S . -B build-gnu20
           test/check_cxx_standard.sh build-gnu20
 
+      # config.h defines the HAVE_ macros used by the sources, except the optional ones
+      # (docs/plan/2026-12-16-00_cxx20-migration.md S9, 4.6)
+      - name: Check the macros of config.h (CMake)
+        if: matrix.build == 'cmake'
+        run: test/check_config_macros.sh . build/config.h
+
       # the unit tests and the tests of the installation (installed_headers, find_package, installed_tools)
       - name: Test (CMake)
         if: matrix.build == 'cmake'
@@ -94,6 +100,12 @@ jobs:
       - name: Check the C++ standard (Autotools)
         if: matrix.build == 'autotools'
         run: test/check_cxx_standard.sh .
+
+      # config.h defines the HAVE_ macros used by the sources, except the optional ones
+      # (docs/plan/2026-12-16-00_cxx20-migration.md S9, 4.6)
+      - name: Check the macros of config.h (Autotools)
+        if: matrix.build == 'autotools'
+        run: test/check_config_macros.sh . config.h
 
       - name: Build (Autotools)
         if: matrix.build == 'autotools'
