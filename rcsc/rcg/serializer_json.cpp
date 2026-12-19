@@ -42,12 +42,7 @@
 #include <cstring>
 #include <cmath>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace {
 
@@ -273,7 +268,7 @@ SerializerJSON::serialize( std::ostream & os,
        << std::quoted( "extra_stamina_delta_max" ) << ':' << quantize( nltohd( pparam.extra_stamina_delta_max ) ) << ','
        << std::quoted( "effort_max_delta_factor" ) << ':' << quantize( nltohd( pparam.effort_max_delta_factor ) ) << ','
        << std::quoted( "effort_min_delta_factor" ) << ':' << quantize( nltohd( pparam.effort_min_delta_factor ) ) << ','
-       << std::quoted( "random_seed" ) << ':' << static_cast< Int32 >( ntohl( pparam.random_seed ) ) << ','
+       << std::quoted( "random_seed" ) << ':' << static_cast< Int32 >( net_to_host32( pparam.random_seed ) ) << ','
        << std::quoted( "new_dash_power_rate_delta_min" ) << ':' << quantize( nltohd( pparam.new_dash_power_rate_delta_min ) ) << ','
        << std::quoted( "new_dash_power_rate_delta_max" ) << ':' << quantize( nltohd( pparam.new_dash_power_rate_delta_max ) ) << ','
        << std::quoted( "new_stamina_inc_max_delta_factor" ) << ':' << quantize( nltohd( pparam.new_stamina_inc_max_delta_factor ) ) << ','
@@ -316,7 +311,7 @@ std::ostream &
 SerializerJSON::serialize( std::ostream & os,
                            const dispinfo_t & disp )
 {
-    switch ( ntohs( disp.mode ) ) {
+    switch ( net_to_host16( disp.mode ) ) {
     case SHOW_MODE:
         serialize( os, disp.body.show );
         break;
@@ -338,7 +333,7 @@ std::ostream &
 SerializerJSON::serialize( std::ostream & os,
                            const showinfo_t & show )
 {
-    M_time = static_cast< Int32 >( ntohs( show.time ) );
+    M_time = static_cast< Int32 >( net_to_host16( show.time ) );
 
     if ( M_playmode != show.pmode )
     {
@@ -349,10 +344,10 @@ SerializerJSON::serialize( std::ostream & os,
 
     if ( M_teams[0].name_.length() != std::strlen( show.team[0].name )
          || M_teams[0].name_ != show.team[0].name
-         || M_teams[0].score_ != ntohs( show.team[0].score )
+         || M_teams[0].score_ != net_to_host16( show.team[0].score )
          || M_teams[1].name_.length() != std::strlen( show.team[1].name )
          || M_teams[1].name_ != show.team[1].name
-         || M_teams[1].score_ != ntohs( show.team[1].score ) )
+         || M_teams[1].score_ != net_to_host16( show.team[1].score ) )
     {
         convert( show.team[0], M_teams[0] );
         convert( show.team[1], M_teams[1] );
@@ -372,7 +367,7 @@ std::ostream &
 SerializerJSON::serialize( std::ostream & os,
                            const showinfo_t2 & show2 )
 {
-    M_time = static_cast< Int32 >( ntohs( show2.time ) );
+    M_time = static_cast< Int32 >( net_to_host16( show2.time ) );
 
     if ( M_playmode != show2.pmode )
     {
@@ -383,10 +378,10 @@ SerializerJSON::serialize( std::ostream & os,
 
     if ( M_teams[0].name_.length() != std::strlen( show2.team[0].name )
          || M_teams[0].name_ != show2.team[0].name
-         || M_teams[0].score_ != ntohs( show2.team[0].score )
+         || M_teams[0].score_ != net_to_host16( show2.team[0].score )
          || M_teams[1].name_.length() != std::strlen( show2.team[1].name )
          || M_teams[1].name_ != show2.team[1].name
-         || M_teams[1].score_ != ntohs( show2.team[1].score ) )
+         || M_teams[1].score_ != net_to_host16( show2.team[1].score ) )
     {
         convert( show2.team[0], M_teams[0] );
         convert( show2.team[1], M_teams[1] );
@@ -406,7 +401,7 @@ std::ostream &
 SerializerJSON::serialize( std::ostream & os,
                            const short_showinfo_t2 & show2 )
 {
-    M_time = static_cast< Int32 >( ntohs( show2.time ) );
+    M_time = static_cast< Int32 >( net_to_host16( show2.time ) );
 
     ShowInfoT new_show;
 
@@ -429,7 +424,7 @@ SerializerJSON::serialize( std::ostream & os,
     {
         os << std::quoted( "stime" ) << ':' << M_stime << ',';
     }
-    os << std::quoted( "board" ) << ':' << ntohs( msg.board ) << ',';
+    os << std::quoted( "board" ) << ':' << net_to_host16( msg.board ) << ',';
     os << std::quoted( "message") << ':' << std::quoted( msg.message );
 
     os << '}';
@@ -762,7 +757,7 @@ namespace {
 Serializer::Ptr
 create_json()
 {
-    Serializer::Ptr ptr( new SerializerJSON() );
+    Serializer::Ptr ptr = std::make_shared< SerializerJSON >();
     return ptr;
 }
 

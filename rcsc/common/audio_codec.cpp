@@ -42,7 +42,6 @@
 
 #include <iostream>
 #include <algorithm>
-#include <limits>
 
 namespace {
 
@@ -96,8 +95,6 @@ enum {
 
 
 namespace rcsc {
-
-const double AudioCodec::ERROR_VALUE = std::numeric_limits< double >::max();
 
 /*-------------------------------------------------------------------*/
 /*!

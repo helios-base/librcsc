@@ -41,9 +41,9 @@ namespace rcsc {
 
 class ConvexHull {
 public:
-    typedef std::vector< Vector2D > PointCont; //!< input point container
-    typedef std::vector< Vector2D > VertexCont; //!< result vertex container
-    typedef std::vector< Segment2D > EdgeCont; //!< result edge container
+    using PointCont = std::vector< Vector2D >; //!< input point container
+    using VertexCont = std::vector< Vector2D >; //!< result vertex container
+    using EdgeCont = std::vector< Segment2D >; //!< result edge container
 
     /*!
       \enum MethodType

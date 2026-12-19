@@ -40,6 +40,7 @@
 #include <rcsc/common/server_param.h>
 
 #include <iostream>
+#include <string_view>
 #include <cstring>
 
 namespace rcsc {
@@ -223,15 +224,16 @@ ViewWidth::width( const ViewWidth::Type type )
 ViewWidth::Type
 ViewWidth::parse( const char * msg )
 {
-    if ( ! std::strncmp( msg, "narrow", 6 ) )
+    const std::string_view msg_view( msg );
+    if ( msg_view.starts_with( "narrow" ) )
     {
         return ViewWidth::NARROW;
     }
-    else if ( ! std::strncmp( msg, "normal", 6 ) )
+    else if ( msg_view.starts_with( "normal" ) )
     {
         return ViewWidth::NORMAL;
     }
-    else if ( ! std::strncmp( msg, "wide", 4 ) )
+    else if ( msg_view.starts_with( "wide" ) )
     {
         return ViewWidth::WIDE;
     }
@@ -270,11 +272,12 @@ ViewQuality::str() const
 ViewQuality::Type
 ViewQuality::parse( const char * msg )
 {
-    if ( ! std::strncmp( msg, "high", 4 ) )
+    const std::string_view msg_view( msg );
+    if ( msg_view.starts_with( "high" ) )
     {
         return ViewQuality::HIGH;
     }
-    else if ( ! std::strncmp( msg, "low", 3 ) )
+    else if ( msg_view.starts_with( "low" ) )
     {
         return ViewQuality::LOW;
     }

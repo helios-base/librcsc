@@ -72,7 +72,7 @@ public:
 
 */
 HostAddress::HostAddress()
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
 
 }
@@ -82,7 +82,7 @@ HostAddress::HostAddress()
 
 */
 HostAddress::HostAddress( const HostAddress & addr )
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
     M_impl->addr_ = addr.M_impl->addr_;
 }
@@ -92,7 +92,7 @@ HostAddress::HostAddress( const HostAddress & addr )
 
 */
 HostAddress::HostAddress( const AddrType & addr )
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
     M_impl->addr_ = addr;
 }

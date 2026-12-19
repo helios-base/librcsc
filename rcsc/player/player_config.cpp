@@ -49,7 +49,7 @@ namespace rcsc {
 
 */
 PlayerConfig::PlayerConfig()
-    : M_param_map( new ParamMap( "Player options" ) )
+    : M_param_map( std::make_unique< ParamMap >( "Player options" ) )
 {
     setDefaultParam();
     createParamMap();
@@ -57,13 +57,9 @@ PlayerConfig::PlayerConfig()
 
 /*-------------------------------------------------------------------*/
 /*!
-
+  defined here, where ParamMap is a complete type, to destroy M_param_map.
 */
-PlayerConfig::~PlayerConfig()
-{
-    delete M_param_map;
-    M_param_map = nullptr;
-}
+PlayerConfig::~PlayerConfig() = default;
 
 /*-------------------------------------------------------------------*/
 /*!

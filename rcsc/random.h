@@ -42,12 +42,12 @@ namespace rcsc {
 /*-------------------------------------------------------------------*/
 /*!
   \class RandomEngine
-  \brief random engine holder for boost.
+  \brief random engine holder.
 */
 class RandomEngine {
 public:
     //! alias of the randome engine object type.
-    typedef std::mt19937 base_type;
+    using base_type = std::mt19937;
 private:
     //! engine object
     base_type M_engine;
@@ -109,7 +109,7 @@ template < typename DstType >
 class UniformRNG {
 public:
     //! alias of the result value type
-    typedef typename DstType::result_type result_type;
+    using result_type = typename DstType::result_type;
 
 private:
     //! random number generator object
@@ -139,9 +139,9 @@ public:
 };
 
 //! alias of the uniform int number generator
-typedef UniformRNG< std::uniform_int_distribution<> > UniformInt;
+using UniformInt = UniformRNG< std::uniform_int_distribution<> >;
 //! alias of the uniform real number generator
-typedef UniformRNG< std::uniform_real_distribution<> > UniformReal;
+using UniformReal = UniformRNG< std::uniform_real_distribution<> >;
 
 }
 

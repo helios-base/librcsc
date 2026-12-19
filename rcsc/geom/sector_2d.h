@@ -35,6 +35,8 @@
 #include <rcsc/geom/region_2d.h>
 #include <rcsc/geom/vector_2d.h>
 
+#include <numbers>
+
 namespace rcsc {
 
 /*!
@@ -168,7 +170,7 @@ public:
           {
               div += 360.0;
           }
-          return ( 2.0 * M_min_radius * M_PI ) * ( div / 360.0 );
+          return ( 2.0 * M_min_radius * std::numbers::pi ) * ( div / 360.0 );
       }
 
     /*!
@@ -182,7 +184,7 @@ public:
           {
               div += 360.0;
           }
-          return ( 2.0 * M_max_radius * M_PI ) * ( div / 360.0 );
+          return ( 2.0 * M_max_radius * std::numbers::pi ) * ( div / 360.0 );
       }
 };
 

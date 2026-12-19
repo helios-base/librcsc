@@ -33,6 +33,7 @@
 #define RCSC_GAME_TIME_H
 
 #include <iostream>
+#include <compare>
 #include <cstdint>
 #include <functional>
 
@@ -161,6 +162,19 @@ public:
     }
 
     /*!
+      \brief operator '==' (and '!=' by the rewriting of C++20).
+      The values are the same if both the cycle and the stopped cycle are the same.
+    */
+    bool operator==( const GameTime & ) const = default;
+
+    /*!
+      \brief operators '<', '<=', '>' and '>=' by the rewriting of C++20.
+      The times are compared by the cycle, and then by the stopped cycle,
+      in the order of the members (docs/plan/2026-12-16-00_cxx20-migration.md S7).
+    */
+    std::strong_ordering operator<=>( const GameTime & ) const = default;
+
+    /*!
       \struct Less
       \brief compare function
     */
@@ -205,109 +219,6 @@ operator<<( std::ostream & o,
 {
     o << "[" << t.cycle() << ", " << t.stopped() << "]";
     return o;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '==' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \retval true all values are same
-  \retval false some values are not same
-*/
-inline
-bool
-operator==( const GameTime & lhs,
-            const GameTime & rhs )
-{
-    return ( lhs.cycle() == rhs.cycle()
-             && lhs.stopped() == rhs.stopped() );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '!=' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \return boolean value
-*/
-inline
-bool operator!=( const GameTime & lhs,
-                 const GameTime & rhs )
-{
-    return !( lhs == rhs );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '<' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \return boolean value
-*/
-inline
-bool
-operator<( const GameTime & lhs,
-           const GameTime & rhs )
-{
-    return ( lhs.cycle() < rhs.cycle()
-             || ( lhs.cycle() == rhs.cycle()
-                  && lhs.stopped() < rhs.stopped() )
-             );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '<=' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \return boolean value
-*/
-inline
-bool
-operator<=( const GameTime & lhs,
-            const GameTime & rhs )
-{
-    return ( lhs.cycle() < rhs.cycle()
-             || ( lhs.cycle() == rhs.cycle()
-                  && lhs.stopped() <= rhs.stopped() )
-             );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '>' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \return boolean value
-*/
-inline
-bool
-operator>( const GameTime & lhs,
-           const GameTime & rhs )
-{
-    return ( lhs.cycle() > rhs.cycle()
-             || ( lhs.cycle() == rhs.cycle()
-                  && lhs.stopped() > rhs.stopped() )
-             );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-  \brief operator '>=' for rcsc::GameTime
-  \param lhs left hand side argument
-  \param rhs right hand side argument
-  \return boolean value
-*/
-inline
-bool
-operator>=( const GameTime & lhs,
-            const GameTime & rhs )
-{
-    return ( lhs.cycle() > rhs.cycle()
-             || ( lhs.cycle() == rhs.cycle()
-                  && lhs.stopped() >= rhs.stopped() )
-             );
 }
 
 } // end namespace rcsc

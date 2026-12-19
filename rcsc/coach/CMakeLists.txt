@@ -31,3 +31,12 @@ install(FILES
   player_type_analyzer.h
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rcsc/coach
   )
+
+# unit tests (CppUnit): the same program as "make check" of the Autotools build
+if(LIBRCSC_UNIT_TESTS)
+  # the visual messages read by rcsc::CoachVisualSensor
+  add_executable(run_test_coach_visual_sensor test_coach_visual_sensor.cpp)
+  target_link_libraries(run_test_coach_visual_sensor PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_coach_visual_sensor COMMAND run_test_coach_visual_sensor)
+  librcsc_set_unit_test_environment(run_test_coach_visual_sensor)
+endif()

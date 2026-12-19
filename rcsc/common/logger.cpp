@@ -130,7 +130,7 @@ Logger::close()
         {
             fclose( M_fout );
         }
-        M_fout = NULL;
+        M_fout = nullptr;
     }
 }
 

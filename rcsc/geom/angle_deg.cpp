@@ -38,19 +38,9 @@
 #include <algorithm>
 #include <vector>
 
-#ifndef M_PI
-//! PI value macro
-#define M_PI 3.14159265358979323846
-#endif
-
 namespace rcsc {
 
 const double AngleDeg::EPSILON = 1.0e-5;
-
-const double AngleDeg::PI = M_PI;
-const double AngleDeg::TWO_PI = M_PI * 2.0;
-const double AngleDeg::DEG2RAD = M_PI / 180.0;
-const double AngleDeg::RAD2DEG = 180.0 / M_PI;
 
 /*-------------------------------------------------------------------*/
 /*!

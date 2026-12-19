@@ -66,6 +66,7 @@
 #include <rcsc/version.h>
 
 #include <sstream>
+#include <string_view>
 #include <cstdio>
 #include <cstring>
 
@@ -661,7 +662,7 @@ PlayerAgent::Impl::isDecisionTiming( const long & msec_from_sense,
  */
 PlayerAgent::PlayerAgent()
     : SoccerAgent(),
-      M_impl( new PlayerAgent::Impl( *this ) ),
+      M_impl( std::make_unique< PlayerAgent::Impl >( *this ) ),
       M_debug_client(),
       M_worldmodel(),
       M_fullstate_worldmodel(),
@@ -693,11 +694,11 @@ PlayerAgent::createConsoleClient()
     if ( 1 <= config().offlineClientNumber()
          && config().offlineClientNumber() <= 11 )
     {
-        ptr = std::shared_ptr< AbstractClient >( new OfflineClient() );
+        ptr = std::make_shared< OfflineClient >();
     }
     else
     {
-        ptr = std::shared_ptr< AbstractClient >( new OnlineClient() );
+        ptr = std::make_shared< OnlineClient >();
     }
 
     return ptr;
@@ -840,8 +841,8 @@ PlayerAgent::initImpl( CmdLineParser & cmd_parser )
     AudioCodec::instance().createMap( config().audioShift() );
 
 
-    M_worldmodel.setLocalization( std::shared_ptr< Localization >( new LocalizationDefault() ) );
-    M_fullstate_worldmodel.setLocalization( std::shared_ptr< Localization >( new LocalizationDefault() ) );
+    M_worldmodel.setLocalization( std::make_shared< LocalizationDefault >() );
+    M_fullstate_worldmodel.setLocalization( std::make_shared< LocalizationDefault >() );
 
     return true;
 }
@@ -1447,61 +1448,62 @@ PlayerAgent::Impl::setDebugFlags()
 void
 PlayerAgent::parse( const char * msg )
 {
+    const std::string_view msg_view( msg );
 
-    if ( ! std::strncmp( msg, "(see ", 5 ) )
+    if ( msg_view.starts_with( "(see " ) )
     {
         M_impl->analyzeSee( msg );
     }
-    else if ( ! std::strncmp( msg, "(sense_body ", 12 ) )
+    else if ( msg_view.starts_with( "(sense_body " ) )
     {
         M_impl->analyzeSenseBody( msg );
     }
-    else if ( ! std::strncmp( msg, "(hear ", 6 ) )
+    else if ( msg_view.starts_with( "(hear " ) )
     {
         M_impl->analyzeHear( msg );
     }
-    else if ( ! std::strncmp( msg, "(think)", 7 ) )
+    else if ( msg_view.starts_with( "(think)" ) )
     {
         M_impl->think_received_ = true;
     }
-    else if ( ! std::strncmp( msg, "(fullstate ", 11 ) )
+    else if ( msg_view.starts_with( "(fullstate " ) )
     {
         M_impl->analyzeFullstate( msg );
     }
-    else if ( ! std::strncmp( msg, "(change_player_type ", 20 ) )
+    else if ( msg_view.starts_with( "(change_player_type " ) )
     {
         M_impl->analyzeChangePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_type ", 13 ) )  // hetero param
+    else if ( msg_view.starts_with( "(player_type " ) )  // hetero param
     {
         M_impl->analyzePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_param ", 14 ) ) // tradeoff param
+    else if ( msg_view.starts_with( "(player_param " ) ) // tradeoff param
     {
         M_impl->analyzePlayerParam( msg );
     }
-    else if ( ! std::strncmp(msg, "(server_param ", 14) )
+    else if ( msg_view.starts_with( "(server_param " ) )
     {
         M_impl->analyzeServerParam( msg );
     }
-    else if ( ! std::strncmp( msg, "(ok ", 4 ) )
+    else if ( msg_view.starts_with( "(ok " ) )
     {
         M_impl->analyzeOK( msg );
     }
-    else if ( ! std::strncmp( msg, "(error ", 7 ) )
+    else if ( msg_view.starts_with( "(error " ) )
     {
         M_impl->analyzeError( msg );
     }
-    else if ( ! std::strncmp( msg, "(warning ", 9 ) )
+    else if ( msg_view.starts_with( "(warning " ) )
     {
         M_impl->analyzeWarning( msg );
     }
-    else if ( ! std::strncmp( msg, "(score ", 7 ) )
+    else if ( msg_view.starts_with( "(score " ) )
     {
         M_impl->analyzeScore( msg );
     }
-    else if ( ! std::strncmp( msg, "(init ", 6 )
-              || ! std::strncmp( msg, "(reconnect ", 11 ) )
+    else if ( msg_view.starts_with( "(init " )
+              || msg_view.starts_with( "(reconnect " ) )
     {
         M_impl->analyzeInit( msg );
     }
@@ -1713,8 +1715,9 @@ PlayerAgent::Impl::analyzeHear( const char * msg )
 
 
     // check sender name
+    const std::string_view sender_view( sender );
 
-    if ( ! std::strncmp( sender, "self", 4 ) )
+    if ( sender_view.starts_with( "self" ) )
     {
         // nothing to do
     }
@@ -1724,27 +1727,27 @@ PlayerAgent::Impl::analyzeHear( const char * msg )
         // sender string means the direction to the sender player.
         analyzeHearPlayer( msg );
     }
-    else if ( ! std::strncmp( sender, "our", 3 )
-              || ! std::strncmp( sender, "opp", 3 ) )
+    else if ( sender_view.starts_with( "our" )
+              || sender_view.starts_with( "opp" ) )
     {
         // partial audio from other player
         // nothing to do
     }
-    else if ( ! std::strncmp( sender, "referee", 7 ) )
+    else if ( sender_view.starts_with( "referee" ) )
     {
         analyzeHearReferee( msg );
     }
-    else if ( ! std::strncmp( sender, "online_coach_left", 17 ) )
+    else if ( sender_view.starts_with( "online_coach_left" ) )
     {
         if ( agent_.world().ourSide() == LEFT ) analyzeHearOurCoach( msg );
         if ( agent_.world().ourSide() == RIGHT ) analyzeHearOpponentCoach( msg );
     }
-    else if ( ! std::strncmp( sender, "online_coach_right", 18 ) )
+    else if ( sender_view.starts_with( "online_coach_right" ) )
     {
         if ( agent_.world().ourSide() == RIGHT ) analyzeHearOurCoach( msg );
         if ( agent_.world().ourSide() == LEFT ) analyzeHearOpponentCoach( msg );
     }
-    else if ( ! std::strncmp( sender, "coach", 5 ) )
+    else if ( sender_view.starts_with( "coach" ) )
     {
         analyzeHearTrainer( msg );
     }
@@ -1783,7 +1786,8 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
 
     if ( ! game_mode_.update( mode, current_time_ ) )
     {
-        if ( ! std::strncmp( mode, "yellow_card", std::strlen( "yellow_card" ) ) )
+        const std::string_view mode_view( mode );
+        if ( mode_view.starts_with( "yellow_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -1804,7 +1808,7 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          YELLOW );
         }
-        else if ( ! std::strncmp( mode, "red_card", std::strlen( "red_card" ) ) )
+        else if ( mode_view.starts_with( "red_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -1825,7 +1829,7 @@ PlayerAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          RED );
         }
-        else if ( ! std::strncmp( mode, "training", std::strlen( "training" ) ) )
+        else if ( mode_view.starts_with( "training" ) )
         {
             // end keepaway (or some training) episode
 
@@ -2065,8 +2069,10 @@ PlayerAgent::Impl::analyzeInit( const char * msg )
 
     bool reconnect = false;
 
+    const std::string_view msg_view( msg );
+
     // init message
-    if ( ! std::strncmp( msg, "(init ", std::strlen( "(init " ) ) )
+    if ( msg_view.starts_with( "(init " ) )
     {
         // get SIDE, UNUM and PLAYMODE
         std::sscanf( msg, "(init %c %d %127[^)]", &side_char, &unum, mode );
@@ -2075,7 +2081,7 @@ PlayerAgent::Impl::analyzeInit( const char * msg )
                   << std::endl;
     }
     // reconnect message
-    else if ( ! std::strncmp( msg, "(reconnect ", std::strlen( "(reconnect " ) ) )
+    else if ( msg_view.starts_with( "(reconnect " ) )
     {
         // get the SIDE and PLAYMODE
         reconnect = true;
@@ -2239,9 +2245,9 @@ PlayerAgent::Impl::analyzeOK( const char * msg )
                   "===receive ok [%s]",
                   msg );
 
-    if ( ! std::strncmp( msg,
-                         "(ok synch_see)",
-                         std::strlen( "(ok synch_see)" ) ) )
+    const std::string_view msg_view( msg );
+
+    if ( msg_view.starts_with( "(ok synch_see)" ) )
     {
         std::cerr << agent_.world().teamName() << ' '
                   << agent_.world().self().unum() << ": "
@@ -2254,9 +2260,7 @@ PlayerAgent::Impl::analyzeOK( const char * msg )
         return;
     }
 
-    if ( ! std::strncmp( msg,
-                         "(ok gaussian_see)",
-                         std::strlen( "(ok gaussian_see)" ) ) )
+    if ( msg_view.starts_with( "(ok gaussian_see)" ) )
     {
         std::cerr << agent_.world().teamName() << ' '
                   << agent_.world().self().unum() << ": "
@@ -2266,9 +2270,7 @@ PlayerAgent::Impl::analyzeOK( const char * msg )
         return;
     }
 
-    if ( ! std::strncmp( msg,
-                         "(ok compression ",
-                         std::strlen( "(ok compression " ) ) )
+    if ( msg_view.starts_with( "(ok compression " ) )
     {
         int level = 0;
         if ( std::sscanf( msg, "(ok compression %d)", &level ) == 1 )
@@ -2282,9 +2284,7 @@ PlayerAgent::Impl::analyzeOK( const char * msg )
             return;
         }
     }
-    else if ( ! std::strncmp( msg,
-                              "(ok clang ",
-                              std::strlen( "(ok clang " ) ) )
+    else if ( msg_view.starts_with( "(ok clang " ) )
     {
         // (ok clang (ver 7 8))
         int vermin, vermax;

@@ -151,7 +151,7 @@ find_line( const std::string & path,
     std::string line;
     while ( std::getline( fin, line ) )
     {
-        if ( ! line.compare( 0, prefix.length(), prefix ) )
+        if ( line.starts_with( prefix ) )
         {
             return line;
         }
@@ -605,12 +605,12 @@ many_text_lines( const std::map< int, std::string > & broken = std::map< int, st
     std::string line;
     while ( std::getline( is, line ) )
     {
-        if ( ! line.compare( 0, 8, "(show 4 " ) )
+        if ( line.starts_with( "(show 4 " ) )
         {
             show = line.substr( 8 );
         }
-        else if ( line.rfind( "(show ", 0 ) != 0
-                  && line.rfind( "(playmode 4 ", 0 ) != 0 ) // the play mode at the time 4
+        else if ( ! line.starts_with( "(show " )
+                  && ! line.starts_with( "(playmode 4 " ) ) // the play mode at the time 4
         {
             data += line + '\n';
         }
@@ -643,11 +643,11 @@ many_json_lines( const std::map< int, std::string > & broken = std::map< int, st
     std::string data = "[\n";
     for ( const std::string & record : records )
     {
-        if ( ! record.compare( 0, prefix.length(), prefix ) )
+        if ( record.starts_with( prefix ) )
         {
             show = record.substr( prefix.length() );
         }
-        else if ( record.compare( 0, 8, "{\"show\":" ) != 0
+        else if ( ! record.starts_with( "{\"show\":" )
                   && record.find( "\"time\":5," ) == std::string::npos )
         {
             data += record + ",\n";
@@ -734,6 +734,9 @@ class RcgParserTest
     CPPUNIT_TEST( testJsonUnknownRecords );
     CPPUNIT_TEST( testJsonLiveShowWithTeam );
     CPPUNIT_TEST( testJsonLiveBroken );
+    CPPUNIT_TEST( testTextNegativeTime );
+    CPPUNIT_TEST( testJsonNegativeTime );
+    CPPUNIT_TEST( testBinaryMessageLength );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -785,6 +788,9 @@ protected:
     void testJsonUnknownRecords();
     void testJsonLiveShowWithTeam();
     void testJsonLiveBroken();
+    void testTextNegativeTime();
+    void testJsonNegativeTime();
+    void testBinaryMessageLength();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( RcgParserTest );
@@ -1509,6 +1515,135 @@ RcgParserTest::testCreateWithoutHeader()
 
     std::istringstream short_data( "UL" );
     CPPUNIT_ASSERT( ! Parser::create( short_data ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a show of a negative time is rejected, because the time is unsigned (rcsc::rcg::UInt32)
+  (docs/plan/2026-12-16-00_cxx20-migration.md S13)
+*/
+void
+RcgParserTest::testTextNegativeTime()
+{
+    for ( const char * file : { "head_v5.rcg", "head_v6.rcg" } )
+    {
+        std::string line = find_line( data_path( file ), "(show 1 " );
+        CPPUNIT_ASSERT_MESSAGE( file, ! line.empty() );
+
+        {
+            ParserV4 parser;
+            RecordHandler handler;
+            CPPUNIT_ASSERT_MESSAGE( file, parser.parseLine( 1, line, handler ) );
+            assert_events( { "show 1" }, handler.events_ );
+        }
+
+        line.replace( 0, 8, "(show -1 " );
+        ParserV4 parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT_MESSAGE( file, ! parser.parseLine( 1, line, handler ) );
+        CPPUNIT_ASSERT_MESSAGE( file, handler.events_.empty() );
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a show of a negative time or stime is rejected, because the time is unsigned (rcsc::rcg::UInt32)
+  (docs/plan/2026-12-16-00_cxx20-migration.md S13)
+*/
+void
+RcgParserTest::testJsonNegativeTime()
+{
+    const std::string prefix = "{\"show\":{\"time\":5,";
+    std::string record = find_line( data_path( "head_json.rcg" ), prefix );
+    CPPUNIT_ASSERT( ! record.empty() );
+    if ( record.back() == ',' ) record.pop_back();
+    const std::string rest = record.substr( prefix.length() );
+
+    {
+        ParserSimdJSON parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT( parser.parseData( "{\"show\":{\"time\":5,\"stime\":2," + rest, handler ) );
+        assert_events( { "show 5" }, handler.events_ );
+        CPPUNIT_ASSERT_EQUAL( 2.0, static_cast< double >( handler.shows_.front().stime_ ) );
+    }
+
+    for ( const std::string time : { "\"time\":-5,", "\"time\":5,\"stime\":-1," } )
+    {
+        ParserSimdJSON parser;
+        RecordHandler handler;
+        CPPUNIT_ASSERT_MESSAGE( time, ! parser.parseData( "{\"show\":{" + time + rest, handler ) );
+        CPPUNIT_ASSERT_MESSAGE( time, handler.events_.empty() );
+    }
+}
+
+/*-------------------------------------------------------------------*/
+namespace {
+
+/*!
+  \brief the bytes of a 16-bit value in the network byte order (big endian)
+*/
+std::string
+int16_bytes( const int value )
+{
+    const unsigned int v = static_cast< unsigned int >( value ) & 0xffffu;
+    return std::string{ static_cast< char >( ( v >> 8 ) & 0xffu ),
+                        static_cast< char >( v & 0xffu ) };
+}
+
+/*!
+  \brief a binary game log (v2 or v3) of one message record
+*/
+std::string
+binary_msg_log( const int version,
+                const int len,
+                const std::string & text )
+{
+    return std::string( "ULG" ) + static_cast< char >( version )
+        + int16_bytes( MSG_MODE ) + int16_bytes( 1 ) // board
+        + int16_bytes( len ) + text;
+}
+
+}
+
+/*!
+  \brief the message records of the binary game logs (v2, v3) whose length is 0 or less
+  are rejected. The length 0 read msg[-1], and a negative length threw an exception.
+  (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
+*/
+void
+RcgParserTest::testBinaryMessageLength()
+{
+    for ( const int version : { REC_VERSION_2, REC_VERSION_3 } )
+    {
+        const std::string label = "version " + std::to_string( version );
+
+        // "hello" and the null character
+        {
+            std::istringstream is( binary_msg_log( version, 6, std::string( "hello", 6 ) ) );
+            Parser::Ptr parser = Parser::create( is );
+            CPPUNIT_ASSERT_MESSAGE( label, parser );
+            CPPUNIT_ASSERT_EQUAL( version, parser->version() );
+
+            RecordHandler handler;
+            CPPUNIT_ASSERT_MESSAGE( label, parser->parse( is, handler ) );
+            CPPUNIT_ASSERT_EQUAL_MESSAGE( label, std::size_t( 1 ), handler.msgs_.size() );
+            CPPUNIT_ASSERT_EQUAL_MESSAGE( label, std::string( "hello" ), handler.msgs_.front() );
+        }
+
+        for ( const int len : { 0, -1, -32768 } )
+        {
+            const std::string message = label + " len " + std::to_string( len );
+            std::istringstream is( binary_msg_log( version, len, std::string( "hello", 6 ) ) );
+            Parser::Ptr parser = Parser::create( is );
+            CPPUNIT_ASSERT_MESSAGE( message, parser );
+
+            RecordHandler handler;
+            bool result = true;
+            CPPUNIT_ASSERT_NO_THROW_MESSAGE( message, result = parser->parse( is, handler ) );
+            CPPUNIT_ASSERT_MESSAGE( message, ! result );
+            CPPUNIT_ASSERT_MESSAGE( message, handler.msgs_.empty() );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------*/

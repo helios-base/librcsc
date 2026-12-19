@@ -2,7 +2,6 @@
 add_library(rcsc_gz OBJECT
   gzcompressor.cpp
   gzfstream.cpp
-  gzfilterstream.cpp
   gzread_file.cpp
   )
 
@@ -18,7 +17,6 @@ endif()
 install(FILES
   gzcompressor.h
   gzfstream.h
-  gzfilterstream.h
   gzread_file.h
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rcsc/gz
   )

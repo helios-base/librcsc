@@ -47,7 +47,7 @@ class FreeformMessage {
 public:
 
     //! pointer type
-    typedef std::shared_ptr< const FreeformMessage > Ptr;
+    using Ptr = std::shared_ptr< const FreeformMessage >;
 
 private:
 

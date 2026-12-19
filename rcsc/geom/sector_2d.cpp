@@ -107,8 +107,8 @@ double
 Sector2D::area() const
 {
     double circle_area
-        = ( radiusMax() * radiusMax() * M_PI )
-        - ( radiusMin() * radiusMin() * M_PI );
+        = ( radiusMax() * radiusMax() * std::numbers::pi )
+        - ( radiusMin() * radiusMin() * std::numbers::pi );
     double angle_width
         = ( angleRightEnd() - angleLeftStart() ).degree();
     if ( angle_width < 0.0 )

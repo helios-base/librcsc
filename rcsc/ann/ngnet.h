@@ -56,10 +56,10 @@ public:
         OUTPUT = 2,
     };
 
-    //! typedef of the input array type that uses fixed size
-    typedef std::array< double, INPUT > input_vector;
-    //! typedef of the output array type that uses fixed size
-    typedef std::array< double, OUTPUT > output_vector;
+    //! alias of the input array type that uses fixed size
+    using input_vector = std::array< double, INPUT >;
+    //! alias of the output array type that uses fixed size
+    using output_vector = std::array< double, OUTPUT >;
 
     /*!
       \struct Unit

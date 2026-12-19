@@ -68,8 +68,8 @@ CoachWorldModel::CoachWorldModel()
       M_setplay_count( 0 ),
       M_game_mode(),
       M_training_time( -1, 0 ),
-      M_audio_memory( new AudioMemory() ),
-      M_current_state( new CoachWorldState() ),
+      M_audio_memory( std::make_shared< AudioMemory >() ),
+      M_current_state( std::make_shared< CoachWorldState >() ),
       M_last_kicker_side( NEUTRAL ),
       M_last_kicker_unum( Unum_Unknown ),
       M_pass_time( -1, 0 ),
@@ -437,11 +437,11 @@ CoachWorldModel::updateAfterSeeGlobal( const CoachVisualSensor & see_global,
     M_current_state->updatePlayerStamina( *M_audio_memory );
 
     M_previous_state = M_current_state;
-    M_current_state = CoachWorldState::Ptr( new CoachWorldState( see_global,
-                                                                 ourSide(),
-                                                                 current,
-                                                                 M_game_mode,
-                                                                 M_previous_state ) );
+    M_current_state = std::make_shared< CoachWorldState >( see_global,
+                                                           ourSide(),
+                                                           current,
+                                                           M_game_mode,
+                                                           M_previous_state );
     updatePlayerType();
 }
 
@@ -913,10 +913,10 @@ CoachWorldModel::updateState( const rcg::DispInfoT & disp,
     updateTeamNames( disp );
 
     M_previous_state = M_current_state;
-    M_current_state = CoachWorldState::Ptr( new CoachWorldState( disp,
-                                                                 M_time,
-                                                                 M_game_mode,
-                                                                 M_previous_state ) );
+    M_current_state = std::make_shared< CoachWorldState >( disp,
+                                                           M_time,
+                                                           M_game_mode,
+                                                           M_previous_state );
 
     updatePlayerType( disp );
 }

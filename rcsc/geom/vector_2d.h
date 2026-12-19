@@ -35,6 +35,7 @@
 #include <rcsc/geom/angle_deg.h>
 
 #include <iostream>
+#include <limits>
 #include <cmath>
 
 namespace rcsc {
@@ -44,18 +45,13 @@ namespace rcsc {
   \brief 2D point vector class
 */
 class Vector2D {
-    // : public boost::addable< Vector2D >
-    // , public boost::subtractable< Vector2D >
-    // , public multipliable2< Vector2D, double >
-    // , public dividable2< Vector2D, double >
-
 public:
 
     //! constant threshold value for calculation error
     static const double EPSILON;
 
     //! constant error value for XY (= std::numeric_limits< doulble >::max()).
-    static const double ERROR_VALUE;
+    static constexpr double ERROR_VALUE = std::numeric_limits< double >::max();
 
     //! invalidated value vector
     static const Vector2D INVALIDATED;

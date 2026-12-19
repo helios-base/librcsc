@@ -48,7 +48,7 @@ class SoccerIntention {
 public:
 
     //! smart pointer type.
-    typedef std::shared_ptr< SoccerIntention > Ptr;
+    using Ptr = std::shared_ptr< SoccerIntention >;
 
 private:
     //! not used

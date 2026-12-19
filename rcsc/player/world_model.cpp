@@ -305,9 +305,7 @@ struct PlayerPtrAccuracySorter {
 
 /*-------------------------------------------------------------------*/
 
-const double WorldModel::DIST_TOO_FAR = 1.0e+14;
 const std::size_t WorldModel::MAX_RECORD = 30;
-const double WorldModel::DIR_STEP = 360.0 / static_cast< double >( DIR_CONF_DIVS );
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -317,7 +315,7 @@ WorldModel::WorldModel()
     : M_client_version( 8 ),
       M_localize(),
       M_intercept_table(),
-      M_audio_memory( new AudioMemory() ),
+      M_audio_memory( std::make_shared< AudioMemory >() ),
       M_our_side( NEUTRAL ),
       M_time( -1, 0 ),
       M_sense_body_time( -1, 0 ),
@@ -2131,26 +2129,22 @@ WorldModel::updatePlayer( const PlayerObject * player,
 {
     if ( side == ourSide() )
     {
-        for ( PlayerObject::List::iterator p = M_teammates.begin(), end = M_teammates.end();
-              p != end;
-              ++p )
+        for ( PlayerObject & p : M_teammates )
         {
-            if ( &(*p) == player )
+            if ( &p == player )
             {
-                p->setTeam( side, unum, goalie );
+                p.setTeam( side, unum, goalie );
                 return;
             }
         }
     }
     else if ( side != NEUTRAL )
     {
-        for ( PlayerObject::List::iterator p = M_opponents.begin(), end = M_opponents.end();
-              p != end;
-              ++p )
+        for ( PlayerObject & p : M_opponents )
         {
-            if ( &(*p) == player )
+            if ( &p == player )
             {
-                p->setTeam( side, unum, goalie );
+                p.setTeam( side, unum, goalie );
                 return;
             }
         }
@@ -3816,7 +3810,7 @@ WorldModel::estimateUnknownPlayerUnum()
                                            unum,
                                            unum == M_their_goalie_unum );
             }
-            else // if ( unknown_opponent == NULL )
+            else // if ( unknown_opponent == nullptr )
             {
                 if ( M_unknown_players.size() == 1 )
                 {

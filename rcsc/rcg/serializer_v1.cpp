@@ -41,12 +41,7 @@
 #include <cstring>
 #include <cmath>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -126,7 +121,7 @@ SerializerV1::serialize( std::ostream & os,
 
     dispinfo_t disp1;
 
-    disp1.mode = htons( SHOW_MODE );
+    disp1.mode = host_to_net16( SHOW_MODE );
 
     disp1.body.show = show;
 
@@ -148,7 +143,7 @@ SerializerV1::serialize( std::ostream & os,
 
     dispinfo_t disp1;
 
-    disp1.mode = htons( SHOW_MODE );
+    disp1.mode = host_to_net16( SHOW_MODE );
 
     convert( show2, disp1.body.show );
 
@@ -165,7 +160,7 @@ SerializerV1::serialize( std::ostream & os,
 {
     dispinfo_t disp1;
 
-    disp1.mode = htons( SHOW_MODE );
+    disp1.mode = host_to_net16( SHOW_MODE );
 
     convert( M_playmode,
              M_teams[0], M_teams[1],
@@ -185,7 +180,7 @@ SerializerV1::serialize( std::ostream & os,
 {
     dispinfo_t disp1;
 
-    disp1.mode = htons( MSG_MODE );
+    disp1.mode = host_to_net16( MSG_MODE );
 
     disp1.body.msg = msg;
 
@@ -203,9 +198,9 @@ SerializerV1::serialize( std::ostream & os,
 {
     dispinfo_t disp1;
 
-    disp1.mode = htons( MSG_MODE );
+    disp1.mode = host_to_net16( MSG_MODE );
 
-    disp1.body.msg.board = htons( board );
+    disp1.body.msg.board = host_to_net16( board );
     std::memset( disp1.body.msg.message, 0,
                  sizeof( disp1.body.msg.message ) );
     std::strncpy( disp1.body.msg.message,
@@ -226,7 +221,7 @@ SerializerV1::serialize( std::ostream & os,
 {
     dispinfo_t disp1;
 
-    disp1.mode = htons( DRAW_MODE );
+    disp1.mode = host_to_net16( DRAW_MODE );
 
     disp1.body.draw = draw;
 
@@ -286,7 +281,7 @@ SerializerV1::serialize( std::ostream & os,
 {
     dispinfo_t disp1;
 
-    disp1.mode = htons( SHOW_MODE );
+    disp1.mode = host_to_net16( SHOW_MODE );
 
     convert( M_playmode,
              M_teams[0], M_teams[1],
@@ -345,7 +340,7 @@ namespace {
 Serializer::Ptr
 create_v1()
 {
-    Serializer::Ptr ptr( new SerializerV1() );
+    Serializer::Ptr ptr = std::make_shared< SerializerV1 >();
     return ptr;
 }
 

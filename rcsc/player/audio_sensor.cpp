@@ -39,6 +39,7 @@
 #include <rcsc/common/logger.h>
 #include <rcsc/math_util.h>
 
+#include <string_view>
 #include <cstdio>
 #include <cstring>
 
@@ -220,7 +221,8 @@ AudioSensor::parsePlayerMessage( const char * msg,
         return;
     }
 
-    if ( ! std::strncmp( sender, "our", 3 ) )
+    const std::string_view sender_view( sender );
+    if ( sender_view.starts_with( "our" ) )
     {
         if ( M_teammate_message_time != current )
         {
@@ -234,7 +236,7 @@ AudioSensor::parsePlayerMessage( const char * msg,
 
         parseTeammateMessage( message );
     }
-    else if ( ! std::strncmp( sender, "opp", 3 ) )
+    else if ( sender_view.starts_with( "opp" ) )
     {
         if ( M_opponent_message_time != current )
         {

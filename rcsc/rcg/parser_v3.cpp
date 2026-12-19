@@ -39,14 +39,10 @@
 #include "types.h"
 
 #include <iostream>
+#include <vector>
 #include <cstring>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -117,9 +113,8 @@ ParserV3::parseData( std::istream & is,
         return false;
     }
 
-    //std::cerr << "read mode = " << (int)ntohs( mode ) << std::endl;
     // read each data block
-    switch ( ntohs( mode ) ) {
+    switch ( net_to_host16( mode ) ) {
     case NO_INFO:
         return true;
     case SHOW_MODE:
@@ -140,7 +135,7 @@ ParserV3::parseData( std::istream & is,
     case DRAW_MODE:
     default:
         std::cerr << __FILE__ << ':' << __LINE__
-                  << " Unknown mode" << htons( mode )
+                  << " Unknown mode" << net_to_host16( mode )
                   << std::endl;;
         break;
     }
@@ -183,7 +178,7 @@ ParserV3::parseMsgInfo( std::istream & is,
     {
         return false;
     }
-    board = ntohs( board );
+    board = net_to_host16( board );
 
     Int16 len;
     is.read( reinterpret_cast< char* >( &len ), sizeof( Int16 ) );
@@ -191,21 +186,27 @@ ParserV3::parseMsgInfo( std::istream & is,
     {
         return false;
     }
-    len = ntohs( len );
+    len = net_to_host16( len );
 
-    char * msg = new char[len];
-    is.read( msg, len );
+    // a message has one character at least (the null character at its end).
+    // (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
+    if ( len <= 0 )
+    {
+        return false;
+    }
+
+    std::vector< char > msg( len );
+    is.read( msg.data(), len );
     if ( is.gcount() == len )
     {
         if ( msg[len - 1] == 0 )
         {
-            len = std::strlen( msg );
+            len = std::strlen( msg.data() );
         }
 
-        result = handler.handleMsgInfo( board, std::string( msg, len ) );
+        result = handler.handleMsgInfo( board, std::string( msg.data(), len ) );
     }
 
-    delete [] msg;
     return result;
 }
 
@@ -320,7 +321,7 @@ namespace {
 Parser::Ptr
 create_v3()
 {
-    Parser::Ptr ptr( new ParserV3() );
+    Parser::Ptr ptr = std::make_shared< ParserV3 >();
     return ptr;
 }
 

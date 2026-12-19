@@ -92,9 +92,9 @@ public:
         }
     };
 
-    typedef std::shared_ptr< FormationData > Ptr;
-    typedef std::shared_ptr< const FormationData > ConstPtr;
-    typedef std::list< Data > DataCont; //!< data container type.
+    using Ptr = std::shared_ptr< FormationData >;
+    using ConstPtr = std::shared_ptr< const FormationData >;
+    using DataCont = std::list< Data >; //!< data container type.
 
     static const double PRECISION; //!< coordinates value precision
     static const size_t MAX_DATA_SIZE; //!< max data size
@@ -170,7 +170,7 @@ public:
     /*!
       \brief get the specified index data.
       \param idx the index of the data [0, dataCont().size())
-      \return const pointer to the data. if no matched data, NULL is returned.
+      \return const pointer to the data. if no matched data, nullptr is returned.
     */
     const Data * data( const size_t idx ) const;
 

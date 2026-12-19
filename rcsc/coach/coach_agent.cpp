@@ -61,6 +61,7 @@
 #include <rcsc/version.h>
 
 #include <sstream>
+#include <string_view>
 #include <cstring>
 
 namespace rcsc {
@@ -398,11 +399,11 @@ CoachAgent::Impl::updateServerStatus()
 */
 CoachAgent::CoachAgent()
     : SoccerAgent(),
-      M_impl( new Impl( *this ) ),
+      M_impl( std::make_unique< Impl >( *this ) ),
       M_debug_client(),
       M_worldmodel()
 {
-    std::shared_ptr< AudioMemory > audio_memory( new AudioMemory );
+    std::shared_ptr< AudioMemory > audio_memory = std::make_shared< AudioMemory >();
 
     M_worldmodel.setAudioMemory( audio_memory );
 }
@@ -427,11 +428,11 @@ CoachAgent::createConsoleClient()
 
     if ( config().offlineClientMode() )
     {
-        ptr = std::shared_ptr< AbstractClient >( new OfflineClient() );
+        ptr = std::make_shared< OfflineClient >();
     }
     else
     {
-        ptr = std::shared_ptr< AbstractClient >( new OnlineClient() );
+        ptr = std::make_shared< OnlineClient >();
     }
 
     return ptr;
@@ -991,65 +992,67 @@ CoachAgent::action()
 void
 CoachAgent::parse( const char * msg )
 {
-    if ( ! std::strncmp( msg, "(see_global ", 12 ) )
+    const std::string_view msg_view( msg );
+
+    if ( msg_view.starts_with( "(see_global " ) )
     {
         M_impl->analyzeSeeGlobal( msg );
     }
 #if 0
-    else if ( ! std::strncmp( msg, "(see ", 5 ) )
+    else if ( msg_view.starts_with( "(see " ) )
     {
         M_impl->analyzeSeeGlobal( msg );
     }
 #endif
-    else if ( ! std::strncmp( msg, "(hear ", 6 ) )
+    else if ( msg_view.starts_with( "(hear " ) )
     {
         M_impl->analyzeHear( msg );
     }
-    else if ( ! std::strncmp( msg, "(think)", 7 ) )
+    else if ( msg_view.starts_with( "(think)" ) )
     {
         M_impl->think_received_ = true;
     }
-    else if ( ! std::strncmp( msg, "(change_player_type ", 20 ) )
+    else if ( msg_view.starts_with( "(change_player_type " ) )
     {
         M_impl->analyzeChangePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(clang ", 7 ) )
+    else if ( msg_view.starts_with( "(clang " ) )
     {
         M_impl->analyzeCLangVer( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_type ", 13 ) )  // hetero param
+    else if ( msg_view.starts_with( "(player_type " ) )  // hetero param
     {
         M_impl->analyzePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(player_param ", 14 ) ) // tradeoff param
+    else if ( msg_view.starts_with( "(player_param " ) ) // tradeoff param
     {
         M_impl->analyzePlayerParam( msg );
     }
-    else if ( ! std::strncmp( msg, "(server_param ", 14 ) )
+    else if ( msg_view.starts_with( "(server_param " ) )
     {
         M_impl->analyzeServerParam( msg );
     }
-    else if ( ! std::strncmp( msg, "(ok ", 4 ) )
+    else if ( msg_view.starts_with( "(ok " ) )
     {
         M_impl->analyzeOK( msg );
     }
-    else if ( ! std::strncmp( msg, "(error ", 7 ) )
+    else if ( msg_view.starts_with( "(error " ) )
     {
         M_impl->analyzeError( msg );
     }
-    else if ( ! std::strncmp( msg, "(warning ", 9 ) )
+    else if ( msg_view.starts_with( "(warning " ) )
     {
         M_impl->analyzeWarning( msg );
     }
-    else if ( ! std::strncmp( msg, "(score ", 7 ) )
+    else if ( msg_view.starts_with( "(score " ) )
     {
         M_impl->analyzeScore( msg );
     }
-    else if ( ! std::strncmp( msg, "(init ", 6 ) )
+    else if ( msg_view.starts_with( "(init " ) )
     {
         M_impl->analyzeInit( msg );
     }
-    else if ( ! std::strncmp( msg, "(include ", 9 ) )
+    else if ( msg_view.starts_with( "(include " ) )
     {
         M_impl->analyzeInclude( msg );
     }
@@ -1206,7 +1209,7 @@ CoachAgent::Impl::analyzeHear( const char * msg )
     {
         analyzeHearReferee( msg );
     }
-    else if ( ! std::strncmp( sender, "(p", 2 ) )
+    else if ( std::string_view( sender ).starts_with( "(p" ) )
     {
         // (hear <time> (player "<teamname>" <unum>) "<message>")
         // (hear <time> (p "<teamname>" <unum>) "<message>")
@@ -1239,7 +1242,8 @@ CoachAgent::Impl::analyzeHearReferee( const char * msg )
 
     if ( ! game_mode_.update( mode, current_time_ ) )
     {
-        if ( ! std::strncmp( mode, "yellow_card", std::strlen( "yellow_card" ) ) )
+        const std::string_view mode_view( mode );
+        if ( mode_view.starts_with( "yellow_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -1256,7 +1260,7 @@ CoachAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          YELLOW );
         }
-        else if ( ! std::strncmp( mode, "red_card", std::strlen( "red_card" ) ) )
+        else if ( mode_view.starts_with( "red_card" ) )
         {
             char side = '?';
             int unum = Unum_Unknown;
@@ -1273,7 +1277,7 @@ CoachAgent::Impl::analyzeHearReferee( const char * msg )
                                          unum,
                                          RED );
         }
-        else if ( ! std::strncmp( mode, "training", std::strlen( "training" ) ) )
+        else if ( mode_view.starts_with( "training" ) )
         {
             // end keepaway (or some training) episode
             agent_.M_worldmodel.setTrainingTime( current_time_ );
@@ -1433,39 +1437,35 @@ CoachAgent::Impl::analyzeOK( const char * msg )
     //std::cout << M_impl->current_time_
     //<< " Coach received ok " << std::endl;
 
-    if ( ! std::strncmp( msg, "(ok say)",
-                         std::strlen( "(ok say)" ) ) )
+    const std::string_view msg_view( msg );
+
+    if ( msg_view.starts_with( "(ok say)" ) )
     {
         // nothing to do
     }
-    else if ( ! std::strncmp( msg, "(ok team_graphic ",
-                              std::strlen( "(ok team_graphic " ) ) )
+    else if ( msg_view.starts_with( "(ok team_graphic " ) )
     {
         analyzeOKTeamGraphic( msg );
     }
-    else if ( ! std::strncmp( msg, "(ok look ",
-                              std::strlen( "(ok look " ) ) )
+    else if ( msg_view.starts_with( "(ok look " ) )
     {
         std::cout << agent_.config().teamName()
                   << " coach: "
                   << agent_.world().time()
                   << "recv (ok look ..." << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(ok check_ball ",
-                              std::strlen( "(ok check_ball " ) ) )
+    else if ( msg_view.starts_with( "(ok check_ball " ) )
     {
         std::cout << agent_.config().teamName()
                   << " coach: "
                   << agent_.world().time()
                   << " recv (ok check_ball ..." << std::endl;;
     }
-    else if ( ! std::strncmp( msg, "(ok change_player_type ",
-                              std::strlen( "(ok change_player_type " ) ) )
+    else if ( msg_view.starts_with( "(ok change_player_type " ) )
     {
         analyzeChangePlayerType( msg );
     }
-    else if ( ! std::strncmp( msg, "(ok compression ",
-                              std::strlen( "(ok compression " ) ) )
+    else if ( msg_view.starts_with( "(ok compression " ) )
     {
         int level = 0;
         if ( std::sscanf( msg, "(ok compression %d)", &level ) == 1 )
@@ -1477,15 +1477,14 @@ CoachAgent::Impl::analyzeOK( const char * msg )
             agent_.M_client->setCompressionLevel( level );
         }
     }
-    else if ( ! std::strncmp( msg, "(ok eye ", std::strlen( "(ok eye " ) ) )
+    else if ( msg_view.starts_with( "(ok eye " ) )
     {
         std::cout << agent_.config().teamName()
                   << " coach: "
                   << agent_.world().time()
                   << " recv " << msg << std::endl;
     }
-    else if ( ! std::strncmp( msg, "(ok team_names ",
-                              std::strlen( "(ok team_names " ) ) )
+    else if ( msg_view.starts_with( "(ok team_names " ) )
     {
         std::cout << agent_.config().teamName()
                   << " coach: "

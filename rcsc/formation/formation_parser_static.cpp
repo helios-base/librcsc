@@ -37,6 +37,8 @@
 
 #include "formation_static.h"
 
+#include "detail/getline.h"
+
 #include <cstring>
 
 namespace rcsc {
@@ -45,7 +47,7 @@ namespace rcsc {
 Formation::Ptr
 FormationParserStatic::parseImpl( std::istream & is )
 {
-    Formation::Ptr ptr( new FormationStatic() );
+    Formation::Ptr ptr = std::make_shared< FormationStatic >();
 
     if ( ! parseHeader( is, ptr ) ) return Formation::Ptr();
     if ( ! parseData( is, ptr ) ) return Formation::Ptr();
@@ -63,11 +65,11 @@ FormationParserStatic::parseHeader( std::istream & is,
     if ( ! result ) return false;
 
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -102,11 +104,11 @@ FormationParserStatic::parseData( std::istream & is,
     data.ball_.assign( 0.0, 0.0 );
 
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }

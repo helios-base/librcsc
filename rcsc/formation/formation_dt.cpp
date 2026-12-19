@@ -202,7 +202,7 @@ FormationDT::train( const FormationData & data )
 FormationData::Ptr
 FormationDT::toData() const
 {
-    FormationData::Ptr ptr( new FormationData() );
+    FormationData::Ptr ptr = std::make_shared< FormationData >();
 
     for ( const FormationData::Data & d : M_points )
     {

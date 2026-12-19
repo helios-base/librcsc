@@ -47,7 +47,7 @@ namespace rcsc {
 class RCSSParamParser
     : public ParamParser {
 private:
-    typedef std::vector< std::pair< std::string, std::string > > StrPairVec;
+    using StrPairVec = std::vector< std::pair< std::string, std::string > >;
 
     //! parameter type name (server_param, player_param ...)
     std::string M_param_name;

@@ -58,11 +58,11 @@ struct DispInfoT;
 class CoachWorldState {
 public:
 
-    typedef std::shared_ptr< CoachWorldState > Ptr; //!< smart pointer type
-    typedef std::shared_ptr< const CoachWorldState > ConstPtr; //!< smart const pointer type
+    using Ptr = std::shared_ptr< CoachWorldState >; //!< smart pointer type
+    using ConstPtr = std::shared_ptr< const CoachWorldState >; //!< smart const pointer type
 
-    typedef std::list< ConstPtr > List;
-    typedef std::map< GameTime, ConstPtr, GameTime::Less > Map;
+    using List = std::list< ConstPtr >;
+    using Map = std::map< GameTime, ConstPtr, GameTime::Less >;
 
 private:
 
@@ -76,19 +76,19 @@ private:
     CoachPlayerObject::Cont M_teammates; //!< teammate players (reference). if trainer, this container holds left side players.
     CoachPlayerObject::Cont M_opponents; //!< opponent players (reference). if trainer, this container holds right side players.
 
-    //! teammate player array (reference). this may include NULL. if trainer, this holds left side players.
+    //! teammate player array (reference). this may include nullptr. if trainer, this holds left side players.
     CoachPlayerObject * M_teammate_array[11];
-    //! opponent player array (reference). this may include NULL. if trainer, this holds right side players.
+    //! opponent player array (reference). this may include nullptr. if trainer, this holds right side players.
     CoachPlayerObject * M_opponent_array[11];
 
     double M_our_offside_line_x; //!< offside line x for our team
     double M_their_offside_line_x; //!< offside line x for their team
 
-    const CoachPlayerObject * M_kicker; //!< estimated last kicker (reference). if no kicker, NULL is set.
+    const CoachPlayerObject * M_kicker; //!< estimated last kicker (reference). if no kicker, nullptr is set.
     CoachPlayerObject::Cont M_kicker_candidates; //!< possible kickers (reference).
 
     SideID M_ball_owner_side; //!< estimated ball owner team side.
-    const CoachPlayerObject * M_ball_owner; //!< estimated ball owner player (reference). this may be NULL.
+    const CoachPlayerObject * M_ball_owner; //!< estimated ball owner player (reference). this may be nullptr.
 
 
     const CoachPlayerObject * M_fastest_intercept_player; //!< the player that has the smallest ball reach step in all players.
@@ -200,7 +200,7 @@ private:
       \brief get the specified player.
       \param side team side id
       \param unum uniform number
-      \return player object pointer. NULL may be returned.
+      \return player object pointer. nullptr may be returned.
      */
     const CoachPlayerObject * getPlayerImpl( const SideID side,
                                              const int unum ) const;
@@ -261,7 +261,7 @@ public:
       }
 
     /*!
-      \brief get teammate players. array element may contain NULL pointer.
+      \brief get teammate players. array element may contain nullptr.
       \return const pointer container
     */
     const CoachPlayerObject::Cont & teammates() const
@@ -270,7 +270,7 @@ public:
       }
 
     /*!
-      \brief get opponent players. array element may contain NULL pointer.
+      \brief get opponent players. array element may contain nullptr.
       \return const pointer container
     */
     const CoachPlayerObject::Cont & opponents() const
@@ -282,7 +282,7 @@ public:
       \brief get the specified player.
       \param side team side id
       \param unum uniform number
-      \return player object pointer. NULL may be returned.
+      \return player object pointer. nullptr may be returned.
      */
     const CoachPlayerObject * getPlayer( const SideID side,
                                          const int unum ) const
@@ -297,7 +297,7 @@ public:
     /*!
       \brief get the teammate player
       \param unum uniform number
-      \return player object pointer. NULL may be returned.
+      \return player object pointer. nullptr may be returned.
      */
     const CoachPlayerObject * teammate( const int unum ) const
       {
@@ -308,7 +308,7 @@ public:
     /*!
       \brief get the opponent player
       \param unum uniform number
-      \return player object pointer. NULL may be returned.
+      \return player object pointer. nullptr may be returned.
      */
     const CoachPlayerObject * opponent( const int unum ) const
       {
@@ -335,8 +335,8 @@ public:
       }
 
     /*!
-      \brief get pointer to the estimated kicker player. if no kicker, NULL is returned.
-      \return pointer to the kicker player object or NULL.
+      \brief get pointer to the estimated kicker player. if no kicker, nullptr is returned.
+      \return pointer to the kicker player object or nullptr.
      */
     const CoachPlayerObject * kicker() const
       {
@@ -372,7 +372,7 @@ public:
 
     /*!
       \brief get the player that has the smallest ball reach step in all players.
-      \return player object pointer. if no player, NULL is returned.
+      \return player object pointer. if no player, nullptr is returned.
      */
     const CoachPlayerObject * fastestInterceptPlayer() const
       {
@@ -392,7 +392,7 @@ public:
 
     /*!
       \brief get the player that has the smallest ball reach step in teammates.
-      \return player object pointer. if no player, NULL is returned.
+      \return player object pointer. if no player, nullptr is returned.
      */
     const CoachPlayerObject * fastestInterceptTeammate() const
       {
@@ -412,7 +412,7 @@ public:
 
     /*!
       \brief get the player that has the smallest ball reach step in opponents.
-      \return player object pointer. if no player, NULL is returned.
+      \return player object pointer. if no player, nullptr is returned.
      */
     const CoachPlayerObject * fastestInterceptOpponent() const
       {

@@ -125,7 +125,7 @@ ParserV4::parse( const char * data,
 
     if ( lines.empty()
          || line.length() < 4
-         || line.compare( 0, 3, "ULG" ) != 0 )
+         || ! line.starts_with( "ULG" ) )
     {
         std::cerr << "Unknown header line: [" << line << "]" << std::endl;
         return false;
@@ -451,8 +451,11 @@ ParserV4::parseShow( const int n_line,
         const bool time_read = ( next != buf ); // strtol() returns 0 if it fails (B3)
         buf = next;
 
+        // a negative time is rejected, because the time is unsigned (UInt32)
+        // (docs/plan/2026-12-16-00_cxx20-migration.md S13)
         if ( ! time_read
-             || time == LONG_MIN || time == LONG_MAX )
+             || time < 0
+             || time == LONG_MAX )
         {
             std::cerr << n_line << ": error: "
                       << " Illegal show info time. "
@@ -468,6 +471,9 @@ ParserV4::parseShow( const int n_line,
         //
         // playmode
         //
+        // std::strncmp is kept for the pointer moving in the line, because
+        // std::string_view would call strlen for the rest of the line.
+        // (docs/plan/2026-12-16-00_cxx20-migration.md 4.3.2)
         if ( ! std::strncmp( buf, "(pm", 3 ) )
         {
             int n_read = 0;
@@ -730,7 +736,7 @@ ParserV4::parseMsg( const int n_line,
     msg.erase( pos ); // remove the last 2 characters
 
     // team graphic
-    if ( ! msg.compare( 0, std::strlen( "(team_graphic_" ), "(team_graphic_" ) )
+    if ( msg.starts_with( "(team_graphic_" ) )
     {
         return parseTeamGraphic( n_line, msg, handler );
     }
@@ -917,7 +923,7 @@ namespace {
 Parser::Ptr
 create_v4()
 {
-    Parser::Ptr ptr( new ParserV4() );
+    Parser::Ptr ptr = std::make_shared< ParserV4 >();
     return ptr;
 }
 

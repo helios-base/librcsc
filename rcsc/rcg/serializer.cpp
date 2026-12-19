@@ -52,12 +52,7 @@
 #include <sstream>
 #include <iomanip>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
+#include "detail/byteorder.h"
 
 namespace rcsc {
 namespace rcg {
@@ -91,13 +86,13 @@ Serializer::create( const int version )
         return ptr;
     }
 
-    if ( version == REC_VERSION_JSON ) ptr = Serializer::Ptr( new SerializerJSON() );
-    else if ( version == REC_VERSION_6 ) ptr = Serializer::Ptr( new SerializerV6() );
-    else if ( version == REC_VERSION_5 ) ptr = Serializer::Ptr( new SerializerV5() );
-    else if ( version == REC_VERSION_4 ) ptr = Serializer::Ptr( new SerializerV4() );
-    else if ( version == REC_VERSION_3 ) ptr = Serializer::Ptr( new SerializerV3() );
-    else if ( version == REC_VERSION_2 ) ptr = Serializer::Ptr( new SerializerV2() );
-    else if ( version == REC_OLD_VERSION ) ptr = Serializer::Ptr( new SerializerV1() );
+    if ( version == REC_VERSION_JSON ) ptr = std::make_shared< SerializerJSON >();
+    else if ( version == REC_VERSION_6 ) ptr = std::make_shared< SerializerV6 >();
+    else if ( version == REC_VERSION_5 ) ptr = std::make_shared< SerializerV5 >();
+    else if ( version == REC_VERSION_4 ) ptr = std::make_shared< SerializerV4 >();
+    else if ( version == REC_VERSION_3 ) ptr = std::make_shared< SerializerV3 >();
+    else if ( version == REC_VERSION_2 ) ptr = std::make_shared< SerializerV2 >();
+    else if ( version == REC_OLD_VERSION ) ptr = std::make_shared< SerializerV1 >();
 
     return ptr;
 }
@@ -162,7 +157,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const server_params_t & param )
 {
-    Int16 mode = htons( PARAM_MODE );
+    Int16 mode = host_to_net16( PARAM_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -181,7 +176,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const player_params_t & pparam )
 {
-    Int16 mode = htons( PPARAM_MODE );
+    Int16 mode = host_to_net16( PPARAM_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -200,7 +195,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const player_type_t & type )
 {
-    Int16 mode = htons( PT_MODE );
+    Int16 mode = host_to_net16( PT_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -220,7 +215,7 @@ Serializer::serializeImpl( std::ostream & os,
                            const team_t & team_l,
                            const team_t & team_r )
 {
-    Int16 mode = htons( TEAM_MODE );
+    Int16 mode = host_to_net16( TEAM_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -242,7 +237,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const char pmode )
 {
-    Int16 mode = htons( PM_MODE );
+    Int16 mode = host_to_net16( PM_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -261,7 +256,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const PlayMode pmode )
 {
-    Int16 mode = htons( PM_MODE );
+    Int16 mode = host_to_net16( PM_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -296,7 +291,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const showinfo_t & show )
 {
-    Int16 mode = htons( SHOW_MODE );
+    Int16 mode = host_to_net16( SHOW_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -324,10 +319,10 @@ Serializer::serializeImpl( std::ostream & os,
 
     if ( M_teams[0].name_.length() != std::strlen( show2.team[0].name )
          || M_teams[0].name_ != show2.team[0].name
-         || M_teams[0].score_ != ntohs( show2.team[0].score )
+         || M_teams[0].score_ != net_to_host16( show2.team[0].score )
          || M_teams[1].name_.length() != std::strlen( show2.team[1].name )
          || M_teams[1].name_ != show2.team[1].name
-         || M_teams[1].score_ != ntohs( show2.team[1].score ) )
+         || M_teams[1].score_ != net_to_host16( show2.team[1].score ) )
     {
         convert( show2.team[0], M_teams[0] );
         convert( show2.team[1], M_teams[1] );
@@ -359,7 +354,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const short_showinfo_t2 & show2 )
 {
-    Int16 mode = htons( SHOW_MODE );
+    Int16 mode = host_to_net16( SHOW_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -378,7 +373,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const msginfo_t & msg )
 {
-    Int16 mode = htons( MSG_MODE );
+    Int16 mode = host_to_net16( MSG_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -393,7 +388,7 @@ Serializer::serializeImpl( std::ostream & os,
         ++len;
     }
 
-    rcsc::rcg::Int16 nlen = htons( len );
+    rcsc::rcg::Int16 nlen = host_to_net16( len );
 
     os.write( reinterpret_cast< const char* >( &nlen ),
               sizeof( rcsc::rcg::Int16 ) );
@@ -412,7 +407,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const drawinfo_t & draw )
 {
-    Int16 mode = htons( DRAW_MODE );
+    Int16 mode = host_to_net16( DRAW_MODE );
 
     os.write( reinterpret_cast< char * >( &mode ),
               sizeof( Int16 ) );
@@ -431,7 +426,7 @@ std::ostream &
 Serializer::serializeImpl( std::ostream & os,
                            const dispinfo_t2 & disp2 )
 {
-    switch ( ntohs( disp2.mode ) ) {
+    switch ( net_to_host16( disp2.mode ) ) {
     case SHOW_MODE:
         serializeImpl( os, disp2.body.show );
         break;

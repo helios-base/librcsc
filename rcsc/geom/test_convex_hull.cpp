@@ -27,7 +27,7 @@
  *EndCopyright:
  */
 
-#ifdef HAVE_CONFIG
+#ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 
@@ -179,14 +179,12 @@ ConvexHullTest::testPoints()
     std::cout << '\n';
 #endif
     int n_vertices = 0;
-    for ( rcsc::ConvexHull::VertexCont::const_iterator v = c.vertices().begin();
-          v != c.vertices().end();
-          ++v )
+    for ( [[maybe_unused]] const rcsc::Vector2D & v : c.vertices() )
     {
         ++n_vertices;
 
 #ifdef DEBUG_PRINT
-        std::cout << "vertex " << n_vertices << ": " << *v << std::endl;
+        std::cout << "vertex " << n_vertices << ": " << v << std::endl;
 #endif
     }
     CPPUNIT_ASSERT_EQUAL( 8, n_vertices );
@@ -195,15 +193,13 @@ ConvexHullTest::testPoints()
     // check edges
     //
     int n_edges = 0;
-    for ( rcsc::ConvexHull::EdgeCont::const_iterator e = c.edges().begin();
-          e != c.edges().end();
-          ++e )
+    for ( [[maybe_unused]] const rcsc::Segment2D & e : c.edges() )
     {
         ++n_edges;
 
 #ifdef DEBUG_PRINT
         std::cout << "edge " << n_edges << ": "
-                  << e->origin() << ", " << e->terminal()
+                  << e.origin() << ", " << e.terminal()
                   << std::endl;
 #endif
     }

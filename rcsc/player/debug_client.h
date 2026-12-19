@@ -59,16 +59,16 @@ class ActionEffector;
 class DebugClient {
 public:
 
-    static const std::size_t MAX_LINE = 50; //!< maximum number of lines in one message.
-    static const std::size_t MAX_TRIANGLE = 50; //!< maximum number of triangles in one message.
-    static const std::size_t MAX_RECT = 50; //!< maximum number of rectangles in one message.
-    static const std::size_t MAX_CIRCLE = 50; //!< maximum number of circles in one message.
+    static constexpr std::size_t MAX_LINE = 50; //!< maximum number of lines in one message.
+    static constexpr std::size_t MAX_TRIANGLE = 50; //!< maximum number of triangles in one message.
+    static constexpr std::size_t MAX_RECT = 50; //!< maximum number of rectangles in one message.
+    static constexpr std::size_t MAX_CIRCLE = 50; //!< maximum number of circles in one message.
 
 private:
 
     struct Impl; //!< pimpl ideom
 
-    Impl * M_impl; //!< pimpl object
+    std::unique_ptr< Impl > M_impl; //!< pimpl object
 
     //! if false, all debug info are not created.
     bool M_on;

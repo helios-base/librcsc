@@ -213,3 +213,97 @@ Each item has the date when the change was made.
   - `FormationParser::checkPositionPair()` (protected) takes `Formation::Ptr` instead of `Formation::ConstPtr`,
     because it completes the position pairs as above.
 - (2026-11-28) Tests: added the unit test `run_test_formation` (`rcsc/formation`, CMake and Autotools).
+- (2026-12-16) C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 1):
+  - librcsc requires a C++20 compiler, and is compiled with `-std=c++20` (without the GNU extensions) by both the CMake and the Autotools builds.
+    Both builds used `-std=c++17` before.
+    The CMake build adds `-std=c++20` even if the default mode of the compiler is `gnu++20` or later.
+  - The programs using librcsc have to be compiled with C++20, because the installed header files require it.
+    The CMake target `librcsc::rcsc` (`find_package(librcsc CONFIG)`) requires C++20, so CMake adds it to the programs using the target.
+    pkg-config and `librcsc-config` do not print `-std=c++20`; give it yourself.
+  - The Autotools build uses `AX_CXX_COMPILE_STDCXX([20], [noext], [mandatory])`. The unused `m4/ax_cxx_compile_stdcxx_14.m4` and `m4/ax_cxx_compile_stdcxx_17.m4` are removed.
+  - Tests: `test/check_cxx_standard.sh` checks that `-std=c++20` is used (run by the CI for both builds).
+    The `installed_headers` test compiles each installed header file with C++20, and the `find_package` test checks that `librcsc::rcsc` requires C++20.
+- (2026-12-16) The byte order and pi by C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 2):
+  - The byte order of the binary game logs (v1-v3) and the player parameters is converted by the functions based on `std::endian`
+    (`rcsc/rcg/detail/byteorder.h`, not installed), instead of `htons`, `ntohs`, `htonl` and `ntohl`.
+    The files of `rcsc/rcg`, `rcsc/common/player_param.cpp` and `rcg2txt` no longer include `<arpa/inet.h>`, `<netinet/in.h>` or `<windows.h>`.
+    The sockets (`rcsc/net`) still use them.
+  - `M_PI` is replaced by `std::numbers::pi` (e.g. `rcsc/geom/sector_2d.h`, which is installed, includes `<numbers>`). The values are the same.
+  - Fixed `rcsc::rcg::UInt32`, which was `std::int32_t` by mistake. It is `std::uint32_t` now. It is used only by `ShowInfoT::time_` and `ShowInfoT::stime_`.
+    The rcg parsers reject a show whose time or stime is negative (text: `Illegal show info time`, JSON: the show is skipped).
+  - Fixed the conversions of the binary game logs in `rcsc/rcg/util.cpp`:
+    - `convert( const pos_t &, PlayerT & )` (reading v1 and v2) read a negative angle as an unsigned value, e.g. -90 as 65446.
+      The angles of the players read from the game logs v1 and v2 are now correct.
+    - `convert( const pos_t &, player_t & )` (v1, v2 to v3) converted the angle in degree with the scale of the positions, not into radian.
+    - `convert()` from `ShowInfoT` to `showinfo_t2` and `short_showinfo_t2` (writing v3) wrote the velocity x of the ball as its velocity y.
+      The game logs v3 written by `rcgverconv` and the other tools now have the correct velocity y of the ball.
+  - Tests: added the unit test `run_test_rcg_byteorder` (`rcsc/rcg`, CMake and Autotools).
+    `test/compare_rcg_output.sh` also compares the outputs of v3 and v2, and their conversions back into v6.
+- (2026-12-16) The features of C++20 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 3):
+  - `rcsc::GameTime` has the defaulted `operator==` and `operator<=>` of C++20, instead of the six comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`).
+    They compare the cycle and then the stopped cycle as before, and the comparisons are written as before.
+    A program that calls the operators as functions, e.g. `rcsc::operator<( a, b )`, has to compare them as `a < b` instead.
+  - The prefix and suffix comparisons of strings use `starts_with()` and `ends_with()`, e.g. the dispatch of the server messages in `PlayerAgent`, `CoachAgent` and `TrainerAgent`.
+    `std::set::contains()`, `std::erase()` and `std::erase_if()` are also used. The behavior does not change,
+    except for the next item and that `rcgrenameteam` and `rcgverconv` no longer throw `std::out_of_range` for an output file name shorter than 3 characters.
+  - Two comparisons that did not match the length of their strings are fixed:
+    the v3 formation parser accepts the line `End Samples` followed by other characters such as spaces (it failed to parse such a file before),
+    and `tableprinter` accepts `--type` by its prefix, as it does the other options.
+  - The text formation parsers (v1, v2, v3, static and CSV) read the files with CRLF line endings, as the files with LF.
+    They failed to parse such a file before, or, in the CSV format, read the last role name and type with `\r`.
+  - The v1 formation parser trains the formation when the data end with the line `End`, as at the end of the file.
+    It returned without training before, and the positions of such a formation were invalid.
+  - `rcsc::CoachVisualSensor` skips the head of the visual messages (`(see_global `, `(see ` and `(ok look `) by the right length,
+    and does not parse the other messages. The conditions were inverted; the visual messages were read correctly, but the other messages were also parsed.
+  - Tests: added the unit tests `run_test_game_time` (`rcsc/time`) and `run_test_coach_visual_sensor` (`rcsc/coach`) (CMake and Autotools),
+    and the tests of the line `End Samples` and of the CRLF line endings to `run_test_formation`.
+- (2026-12-17, 2026-12-18) The idioms of C++11 to C++17 (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 4):
+  - `nullptr` instead of `NULL` (and of `0` as a null pointer), e.g. the default arguments `const char * color = nullptr` of `rcsc::Logger`.
+  - Type aliases by `using` instead of `typedef`, in the public header files too. The names and the types do not change.
+  - `noexcept` instead of `throw()` (`rcsc::gzfilebuf::close()`). They mean the same since C++17.
+  - `std::make_shared` and `std::make_unique` instead of the smart pointers made by `new`.
+  - Removed an unused include of Boost (`boost/algorithm/string.hpp`) and the commented-out lines of Boost.
+  - (2026-12-18) The objects owned by raw pointers are held by `std::unique_ptr` (or `std::optional`, `std::vector`):
+    the pimpl of `rcsc::DebugClient` and `rcsc::CoachDebugClient`, the parameter maps of `PlayerConfig`, `CoachConfig` and `TrainerConfig`,
+    the commands of `rcsc::ActionEffector`, the buffer of `rcsc::gzfilebuf`, and the bounding rectangle of `rcsc::VoronoiDiagram`.
+    The types of these private members in the public header files change, and the getters (e.g. `ActionEffector::bodyCommand()`) still return raw pointers.
+    Programs built with an older librcsc have to be rebuilt.
+  - (2026-12-18) Removed `rcsc::gzfilterstream`, `gzifilterstream` and `gzofilterstream` (`rcsc/gz/gzfilterstream.h`), which were used by no program,
+    and could not read back a finished stream, nor finish reading without compression. Use the filters of Boost.Iostreams or the like instead.
+  - (2026-12-18) Fixed bugs:
+    `ActionEffector::queuedNextSelfBody()` added the rotation of the dash of the two legs when the body command was a turn, not a dash.
+    The consumed stamina of the dash of the two legs (the power by `ActionEffector::getDashInfo( &accel, &power )`) was calculated by a wrong expression,
+    and is calculated as rcssserver does.
+    The parsers of rcg v2 and v3 read out of range (length 0) or threw an exception (negative length) for a broken message record, and they reject it now.
+  - (2026-12-18) Lambdas instead of `std::bind` in the clang parser, and range-based for loops where the iterator is only dereferenced.
+    `rcsc::GameTime::operator<=>` writes its return type `std::strong_ordering` (no change of the behavior).
+  - Tests: added the test of the length of the message records of rcg v2 and v3 to `run_test_rcg_parser`.
+- (2026-12-18) `static constexpr` constants (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 5):
+  - The constants fixed by their definition and the sentinel values are `static constexpr` in the header files, so they can be used in constant expressions:
+    `rcsc::AngleDeg::PI`, `TWO_PI`, `DEG2RAD` and `RAD2DEG` (`rcsc/geom/angle_deg.h` includes `<numbers>`),
+    `ERROR_VALUE` of `rcsc::Vector2D`, `Line2D` and `AudioCodec`, `rcsc::Intercept::MIN_VALUE`, `rcsc::VisualSensor::DIST_ERR` and `DIR_ERR`,
+    `rcsc::CLangUnumSet::All`, `rcsc::WorldModel::DIST_TOO_FAR` and `DIR_STEP`, and `rcsc::ObjectTable::SERVER_EPS`.
+    The values do not change.
+  - The constants that were already initialized in the class (the log levels of `rcsc::Logger`, `MAX_LINE` etc. of `rcsc::DebugClient` and `rcsc::CoachDebugClient`)
+    are `static constexpr` too.
+  - The tuning values (e.g. `Vector2D::EPSILON`, `FormationData::PRECISION`, `ViewGridMap::GRID_LENGTH`) and the default values of rcssserver
+    (`ServerParam` and `PlayerParam`) are still defined in the source files, so that changing them does not require recompiling the programs using librcsc.
+  - The 14 constants above that were defined in the source files no longer have symbols in `librcsc.so`.
+    Programs built with an older librcsc have to be rebuilt.
+  - Removed `rcsc::ViewGridMap::GRID_RADIUS2`, which was declared but never defined (a program using it could not be linked).
+- (2026-12-19) The checks of configure.ac and CMake, and the API documents (`docs/plan/2026-12-16-00_cxx20-migration.md`, Phase 6):
+  - `configure.ac` checks only what the sources use. Removed the unused checks (e.g. `fcntl.h`, `sys/time.h`, `socklen_t`, `AC_FUNC_MALLOC`,
+    `AC_C_INLINE`, and `floor`, `gettimeofday`, `select` etc. of `AC_CHECK_FUNCS`), the commented-out lines,
+    and `AC_PROG_CC`, `AC_PROG_CPP`, `AC_PROG_LN_S` and `AC_PROG_MAKE_SET` (there are no C sources;
+    libtool and automake check the C compiler, `ln -s` and `make`, so a C compiler is still needed).
+    The macros used by the sources are defined as before.
+  - The CMake build checks the same set: removed the checks of `windows.h`, `fcntl.h`, `sys/time.h`, `gettimeofday` and `select`,
+    and added the check of `sys/types.h` (`HAVE_SYS_TYPES_H`, used by `rcsc/net`, was not defined by the CMake build).
+  - Fixed the check of Doxygen in `configure.ac`: without Doxygen, configure printed a shell error (`doxygen: command not found`).
+  - The CMake build has the target `doc`, which generates the API documents in `build/doc` as `make doc` of the Autotools build does
+    (`./cmake-helper.sh doc` or `cmake --build build --target doc`). Doxygen and Graphviz are found when librcsc is configured.
+    Without Doxygen, `doc` (and `make doc`) fails with a message; `make doc` did nothing before.
+    `make doc` generates the documents again even if `doc` exists; it did nothing the second time before.
+  - Fixed `#ifdef HAVE_CONFIG` (for `HAVE_CONFIG_H`) in 11 files of `rcsc/geom`, which did not include `config.h`.
+  - Tests: `test/check_config_macros.sh` checks that `config.h` defines the `HAVE_` macros used by the sources
+    (run by the CI for both builds; see `docs/build.md`).

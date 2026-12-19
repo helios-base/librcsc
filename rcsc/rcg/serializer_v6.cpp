@@ -40,13 +40,6 @@
 #include <cstring>
 #include <cmath>
 
-#ifdef HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
-
 namespace rcsc {
 namespace rcg {
 
@@ -178,7 +171,7 @@ namespace {
 Serializer::Ptr
 create_v6()
 {
-    Serializer::Ptr ptr( new SerializerV6() );
+    Serializer::Ptr ptr = std::make_shared< SerializerV6 >();
     return ptr;
 }
 

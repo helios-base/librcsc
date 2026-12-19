@@ -173,13 +173,13 @@ Parser::create( std::istream & is )
     {
         ptr = creator();
     }
-    else if ( version == static_cast< int >( '0' ) + REC_VERSION_6 ) ptr = Parser::Ptr( new ParserV4() );
-    else if ( version == static_cast< int >( '0' ) + REC_VERSION_5 ) ptr = Parser::Ptr( new ParserV4() );
-    else if ( version == static_cast< int >( '0' ) + REC_VERSION_4 ) ptr = Parser::Ptr( new ParserV4() );
-    else if ( version == REC_VERSION_3 ) ptr = Parser::Ptr( new ParserV3() );
-    else if ( version == REC_VERSION_2 ) ptr = Parser::Ptr( new ParserV2() );
-    else if ( version == REC_OLD_VERSION ) ptr = Parser::Ptr( new ParserV1() );
-    else if ( version == REC_VERSION_JSON ) ptr = Parser::Ptr( new ParserSimdJSON() );
+    else if ( version == static_cast< int >( '0' ) + REC_VERSION_6 ) ptr = std::make_shared< ParserV4 >();
+    else if ( version == static_cast< int >( '0' ) + REC_VERSION_5 ) ptr = std::make_shared< ParserV4 >();
+    else if ( version == static_cast< int >( '0' ) + REC_VERSION_4 ) ptr = std::make_shared< ParserV4 >();
+    else if ( version == REC_VERSION_3 ) ptr = std::make_shared< ParserV3 >();
+    else if ( version == REC_VERSION_2 ) ptr = std::make_shared< ParserV2 >();
+    else if ( version == REC_OLD_VERSION ) ptr = std::make_shared< ParserV1 >();
+    else if ( version == REC_VERSION_JSON ) ptr = std::make_shared< ParserSimdJSON >();
 
     return ptr;
 }

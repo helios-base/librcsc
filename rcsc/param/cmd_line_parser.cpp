@@ -114,7 +114,7 @@ CmdLineParser::parse( ParamMap & param_map )
         std::string name_str;
         bool is_long_name = false;
 
-        if ( ! it->compare( 0, 2, "--" ) )
+        if ( it->starts_with( "--" ) )
         {
             is_long_name = true;
             name_str = it->substr( 2 );
@@ -203,7 +203,7 @@ CmdLineParser::parsePositional()
     std::list< std::string >::iterator it = M_args.begin();
     while ( it != M_args.end() )
     {
-        if ( ! it->compare( 0, 2, "--" )
+        if ( it->starts_with( "--" )
              || ( it->length() > 1
                   && it->at( 0 ) == '-' )
              )
@@ -256,7 +256,7 @@ CmdLineParser::printOptionNameArgs( std::ostream & os,
 {
     for ( const std::string & v : M_args )
     {
-        if ( ! v.compare( 0, 2, "--" )
+        if ( v.starts_with( "--" )
              || ( v.length() > 1
                   && v.at( 0 ) == '-' )
              )

@@ -70,10 +70,10 @@ public:
     };
 
     //! smart pointer type
-    typedef std::shared_ptr< CLangAction > ConstPtr;
+    using ConstPtr = std::shared_ptr< CLangAction >;
 
     //! action container type
-    typedef std::vector< ConstPtr > Cont;
+    using Cont = std::vector< ConstPtr >;
 
 
 protected:
@@ -143,7 +143,7 @@ public:
       \brief create with empty target players
      */
     CLangActionMark()
-        : M_target_players( new CLangUnumSet() )
+        : M_target_players( std::make_shared< CLangUnumSet >() )
       { }
 
     /*!
@@ -323,7 +323,7 @@ public:
       \brief create with empty assigned players
      */
     CLangActionBallTo()
-        : M_assigned_players( new CLangUnumSet() )
+        : M_assigned_players( std::make_shared< CLangUnumSet >() )
       { }
 
     /*!

@@ -33,13 +33,6 @@
 #include <config.h>
 #endif
 
-#ifdef HAVE_NETINET_IN_H
-#include <netinet/in.h>
-#endif
-#ifdef HAVE_WINDOWS_H
-#include <windows.h>
-#endif
-
 #include "player_param.h"
 
 #include <rcsc/param/rcss_param_parser.h>
@@ -47,6 +40,8 @@
 
 #include <rcsc/rcg/util.h>
 #include <rcsc/rcg/types.h>
+// not installed (in the source tree)
+#include <rcsc/rcg/detail/byteorder.h>
 
 #include <sstream>
 #include <string>
@@ -121,7 +116,7 @@ PlayerParam::instance()
 
 */
 PlayerParam::PlayerParam()
-    : M_param_map( new ParamMap( "player_param" ) )
+    : M_param_map( std::make_unique< ParamMap >( "player_param" ) )
 {
     assert( M_param_map );
 
@@ -351,7 +346,7 @@ PlayerParam::convertFrom( const rcg::player_params_t & from )
     M_effort_max_delta_factor = rcg::nltohd( from.effort_max_delta_factor );
     M_effort_min_delta_factor = rcg::nltohd( from.effort_min_delta_factor );
 
-    M_random_seed = static_cast< int >( static_cast< rcg::Int32 >( ntohl( from.random_seed ) ) );
+    M_random_seed = static_cast< int >( static_cast< rcg::Int32 >( rcg::net_to_host32( from.random_seed ) ) );
 
     M_new_dash_power_rate_delta_min = rcg::nltohd( from.new_dash_power_rate_delta_min );
     M_new_dash_power_rate_delta_max = rcg::nltohd( from.new_dash_power_rate_delta_max );
@@ -442,7 +437,7 @@ PlayerParam::convertTo( rcg::player_params_t & to ) const
     to.effort_max_delta_factor = rcg::hdtonl( M_effort_max_delta_factor );
     to.effort_min_delta_factor = rcg::hdtonl( M_effort_min_delta_factor );
 
-    to.random_seed = htonl( static_cast< rcg::Int32 >( M_random_seed ) );
+    to.random_seed = rcg::host_to_net32( static_cast< rcg::Int32 >( M_random_seed ) );
 
     to.new_dash_power_rate_delta_min = rcg::hdtonl( M_new_dash_power_rate_delta_min );
     to.new_dash_power_rate_delta_max = rcg::hdtonl( M_new_dash_power_rate_delta_max );

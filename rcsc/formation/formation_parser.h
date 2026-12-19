@@ -47,7 +47,7 @@ namespace rcsc {
 class FormationParser {
 public:
 
-    typedef std::shared_ptr< FormationParser > Ptr; //!< smart pointer type
+    using Ptr = std::shared_ptr< FormationParser >; //!< smart pointer type
 
 private:
 

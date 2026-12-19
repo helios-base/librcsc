@@ -31,6 +31,7 @@
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <string_view>
 #include <list>
 #include <map>
 #include <cstdio>
@@ -39,7 +40,7 @@
 ////////////////////////////////////////////////////////////////////////
 
 struct Match {
-    typedef std::pair< std::string, std::string > Key;
+    using Key = std::pair< std::string, std::string >;
 
     std::string date_;
     std::string name_l_;
@@ -99,7 +100,7 @@ struct Match {
       }
 };
 
-typedef std::map< Match::Key, Match > MatchTable;
+using MatchTable = std::map< Match::Key, Match >;
 
 ////////////////////////////////////////////////////////////////////////
 
@@ -312,7 +313,9 @@ TablePrinter::parseCmdLine( int argc,
 
     for ( int i = 1; i < argc; ++i )
     {
-        if ( ! std::strncmp( argv[i], "--input", 7 ) )
+        const std::string_view arg( argv[i] );
+
+        if ( arg.starts_with( "--input" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -323,7 +326,7 @@ TablePrinter::parseCmdLine( int argc,
             M_input_file = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--output", 8 ) )
+        else if ( arg.starts_with( "--output" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -334,7 +337,7 @@ TablePrinter::parseCmdLine( int argc,
             M_output_file = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--group", 7 ) )
+        else if ( arg.starts_with( "--group" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -345,7 +348,7 @@ TablePrinter::parseCmdLine( int argc,
             M_group_name = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--log-dir", 9 ) )
+        else if ( arg.starts_with( "--log-dir" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -356,7 +359,7 @@ TablePrinter::parseCmdLine( int argc,
             M_log_dir = argv[i+1];
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--type", 7 ) )
+        else if ( arg.starts_with( "--type" ) )
         {
             if ( i + 1 >= argc )
             {
@@ -364,15 +367,16 @@ TablePrinter::parseCmdLine( int argc,
                 break;
             }
 
-            if ( ! std::strncmp( argv[i+1], "pukiwiki", 8 ) )
+            const std::string_view type( argv[i+1] );
+            if ( type.starts_with( "pukiwiki" ) )
             {
                 M_print_type = PukiWiki;
             }
-            else if ( ! std::strncmp( argv[i+1], "html", 4 ) )
+            else if ( type.starts_with( "html" ) )
             {
                 M_print_type = HTML;
             }
-            else if ( ! std::strncmp( argv[i+1], "xml", 3 ) )
+            else if ( type.starts_with( "xml" ) )
             {
                 M_print_type = XML;
             }
@@ -384,12 +388,12 @@ TablePrinter::parseCmdLine( int argc,
             }
             ++i;
         }
-        else if ( ! std::strncmp( argv[i], "--help", 6 ) )
+        else if ( arg.starts_with( "--help" ) )
         {
             help = true;
             break;
         }
-        else if ( ! std::strncmp( argv[i], "--", 2 ) )
+        else if ( arg.starts_with( "--" ) )
         {
             usage = true;
             break;
@@ -434,19 +438,20 @@ TablePrinter::parseCmdLine( int argc,
 bool
 TablePrinter::read()
 {
+    std::ifstream fin;
     std::istream * is = &std::cin;
 
     if ( ! M_input_file.empty()
          && M_input_file != "-" )
     {
-        is = new std::ifstream( M_input_file.c_str() );
-        if ( ! *is )
+        fin.open( M_input_file );
+        if ( ! fin )
         {
             std::cerr << "Error: could not open the input file. " << M_input_file
                       << std::endl;
-            delete is;
             return false;
         }
+        is = &fin;
     }
 
     int n_line = 0;
@@ -487,12 +492,6 @@ TablePrinter::read()
         addMatch( date,
                   name_l, score_l, pen_score_l,
                   name_r, score_r, pen_score_r );
-    }
-
-    if ( is != &std::cin )
-    {
-        delete is;
-        is = &std::cin;
     }
 
     sortTeams();
@@ -698,13 +697,11 @@ TablePrinter::sortCopyTieTeams( std::list< Team > & sorted_teams,
         {
             bool all_win = false;
 
-            for ( std::list< Team >::iterator t2 = teams.begin();
-                  t2 != teams.end();
-                  ++t2 )
+            for ( const Team & t2 : teams )
             {
-                if ( &(*t1) == &(*t2) ) continue;
+                if ( &(*t1) == &t2 ) continue;
 
-                MatchTable::const_iterator m = M_match_table.find( Match::Key( t1->name_, t2->name_ ) );
+                MatchTable::const_iterator m = M_match_table.find( Match::Key( t1->name_, t2.name_ ) );
                 if ( m == M_match_table.end() ) continue;
 
                 if ( m->second.score_l_ + m->second.pen_score_l_
@@ -1393,19 +1390,20 @@ TablePrinter::printXml( std::ostream & os ) const
 bool
 TablePrinter::print() const
 {
+    std::ofstream fout;
     std::ostream * os = &std::cout;
 
     if ( ! M_output_file.empty()
          && M_output_file != "-" )
     {
-        os = new std::ofstream( M_output_file.c_str() );
-        if ( ! *os )
+        fout.open( M_output_file );
+        if ( ! fout )
         {
             std::cerr << "Error: could not open the output file. " << M_output_file
                       << std::endl;
-            delete os;
             return false;
         }
+        os = &fout;
     }
 
     switch ( M_print_type ) {
@@ -1422,13 +1420,7 @@ TablePrinter::print() const
         break;
     }
 
-    if ( os != &std::cout )
-    {
-        os->flush();
-        delete os;
-        os = &std::cout;
-    }
-
+    // fout is flushed and closed by its destructor.
     return true;
 }
 

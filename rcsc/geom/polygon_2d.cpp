@@ -27,7 +27,7 @@
  *EndCopyright:
  */
 
-#ifdef HAVE_CONFIG
+#ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 
@@ -103,28 +103,26 @@ Polygon2D::getBoundingBox() const
     double y_min = +DBL_MAX;
     double y_max = -DBL_MAX;
 
-    for ( std::vector< Vector2D >::const_iterator p = M_vertices.begin(), end = M_vertices.end();
-          p != end;
-          ++p )
+    for ( const Vector2D & p : M_vertices )
     {
-        if ( p->x > x_max )
+        if ( x_max < p.x )
         {
-            x_max = p->x;
+            x_max = p.x;
         }
 
-        if ( p->x < x_min )
+        if ( p.x < x_min )
         {
-            x_min = p->x;
+            x_min = p.x;
         }
 
-        if ( p->y > y_max )
+        if ( y_max < p.y )
         {
-            y_max = p->y;
+            y_max = p.y;
         }
 
-        if ( p->y < y_min )
+        if ( p.y < y_min )
         {
-            y_min = p->y;
+            y_min = p.y;
         }
     }
 

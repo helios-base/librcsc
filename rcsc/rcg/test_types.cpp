@@ -40,6 +40,9 @@
 #include <regex>
 #include <map>
 #include <string>
+#include <cstdint>
+#include <limits>
+#include <type_traits>
 
 using rcsc::rcg::PlayerTypeT;
 
@@ -124,6 +127,7 @@ class RcgTypesTest
     CPPUNIT_TEST_SUITE( RcgTypesTest );
     CPPUNIT_TEST( testPlayerTypeNoiseRate );
     CPPUNIT_TEST( testPlayerTypeAllParams );
+    CPPUNIT_TEST( testIntegerTypes );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -133,6 +137,7 @@ public:
 protected:
     void testPlayerTypeNoiseRate();
     void testPlayerTypeAllParams();
+    void testIntegerTypes();
 };
 
 // regist test
@@ -236,6 +241,22 @@ RcgTypesTest::testPlayerTypeAllParams()
         check_value( server_values, v.first, v.second, "server string" );
         check_value( json_values, v.first, v.second, "JSON" );
     }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief the integer types of the rcg data: UInt32 was std::int32_t by mistake
+  (docs/plan/2026-12-16-00_cxx20-migration.md 2.8, D8)
+*/
+void
+RcgTypesTest::testIntegerTypes()
+{
+    using namespace rcsc::rcg;
+    CPPUNIT_ASSERT( ( std::is_same_v< Int16, std::int16_t > ) );
+    CPPUNIT_ASSERT( ( std::is_same_v< UInt16, std::uint16_t > ) );
+    CPPUNIT_ASSERT( ( std::is_same_v< Int32, std::int32_t > ) );
+    CPPUNIT_ASSERT( ( std::is_same_v< UInt32, std::uint32_t > ) );
+    CPPUNIT_ASSERT( ! std::numeric_limits< UInt32 >::is_signed );
 }
 
 /*-------------------------------------------------------------------*/

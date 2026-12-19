@@ -341,7 +341,7 @@ struct CoachDebugClient::Impl {
 
  */
 CoachDebugClient::CoachDebugClient()
-    : M_impl( new Impl() ),
+    : M_impl( std::make_unique< Impl >() ),
       M_on( false ),
       M_connected( false ),
       M_write_mode( false ),
@@ -367,9 +367,6 @@ CoachDebugClient::CoachDebugClient()
 CoachDebugClient::~CoachDebugClient()
 {
     this->close();
-
-    delete M_impl;
-    M_impl = nullptr;
 }
 
 /*-------------------------------------------------------------------*/
@@ -380,7 +377,7 @@ bool
 CoachDebugClient::connect( const std::string & hostname,
                            const int port )
 {
-    M_socket = std::shared_ptr< UDPSocket >( new UDPSocket( hostname.c_str(), port ) );
+    M_socket = std::make_shared< UDPSocket >( hostname.c_str(), port );
 
     if ( ! M_socket
          || M_socket->fd() == -1 )

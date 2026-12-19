@@ -111,15 +111,13 @@ void
 SIRMsModel::train( const double target,
                    const double actual )
 {
-    for ( std::vector< SIRM >::iterator it = M_sirm.begin(), end = M_sirm.end();
-          it != end;
-          ++it )
+    for ( SIRM & sirm : M_sirm )
     {
         //
-        // TODO: add it->calculateOutput() to get actual value and update SIRM::M_membership
+        // TODO: add sirm.calculateOutput() to get actual value and update SIRM::M_membership
         //
 
-        it->trainSIRM( target, actual );
+        sirm.trainSIRM( target, actual );
     }
 }
 
@@ -142,11 +140,9 @@ SIRMsModel::specifyDomain( const int index_attribute,
 bool
 SIRMsModel::saveParameters( const std::string & prefix )
 {
-    for ( std::vector< SIRM >::iterator it = M_sirm.begin(), end = M_sirm.end();
-          it != end;
-          ++it )
+    for ( SIRM & sirm : M_sirm )
     {
-        if ( ! it->saveParameters( prefix ) )
+        if ( ! sirm.saveParameters( prefix ) )
         {
             return false;
         }
@@ -162,11 +158,9 @@ SIRMsModel::saveParameters( const std::string & prefix )
 bool
 SIRMsModel::loadParameters( const std::string & prefix )
 {
-    for ( std::vector< SIRM >::iterator it = M_sirm.begin(), end = M_sirm.end();
-          it != end;
-          ++it )
+    for ( SIRM & sirm : M_sirm )
     {
-        if ( ! it->loadParameters( prefix ) )
+        if ( ! sirm.loadParameters( prefix ) )
         {
             return false;
         }

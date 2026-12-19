@@ -72,7 +72,7 @@ RBFNetwork::Unit::randomize( const double & min_weight,
     //static std::mt19937 s_engine( std::random_device()() );
     // static std::random_device rng;
     // static std::mt19937 s_engine( rng() );
-    static std::mt19937 s_engine( std::time( 0 ) );
+    static std::mt19937 s_engine( std::time( nullptr ) );
 
     double min_w = min_weight;
     double max_w = max_weight;

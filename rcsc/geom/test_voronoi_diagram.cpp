@@ -27,7 +27,7 @@
  *EndCopyright:
  */
 
-#ifdef HAVE_CONFIG
+#ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 
@@ -189,14 +189,12 @@ VoronoiDiagramTest::testVoronoi()
     // check points
     //
     int n_points = 0;
-    for ( VoronoiDiagram::Vector2DCont::const_iterator p = v.vertices().begin(), end = v.vertices().end();
-          p != end;
-          ++p )
+    for ( [[maybe_unused]] const Vector2D & p : v.vertices() )
     {
         n_points ++;
 
 #ifdef DEBUG_PRINT
-        std::cout << "point " << n_points << ": " << *p << std::endl;
+        std::cout << "point " << n_points << ": " << p << std::endl;
 #endif
     }
 
@@ -205,16 +203,14 @@ VoronoiDiagramTest::testVoronoi()
     // check segments
     //
     int n_segments = 0;
-    for ( VoronoiDiagram::Segment2DCont::const_iterator s = v.segments().begin(), end = v.segments().end();
-          s != end;
-          ++s )
+    for ( [[maybe_unused]] const Segment2D & s : v.segments() )
     {
         n_segments ++;
 
 #ifdef DEBUG_PRINT
         std::cout << "segment " << n_segments << ": "
-                  << (*s).origin() << ", "
-                  << (*s).terminal() << std::endl;
+                  << s.origin() << ", "
+                  << s.terminal() << std::endl;
 #endif
     }
     CPPUNIT_ASSERT_EQUAL( 4, n_segments );
@@ -224,15 +220,13 @@ VoronoiDiagramTest::testVoronoi()
     // check rays
     //
     int n_rays = 0;
-    for ( VoronoiDiagram::Ray2DCont::const_iterator r = v.rays().begin(), end = v.rays().end();
-          r != end;
-          ++r )
+    for ( [[maybe_unused]] const Ray2D & r : v.rays() )
     {
         n_rays ++;
 #ifdef DEBUG_PRINT
         std::cout << "ray " << n_rays << ": "
-                  << "origin = " << (*r).origin() << ", "
-                  << "dir = " << (*r).dir() << std::endl;
+                  << "origin = " << r.origin() << ", "
+                  << "dir = " << r.dir() << std::endl;
 #endif
     }
     CPPUNIT_ASSERT_EQUAL( 8, n_rays );

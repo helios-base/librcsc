@@ -46,7 +46,9 @@
 #include <rcsc/math_util.h>
 
 #include <algorithm>
+#include <numbers>
 #include <random>
+#include <vector>
 
 using std::min;
 using std::max;
@@ -585,13 +587,11 @@ LocalizationDefault::Impl::updatePointsBy( const WorldModel & wm,
     int initial_size = M_points.size();
 #endif
 
-    M_points.erase( std::remove_if( M_points.begin(),
-                                    M_points.end(),
-                                    [&]( const Vector2D & p )
-                                      {
-                                          return ! sector.contains( p );
-                                      } ),
-                    M_points.end() );
+    std::erase_if( M_points,
+                   [&]( const Vector2D & p )
+                     {
+                         return ! sector.contains( p );
+                     } );
 
 #ifdef DEBUG_PROFILE_REMOVE
     dlog.addText( Logger::WORLD,
@@ -758,7 +758,7 @@ LocalizationDefault::Impl::generatePoints( const WorldModel & wm,
     dist_inc = dist_range / ( dist_loop - 1 );
 
     const double dir_range = dir_error * 2.0;
-    const double circum = 2.0 * ave_dist * M_PI * ( dir_range / 360.0 );
+    const double circum = 2.0 * ave_dist * std::numbers::pi * ( dir_range / 360.0 );
     double circum_inc = std::max( 0.01, circum / 32.0 );
     const int dir_loop = bound( 2,
                                 static_cast< int >( std::ceil( circum / circum_inc ) ),
@@ -1190,7 +1190,7 @@ LocalizationDefault::Impl::getDistRange( const double & seen_dist,
 
  */
 LocalizationDefault::LocalizationDefault()
-    : M_impl( new Impl() )
+    : M_impl( std::make_unique< Impl >() )
 {
 
 }

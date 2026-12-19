@@ -136,7 +136,7 @@ class NeckAction
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< NeckAction > Ptr;
+    using Ptr = std::shared_ptr< NeckAction >;
 
 private:
 
@@ -186,7 +186,7 @@ class ViewAction
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< ViewAction > Ptr;
+    using Ptr = std::shared_ptr< ViewAction >;
 
 private:
 
@@ -235,7 +235,7 @@ class FocusAction
     : public AbstractAction {
 public:
 
-    typedef std::shared_ptr< FocusAction > Ptr;
+    using Ptr = std::shared_ptr< FocusAction >;
 private:
 
     //! not used
@@ -285,7 +285,7 @@ class ArmAction
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< ArmAction > Ptr;
+    using Ptr = std::shared_ptr< ArmAction >;
 
 private:
 

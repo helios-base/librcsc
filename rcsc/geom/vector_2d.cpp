@@ -35,14 +35,12 @@
 
 #include "vector_2d.h"
 
-#include <limits>
-
 namespace rcsc {
 
 const double Vector2D::EPSILON = 1.0e-6;
 
-const double Vector2D::ERROR_VALUE = std::numeric_limits< double >::max();
-
+// Vector2D is incomplete in its own class definition, so INVALIDATED cannot be
+// constexpr there (docs/plan/2026-12-16-00_cxx20-migration.md S16).
 const Vector2D Vector2D::INVALIDATED( Vector2D::ERROR_VALUE, Vector2D::ERROR_VALUE );
 
 }

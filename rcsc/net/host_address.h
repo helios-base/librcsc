@@ -42,9 +42,9 @@ namespace rcsc {
 
 class HostAddress {
 public:
-    typedef std::uint16_t PortNumber; //!< port number type
-    typedef std::uint32_t IPV4Address; //!< binary ipv4 host address type
-    typedef struct sockaddr_in AddrType; //!< binary ipv4 host address type
+    using PortNumber = std::uint16_t; //!< port number type
+    using IPV4Address = std::uint32_t; //!< binary ipv4 host address type
+    using AddrType = struct sockaddr_in; //!< binary ipv4 host address type
 
 private:
 

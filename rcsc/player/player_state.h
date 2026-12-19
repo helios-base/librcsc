@@ -52,7 +52,7 @@ class PlayerState {
 public:
 
     //! container type of the const PlayerState pointer
-    typedef std::vector< const PlayerState * > Cont;
+    using Cont = std::vector< const PlayerState * >;
 
 private:
 

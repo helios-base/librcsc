@@ -64,7 +64,7 @@ const int MAX_STEP = 50;
 */
 InterceptTable::InterceptTable()
     : M_update_time( 0, 0 ),
-      M_self_simulator( new InterceptSimulatorSelfV17 )
+      M_self_simulator( std::make_shared< InterceptSimulatorSelfV17 >() )
 {
     M_self_results.reserve( ( MAX_STEP + 1 ) * 2 );
 

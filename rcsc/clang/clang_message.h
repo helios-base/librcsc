@@ -47,10 +47,10 @@ class CLangMessage {
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< CLangMessage > Ptr;
+    using Ptr = std::shared_ptr< CLangMessage >;
 
     //! const smart pointer type
-    typedef std::shared_ptr< const CLangMessage > ConstPtr;
+    using ConstPtr = std::shared_ptr< const CLangMessage >;
 
 private:
 

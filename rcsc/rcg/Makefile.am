@@ -49,6 +49,7 @@ librcsc_rcginclude_HEADERS = \
 	util.h
 
 noinst_HEADERS = \
+	detail/byteorder.h \
 	line_parser.h \
 	simdjson/simdjson.h
 
@@ -91,7 +92,8 @@ if UNIT_TEST
 TESTS = \
 	run_test_rcg_types \
 	run_test_rcg_parser \
-	run_test_rcg_line_parser
+	run_test_rcg_line_parser \
+	run_test_rcg_byteorder
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -110,5 +112,10 @@ run_test_rcg_parser_LDADD = librcsc_rcg.la ../gz/librcsc_gz.la $(LIBDEFLATE_LIBS
 run_test_rcg_line_parser_SOURCES = test_line_parser.cpp
 run_test_rcg_line_parser_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
 run_test_rcg_line_parser_LDADD = librcsc_rcg.la ../gz/librcsc_gz.la $(LIBDEFLATE_LIBS) $(CPPUNIT_LIBS)
+
+# the byte order of rcg v1-v3 (detail/byteorder.h, not installed, and util.h)
+run_test_rcg_byteorder_SOURCES = test_byteorder.cpp
+run_test_rcg_byteorder_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_rcg_byteorder_LDADD = librcsc_rcg.la ../gz/librcsc_gz.la $(LIBDEFLATE_LIBS) $(CPPUNIT_LIBS)
 
 #EXTRA_DIST =

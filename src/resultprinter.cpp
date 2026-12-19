@@ -344,7 +344,7 @@ ResultPrinter::handleMsg( const int,
                           const int,
                           const std::string & msg )
 {
-    if ( ! msg.compare( 0, 8, "(result " ) )
+    if ( msg.starts_with( "(result " ) )
     {
         char datetime[128];
         if ( std::sscanf( msg.c_str(), "(result %s ", datetime ) != 1 )

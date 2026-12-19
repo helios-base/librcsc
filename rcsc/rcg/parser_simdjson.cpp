@@ -759,8 +759,22 @@ ParserSimdJSON::Impl::parseShow( simdjson::ondemand::value & val,
 
     try
     {
-        show.time_ = val["time"].get_int64();
-        read_int( val, "stime", &show.stime_ );
+        // a negative time is rejected, because the time is unsigned (UInt32)
+        // (docs/plan/2026-12-16-00_cxx20-migration.md S13)
+        const std::int64_t time = val["time"].get_int64();
+        std::int64_t stime = 0;
+        const bool has_stime = ( val["stime"].get_int64().get( stime ) == simdjson::SUCCESS );
+        if ( time < 0 || stime < 0 )
+        {
+            std::cerr << "(ParserSimdJSON::parseShow) time part: negative time " << time
+                      << ( has_stime ? " stime " + std::to_string( stime ) : std::string() ) << std::endl;
+            return false;
+        }
+        show.time_ = static_cast< UInt32 >( time );
+        if ( has_stime )
+        {
+            show.stime_ = static_cast< UInt32 >( stime );
+        }
     }
     catch ( std::exception & e )
     {

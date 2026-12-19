@@ -224,7 +224,7 @@ public:
     public:
 
         /*!
-          \brief create edge with two vertices. vertices must not be NULL.
+          \brief create edge with two vertices. vertices must not be nullptr.
           \param id Id number of this edge.
           \param v0 raw pointer to the first vertex
           \param v1 raw pointer to the second vertex
@@ -508,7 +508,7 @@ public:
           \brief get the pointer to the vertex that is different from the specified vertices.
           \param v1 first vertex
           \param v2 second vertex
-          \return if exist, const pointer to the vertex. else NULL is returned.
+          \return if exist, const pointer to the vertex. else nullptr is returned.
          */
         const Vertex * getVertexExclude( const Vertex * v1,
                                          const Vertex * v2 ) const
@@ -527,7 +527,7 @@ public:
         /*!
           \brief get the pointer to the vertex that does not belong to the specified edge.
           \param edge target edge
-          \return if exist, const pointer to the vertex, else NULL is returned.
+          \return if exist, const pointer to the vertex, else nullptr is returned.
          */
         const Vertex * getVertexExclude( const Edge * edge ) const
           {
@@ -539,7 +539,7 @@ public:
           \brief get the pointer to the edge that has the specified vertices.
           \param v1 first vertex
           \param v2 second vertex
-          \return if exist, raw pointer to the edge, else NULL is returned.
+          \return if exist, raw pointer to the edge, else nullptr is returned.
          */
         Edge * getEdgeInclude( const Vertex * v1,
                                const Vertex * v2 ) const
@@ -558,7 +558,7 @@ public:
         /*!
           \brief get the pointer to the edge that does not have the specified vertex.
           \param v target vertex
-          \return if exist, raw pointer to the edge, else NULL is returned.
+          \return if exist, raw pointer to the edge, else nullptr is returned.
          */
         Edge * getEdgeExclude( const Vertex * v ) const
           {
@@ -717,14 +717,14 @@ public:
     /*!
       \brief get the const pointer to vertex specified by Id number.
       \param id wanted vertex Id number.
-      \return const pointer to the vertex instance. if no vertex, NULL is returned.
+      \return const pointer to the vertex instance. if no vertex, nullptr is returned.
      */
     const Vertex * getVertex( const int id ) const;
 
     /*!
       \brief find the vertex nearest to the specified point
       \param pos coordinates of the target point
-      \return const pointer to the found vertex, if no vertex, NULL is returned.
+      \return const pointer to the found vertex, if no vertex, nullptr is returned.
      */
     const Vertex * findNearestVertex( const Vector2D & pos ) const;
 

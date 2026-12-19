@@ -87,8 +87,7 @@ TeamNameLoader::TeamNameLoader( std::istream & is )
         ++n_line;
 
         std::replace( buf.begin(), buf.end(), '\t', ' ' );
-        buf.erase( std::remove( buf.begin(), buf.end(), ' ' ),
-                   buf.end() );
+        std::erase( buf, ' ' );
 
         if ( buf.empty()
              || buf[0] == '#' )
@@ -104,7 +103,7 @@ TeamNameLoader::TeamNameLoader( std::istream & is )
             continue;
         }
 
-        if ( read_teams.find( buf ) != read_teams.end() )
+        if ( read_teams.contains( buf ) )
         {
             std::cerr << "Found a exsiting team name at line " << n_line
                       << " [" << buf << "]"
@@ -136,8 +135,8 @@ TeamNameLoader::print( std::ostream & os ) const
 
 class Scheduler {
 public:
-    typedef std::pair< int, int > MatchId;
-    typedef std::vector< MatchId > MatchCont;
+    using MatchId = std::pair< int, int >;
+    using MatchCont = std::vector< MatchId >;
 
 private:
     int M_total_teams;
@@ -249,8 +248,8 @@ Scheduler::create( const int total_teams,
             std::list< std::pair< int, int > >::iterator c = match_cache.begin();
             while ( c != match_cache.end() )
             {
-                if ( team_set.find( c->first ) != team_set.end()
-                     || team_set.find( c->second ) != team_set.end() )
+                if ( team_set.contains( c->first )
+                     || team_set.contains( c->second ) )
                 {
                     ++c;
                     continue;
@@ -370,7 +369,7 @@ main( int argc, char** argv )
                 return 1;
             }
 
-            long num = std::strtol( argv[i], NULL, 10 );
+            long num = std::strtol( argv[i], nullptr, 10 );
             if ( num == LONG_MAX
                  || num == LONG_MIN
                  || num < 1 )

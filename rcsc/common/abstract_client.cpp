@@ -120,9 +120,9 @@ AbstractClient::setCompressionLevel( const int level )
         return old_level;
     }
 
-    M_compressor = std::shared_ptr< GZCompressor >( new GZCompressor( level ) );
+    M_compressor = std::make_shared< GZCompressor >( level );
 
-    M_decompressor = std::shared_ptr< GZDecompressor >( new GZDecompressor() );
+    M_decompressor = std::make_shared< GZDecompressor >();
 
     return old_level;
 #else

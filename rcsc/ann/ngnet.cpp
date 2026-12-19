@@ -68,7 +68,7 @@ NGNet::Unit::randomize( const double & min_weight,
                         const double & max_weight,
                         const double & initial_sigma )
 {
-    static std::mt19937 s_engine( std::time( 0 ) );
+    static std::mt19937 s_engine( std::time( nullptr ) );
 
     double min_w = min_weight;
     double max_w = max_weight;

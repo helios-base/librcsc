@@ -58,10 +58,10 @@ public:
     };
 
     //! smart pointer type
-    typedef std::shared_ptr< const CLangDirective > ConstPtr;
+    using ConstPtr = std::shared_ptr< const CLangDirective >;
 
     //! directive list type
-    typedef std::vector< ConstPtr > Cont;
+    using Cont = std::vector< ConstPtr >;
 
 protected:
 
@@ -175,7 +175,7 @@ public:
      */
     void addPlayer( const int unum )
       {
-          if ( ! M_players ) M_players = CLangUnumSet::Ptr( new CLangUnumSet() );
+          if ( ! M_players ) M_players = std::make_shared< CLangUnumSet >();
           M_players->add( unum );
       }
 

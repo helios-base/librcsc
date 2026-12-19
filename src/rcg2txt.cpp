@@ -4,19 +4,19 @@
 #include <config.h>
 #endif
 
-#ifdef HAVE_NETINET_IN_H
-#include <netinet/in.h>
-#endif
-
 #include <cmath>
 #include <cstring>
 #include <iostream>
 #include <fstream>
+#include <numbers>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #include <rcsc/gz.h>
 #include <rcsc/rcg.h>
+// not installed (in the source tree)
+#include <rcsc/rcg/detail/byteorder.h>
 
 /*
 
@@ -426,7 +426,7 @@ TextPrinter::printPlayer( std::ostream & os,
                           const int unum,
                           const rcsc::rcg::pos_t & player ) const
 {
-    const short mode = ntohs( player.enable );
+    const short mode = rcsc::rcg::net_to_host16( player.enable );
 
     os << "(player "
         //<< teamname << " "
@@ -439,7 +439,7 @@ TextPrinter::printPlayer( std::ostream & os,
     os << " (position "
        << rcsc::rcg::nstohd( player.x ) << " "
        << rcsc::rcg::nstohd( player.y ) << " "
-       << static_cast< double >( static_cast< short >( ntohs( player.angle ) ) )
+       << static_cast< double >( static_cast< short >( rcsc::rcg::net_to_host16( player.angle ) ) )
        << ")";
 
     ///////////////////////////////////////////////////////
@@ -486,14 +486,14 @@ TextPrinter::printPlayer( std::ostream & os,
                           const TextPrinter::CommandCount & count,
                           const rcsc::rcg::player_t & player ) const
 {
-    const short mode = ntohs( player.mode );
+    const short mode = rcsc::rcg::net_to_host16( player.mode );
 
     double body_deg
         = rcsc::rcg::nltohd( player.body_angle )
-        * (180.0 / M_PI);
+        * (180.0 / std::numbers::pi);
     double head_deg
         = rcsc::rcg::nltohd( player.head_angle )
-        * (180.0 / M_PI);
+        * (180.0 / std::numbers::pi);
     head_deg += body_deg;
     while ( head_deg > 180.0 )
     {
@@ -593,8 +593,8 @@ int
 main( int argc, char** argv )
 {
     if ( argc != 2
-         || ! std::strncmp( argv[1], "--help", 6 )
-         || ! std::strncmp( argv[1], "-h", 2 ) )
+         || std::string_view( argv[1] ).starts_with( "--help" )
+         || std::string_view( argv[1] ).starts_with( "-h" ) )
     {
         std::cerr << "usage: " << argv[0] << " <RcgFile>[.gz]" << std::endl;
         return 0;

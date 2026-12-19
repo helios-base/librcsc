@@ -53,8 +53,8 @@ namespace rcsc {
 class CoachAudioSensor {
 private:
 
-    //! typedef of the say message parser container
-    typedef std::unordered_map< char, SayMessageParser::Ptr > ParserMap;
+    //! alias of the say message parser container
+    using ParserMap = std::unordered_map< char, SayMessageParser::Ptr >;
 
     //! my team name
     std::string M_team_name;

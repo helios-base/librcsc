@@ -49,8 +49,8 @@ namespace rcsc {
  */
 class PlayerEvaluator {
 public:
-    typedef std::shared_ptr< PlayerEvaluator > Ptr;
-    typedef std::shared_ptr< const PlayerEvaluator > ConstPtr;
+    using Ptr = std::shared_ptr< PlayerEvaluator >;
+    using ConstPtr = std::shared_ptr< const PlayerEvaluator >;
 
 protected:
     /*!

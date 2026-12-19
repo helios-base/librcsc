@@ -102,50 +102,7 @@ ActionEffector::ActionEffector( const PlayerAgent & agent )
 /*!
 
 */
-ActionEffector::~ActionEffector()
-{
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-
-    if ( M_command_turn_neck )
-    {
-        delete M_command_turn_neck;
-        M_command_turn_neck = nullptr;
-    }
-
-    if ( M_command_change_view )
-    {
-        delete M_command_change_view;
-        M_command_change_view = nullptr;
-    }
-
-    if ( M_command_change_focus )
-    {
-        delete M_command_change_focus;
-        M_command_change_focus = nullptr;
-    }
-
-    if ( M_command_say )
-    {
-        delete M_command_say;
-        M_command_say = nullptr;
-    }
-
-    if ( M_command_pointto )
-    {
-        delete M_command_pointto;
-        M_command_pointto = nullptr;
-    }
-
-    if ( M_command_attentionto )
-    {
-        delete M_command_attentionto;
-        M_command_attentionto = nullptr;
-    }
-}
+ActionEffector::~ActionEffector() = default;
 
 /*-------------------------------------------------------------------*/
 /*!
@@ -485,8 +442,7 @@ ActionEffector::makeCommand( std::ostream & to )
         }
         M_command_body->toCommandString( to );
         incCommandCount( M_command_body->type() );
-        delete M_command_body;
-        M_command_body = nullptr;
+        M_command_body.reset();
     }
     else
     {
@@ -510,40 +466,35 @@ ActionEffector::makeCommand( std::ostream & to )
         M_done_turn_neck = true;
         M_command_turn_neck->toCommandString( to );
         incCommandCount( PlayerCommand::TURN_NECK );
-        delete M_command_turn_neck;
-        M_command_turn_neck = nullptr;
+        M_command_turn_neck.reset();
     }
 
     if ( M_command_change_view )
     {
         M_command_change_view->toCommandString( to );
         incCommandCount( PlayerCommand::CHANGE_VIEW );
-        delete M_command_change_view;
-        M_command_change_view = nullptr;
+        M_command_change_view.reset();
     }
 
     if ( M_command_change_focus )
     {
         M_command_change_focus->toCommandString( to );
         incCommandCount( PlayerCommand::CHANGE_FOCUS );
-        delete M_command_change_focus;
-        M_command_change_focus = nullptr;
+        M_command_change_focus.reset();
     }
 
     if ( M_command_pointto )
     {
         M_command_pointto->toCommandString( to );
         incCommandCount( PlayerCommand::POINTTO );
-        delete M_command_pointto;
-        M_command_pointto = nullptr;
+        M_command_pointto.reset();
     }
 
     if ( M_command_attentionto )
     {
         M_command_attentionto->toCommandString( to );
         incCommandCount( PlayerCommand::ATTENTIONTO );
-        delete M_command_attentionto;
-        M_command_attentionto = nullptr;
+        M_command_attentionto.reset();
     }
 
     if ( ServerParam::i().synchMode() )
@@ -570,47 +521,13 @@ ActionEffector::makeCommand( std::ostream & to )
 void
 ActionEffector::clearAllCommands()
 {
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-
-    if ( M_command_turn_neck )
-    {
-        delete M_command_turn_neck;
-        M_command_turn_neck = nullptr;
-    }
-
-    if ( M_command_change_view )
-    {
-        delete M_command_change_view;
-        M_command_change_view = nullptr;
-    }
-
-    if ( M_command_change_focus )
-    {
-        delete M_command_change_focus;
-        M_command_change_focus = nullptr;
-    }
-
-    if ( M_command_pointto )
-    {
-        delete M_command_pointto;
-        M_command_pointto = nullptr;
-    }
-
-    if ( M_command_attentionto )
-    {
-        delete M_command_attentionto;
-        M_command_attentionto = nullptr;
-    }
-
-    if ( M_command_say )
-    {
-        delete M_command_say;
-        M_command_say = nullptr;
-    }
+    M_command_body.reset();
+    M_command_turn_neck.reset();
+    M_command_change_view.reset();
+    M_command_change_focus.reset();
+    M_command_pointto.reset();
+    M_command_attentionto.reset();
+    M_command_say.reset();
 
     M_say_message_cont.clear();
 }
@@ -663,12 +580,7 @@ ActionEffector::setKick( const double & power,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerKickCommand( command_power, rel_dir.degree() );
+    M_command_body = std::make_unique< PlayerKickCommand >( command_power, rel_dir.degree() );
 
     // set estimated action effect
     M_kick_accel.setPolar( command_power * M_agent.world().self().kickRate(),
@@ -854,12 +766,7 @@ ActionEffector::setDash( const double & power,
     //
     // create command object
     //
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerDashCommand( command_power, command_dir );
+    M_command_body = std::make_unique< PlayerDashCommand >( command_power, command_dir );
 
     //
     // set estimated command effect: accel magnitude
@@ -1025,13 +932,8 @@ ActionEffector::setDash( const double left_power,
     double right_command_dir = check_and_normalize_dash_dir( wm, right_dir.degree() );
 
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerDashCommand( left_command_power, left_command_dir,
-                                            right_command_power, right_command_dir );
+    M_command_body = std::make_unique< PlayerDashCommand >( left_command_power, left_command_dir,
+                                                            right_command_power, right_command_dir );
 
     // estimate command effect
     double left_dir_rate = ServerParam::i().dashDirRate( left_command_dir );
@@ -1059,8 +961,11 @@ ActionEffector::setDash( const double left_power,
     const double omega = ( vel_l_body - vel_r_body ) / ( wm.self().playerType().playerSize() * 2.0 );
     const Vector2D new_vel = ( vel_r + vel_l ) * 0.5;
 
-    M_dash_power = ( left_command_power < 0.0 ? -left_command_power : left_command_power*0.5
-                     + right_command_power < 0.0 ? -right_command_power : left_command_power*0.5 );
+    // the consumed stamina, as rcssserver calculates it for the dash of the two legs.
+    // The precedence of the operators was wrong, and the last term used the left power.
+    // (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
+    M_dash_power = ( ( left_command_power < 0.0 ? -left_command_power : left_command_power * 0.5 )
+                     + ( right_command_power < 0.0 ? -right_command_power : right_command_power * 0.5 ) );
     M_left_dash_power = left_command_power;
     M_right_dash_power = right_command_power;
 
@@ -1114,14 +1019,8 @@ ActionEffector::setTurn( const AngleDeg & moment )
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-
     // moment is a command param, not a real moment.
-    M_command_body = new PlayerTurnCommand( command_moment );
+    M_command_body = std::make_unique< PlayerTurnCommand >( command_moment );
 
     // set estimated action effect
     /*
@@ -1256,12 +1155,7 @@ ActionEffector::setMove( const double & x,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerMoveCommand( command_x, command_y );
+    M_command_body = std::make_unique< PlayerMoveCommand >( command_x, command_y );
 
     M_move_pos.assign( command_x, command_y );
 }
@@ -1312,12 +1206,7 @@ ActionEffector::setCatch()
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerCatchCommand( catch_angle.degree() );
+    M_command_body = std::make_unique< PlayerCatchCommand >( catch_angle.degree() );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1384,12 +1273,7 @@ ActionEffector::setTackle( const double & power_or_dir,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_body )
-    {
-        delete M_command_body;
-        M_command_body = nullptr;
-    }
-    M_command_body = new PlayerTackleCommand( actual_power_or_dir, foul );
+    M_command_body = std::make_unique< PlayerTackleCommand >( actual_power_or_dir, foul );
 
     // set estimated command effect
     M_tackle_power = actual_power_or_dir;
@@ -1473,12 +1357,7 @@ ActionEffector::setTurnNeck( const AngleDeg & moment )
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_turn_neck )
-    {
-        delete M_command_turn_neck;
-        M_command_turn_neck = nullptr;
-    }
-    M_command_turn_neck = new PlayerTurnNeckCommand( command_moment );
+    M_command_turn_neck = std::make_unique< PlayerTurnNeckCommand >( command_moment );
 
     // set estimated command effect
     M_turn_neck_moment = command_moment;
@@ -1497,14 +1376,8 @@ ActionEffector::setChangeView( const ViewWidth & width )
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_change_view )
-    {
-        delete M_command_change_view;
-        M_command_change_view = nullptr;
-    }
-
-    M_command_change_view = new PlayerChangeViewCommand( width,
-                                                         ViewQuality::HIGH );
+    M_command_change_view = std::make_unique< PlayerChangeViewCommand >( width,
+                                                                         ViewQuality::HIGH );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1521,16 +1394,10 @@ ActionEffector::setChangeFocus( const double moment_dist,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_change_focus )
-    {
-        delete M_command_change_focus;
-        M_command_change_focus = nullptr;
-    }
-
     double command_moment_dist = rint( moment_dist * 1000.0 ) * 0.001;
     double command_moment_dir = rint( moment_dir.degree() * 1000.0 ) * 0.001;
 
-    M_command_change_focus = new PlayerChangeFocusCommand( command_moment_dist, command_moment_dir );
+    M_command_change_focus = std::make_unique< PlayerChangeFocusCommand >( command_moment_dist, command_moment_dir );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1618,13 +1485,8 @@ ActionEffector::setPointto( const double & x,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_pointto )
-    {
-        delete M_command_pointto;
-        M_command_pointto = nullptr;
-    }
-    M_command_pointto = new PlayerPointtoCommand( target_rel.r(),
-                                                  target_rel.th().degree() );
+    M_command_pointto = std::make_unique< PlayerPointtoCommand >( target_rel.r(),
+                                                                  target_rel.th().degree() );
 
     // set estimated commadn effect
     M_pointto_pos = target_pos;
@@ -1642,12 +1504,7 @@ ActionEffector::setPointtoOff()
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_pointto )
-    {
-        delete M_command_pointto;
-        M_command_pointto = nullptr;
-    }
-    M_command_pointto = new PlayerPointtoCommand();
+    M_command_pointto = std::make_unique< PlayerPointtoCommand >();
 
     // set estimated command effect
     M_pointto_pos.invalidate();
@@ -1667,17 +1524,11 @@ ActionEffector::setAttentionto( const SideID side,
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_attentionto )
-    {
-        delete M_command_attentionto;
-        M_command_attentionto = nullptr;
-    }
-
     M_command_attentionto
-        = new PlayerAttentiontoCommand( ( M_agent.world().ourSide() == side
-                                          ? PlayerAttentiontoCommand::OUR
-                                          : PlayerAttentiontoCommand::OPP ),
-                                        unum );
+        = std::make_unique< PlayerAttentiontoCommand >( ( M_agent.world().ourSide() == side
+                                                          ? PlayerAttentiontoCommand::OUR
+                                                          : PlayerAttentiontoCommand::OPP ),
+                                                        unum );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1692,12 +1543,7 @@ ActionEffector::setAttentiontoOff()
 
     //////////////////////////////////////////////////
     // create command object
-    if ( M_command_attentionto )
-    {
-        delete M_command_attentionto;
-        M_command_attentionto = nullptr;
-    }
-    M_command_attentionto = new PlayerAttentiontoCommand();
+    M_command_attentionto = std::make_unique< PlayerAttentiontoCommand >();
 }
 
 /*-------------------------------------------------------------------*/
@@ -1724,11 +1570,7 @@ ActionEffector::getSayMessageLength() const
 void
 ActionEffector::makeSayCommand()
 {
-    if ( M_command_say )
-    {
-        delete M_command_say;
-        M_command_say = nullptr;
-    }
+    M_command_say.reset();
 
     M_say_message.erase();
 
@@ -1754,8 +1596,8 @@ ActionEffector::makeSayCommand()
         return;
     }
 
-    M_command_say = new PlayerSayCommand( M_say_message,
-                                          M_agent.config().version() );
+    M_command_say = std::make_unique< PlayerSayCommand >( M_say_message,
+                                                          M_agent.config().version() );
 
     dlog.addText( Logger::ACTION,
                   __FILE__" (makeSayCommand) say message [%s]",
@@ -1777,12 +1619,14 @@ ActionEffector::queuedNextSelfBody() const
          && M_command_body->type() == PlayerCommand::TURN )
     {
         double moment = 0.0;
-        getTurnInfo( &moment, NULL );
+        getTurnInfo( &moment, nullptr );
         next_angle += moment;
     }
 
+    // the rotation by the dash of the two legs (the differential drive).
+    // The condition was TURN. (docs/plan/2026-12-16-00_cxx20-migration.md 4.4.2, D16)
     if ( M_command_body
-         && M_command_body->type() == PlayerCommand::TURN )
+         && M_command_body->type() == PlayerCommand::DASH )
     {
         double dash_rotation = 0.0;
         getDashInfo( nullptr, &dash_rotation, nullptr, nullptr );
@@ -1858,7 +1702,7 @@ ActionEffector::queuedNextBallPos() const
     if ( M_command_body
          && M_command_body->type() == PlayerCommand::KICK )
     {
-        getKickInfo( &accel, NULL );
+        getKickInfo( &accel, nullptr );
     }
 
     vel += accel;
@@ -1883,7 +1727,7 @@ ActionEffector::queuedNextBallVel() const
     if ( M_command_body
          && M_command_body->type() == PlayerCommand::KICK )
     {
-        getKickInfo( &accel, NULL );
+        getKickInfo( &accel, nullptr );
     }
 
     vel += accel;

@@ -179,7 +179,7 @@ AbstractSocket::setPeerAddress( const char * hostname,
     hints.ai_protocol = 0;
 
     struct addrinfo * res;
-    int err = ::getaddrinfo( hostname, NULL, &hints, &res );
+    int err = ::getaddrinfo( hostname, nullptr, &hints, &res );
     if ( err != 0 )
     {
         std::cerr << "(AbstractSocket::setAddr) ***ERROR*** failed to resolve the host ["

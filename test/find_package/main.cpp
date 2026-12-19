@@ -2,6 +2,11 @@
 // "find_package" test. It includes some of the main header files, calls
 // functions of the library, and checks the version of the library.
 
+// CMakeLists.txt of this test does not give the C++ standard, so librcsc::rcsc
+// must require C++20 (docs/plan/2026-12-16-00_cxx20-migration.md S12).
+static_assert( 202002L <= __cplusplus,
+               "librcsc::rcsc must require C++20" );
+
 #include <rcsc/player/world_model.h>
 #include <rcsc/time/time_stamp.h>
 #include <rcsc/geom/vector_2d.h>

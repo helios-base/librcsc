@@ -37,6 +37,8 @@
 
 #include "formation_static.h"
 
+#include "detail/getline.h"
+
 #include <cstring>
 
 namespace rcsc {
@@ -48,7 +50,7 @@ std::string
 get_value_line( std::istream & is )
 {
     std::string buf;
-    while ( std::getline( is, buf ) )
+    while ( detail::getline( is, buf ) )
     {
         if ( buf.empty()
              || buf.front() == '#' )
@@ -376,7 +378,7 @@ FormationParserCSV::parseData( std::istream & is,
     // read data header
     {
         const std::string line = get_value_line( is );
-        if ( line.compare( 0, 3, "idx" ) != 0 )
+        if ( ! line.starts_with( "idx" ) )
         {
             std::cerr << "(FormationParserCSV::parseData) Illegal header line"
                       << '[' << line << ']' << std::endl;

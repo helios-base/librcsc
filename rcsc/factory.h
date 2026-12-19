@@ -113,7 +113,7 @@ public:
 };
 
 //! RegHolder type
-typedef std::unique_ptr< RegHolderImpl > RegHolder;
+using RegHolder = std::unique_ptr< RegHolderImpl >;
 
 
 /*!
@@ -126,9 +126,9 @@ template< typename OF >
 class AutoReger
     : public RegHolderImpl {
 public:
-    typedef OF Factory; //!< factory type
-    typedef typename Factory::Creator Creator; //!< creator type
-    typedef typename Factory::Index Index; //!< index type
+    using Factory = OF; //!< factory type
+    using Creator = typename Factory::Creator; //!< creator type
+    using Index = typename Factory::Index; //!< index type
 
     /*!
       \brief register creator with index
@@ -176,11 +176,11 @@ template< class Cre,
           class Com = less< I > >
 class Factory {
 public:
-    typedef Cre Creator; //!< creator type
-    typedef I Index; //!< index type
-    typedef Com Compare; //!< compare function type
+    using Creator = Cre; //!< creator type
+    using Index = I; //!< index type
+    using Compare = Com; //!< compare function type
 private:
-    typedef std::map< Index, std::stack< Creator >, Compare > Map; //!< map container type
+    using Map = std::map< Index, std::stack< Creator >, Compare >; //!< map container type
 private:
     Map M_creators; //!< creator container
 
@@ -256,11 +256,9 @@ public:
     std::list< Index > list() const
       {
           std::list< Index > rval;
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              rval.push_back( i->first );
+              rval.push_back( i.first );
           }
           return rval;
       }
@@ -272,12 +270,10 @@ public:
      */
     std::ostream & printList( std::ostream & o = std::cout ) const
       {
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              o << "\t" << i->first
-                << "(" << i->second.size() << ")"
+              o << "\t" << i.first
+                << "(" << i.second.size() << ")"
                 << std::endl;
           }
           return o;
@@ -299,14 +295,12 @@ public:
      */
     size_t size( const Index & idx ) const
       {
-          for ( typename Map::const_iterator i = M_creators.begin();
-                i != M_creators.end();
-                ++i )
+          for ( const typename Map::value_type & i : M_creators )
           {
-              if ( ! Compare()( idx, i->first )
-                   && ! Compare()( i->first, idx ) )
+              if ( ! Compare()( idx, i.first )
+                   && ! Compare()( i.first, idx ) )
               {
-                  return i->second.size();
+                  return i.second.size();
               }
           }
           return 0;
@@ -322,7 +316,7 @@ public:
                        const Index & i )
       {
           //std::cerr << "autoReg: " << i << std::endl;
-          return RegHolder( new AutoReger< Factory< Creator, Index, Compare > >( *this, c, i ) );
+          return std::make_unique< AutoReger< Factory< Creator, Index, Compare > > >( *this, c, i );
       }
 };
 

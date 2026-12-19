@@ -40,6 +40,7 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <limits>
 
 namespace rcsc {
 
@@ -49,8 +50,8 @@ namespace rcsc {
 */
 class VisualSensor {
 public:
-    static const double DIST_ERR; //!< error value
-    static const double DIR_ERR; //!< error value
+    static constexpr double DIST_ERR = std::numeric_limits< double >::max(); //!< error value
+    static constexpr double DIR_ERR = -360.0; //!< error value
 
     /*!
       \brief seen object type
@@ -251,12 +252,12 @@ public:
           }
     };
 
-    typedef std::unordered_map< std::string, MarkerID > MarkerMap;
+    using MarkerMap = std::unordered_map< std::string, MarkerID >;
 
-    typedef std::vector< BallT > BallCont; //!< observed ball container
-    typedef std::list< MarkerT > MarkerCont; //!< observed marker container
-    typedef std::list< LineT > LineCont; //!< observed line container
-    typedef std::list< PlayerT > PlayerCont; //!< observed player container
+    using BallCont = std::vector< BallT >; //!< observed ball container
+    using MarkerCont = std::list< MarkerT >; //!< observed marker container
+    using LineCont = std::list< LineT >; //!< observed line container
+    using PlayerCont = std::list< PlayerT >; //!< observed player container
 
 private:
 

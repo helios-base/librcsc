@@ -32,6 +32,7 @@
 #ifndef RCSC_TRAINER_CONFIG_H
 #define RCSC_TRAINER_CONFIG_H
 
+#include <memory>
 #include <string>
 #include <iosfwd>
 
@@ -47,7 +48,8 @@ class ParamParser;
 class TrainerConfig {
 private:
 
-    ParamMap * M_param_map; //!< parameter map instalce
+    //! parameter map instance. held by a pointer, not to include param_map.h in this header.
+    std::unique_ptr< ParamMap > M_param_map;
 
     // basic setting
 

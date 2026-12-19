@@ -46,12 +46,12 @@ class CLangUnumSet {
 public:
 
     //! smart pointer type
-    typedef std::shared_ptr< CLangUnumSet > Ptr;
+    using Ptr = std::shared_ptr< CLangUnumSet >;
 
     //! set container type
-    typedef std::set< int > Set;
+    using Set = std::set< int >;
 
-    static const int All;
+    static constexpr int All = 0;
 
 private:
 
@@ -114,7 +114,7 @@ public:
      */
     bool isAll() const
       {
-          return M_entries.find( All ) != M_entries.end();
+          return M_entries.contains( All );
       }
 
     /*!
@@ -124,7 +124,7 @@ public:
      */
     bool contains( const int unum ) const
       {
-          return M_entries.find( unum ) != M_entries.end();
+          return M_entries.contains( unum );
       }
 
     /*!

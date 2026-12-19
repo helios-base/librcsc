@@ -385,7 +385,7 @@ ServerParam::instance()
 
 */
 ServerParam::ServerParam()
-    : M_param_map( new ParamMap( "server_param" ) )
+    : M_param_map( std::make_unique< ParamMap >( "server_param" ) )
 {
     assert( M_param_map );
 

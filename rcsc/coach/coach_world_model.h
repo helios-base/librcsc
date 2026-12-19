@@ -491,7 +491,7 @@ public:
     /*!
       \brief get the state pointer at the specified game time
       \param time nomal game time. the stoppage time is assued as 0.
-      \return const pointer. if not found, NULL is returned.
+      \return const pointer. if not found, nullptr is returned.
      */
     CoachWorldState::ConstPtr getState( const int time ) const
       {
@@ -511,7 +511,7 @@ public:
     /*!
       \brief get the state pointer at the specified game time
       \param time game time
-      \return const pointer. if not found, NULL is returned.
+      \return const pointer. if not found, nullptr is returned.
      */
     CoachWorldState::ConstPtr getState( const GameTime & time ) const
       {
@@ -598,7 +598,7 @@ public:
     /*!
       \brief get the specified teammate.
       \param unum input uniform number.
-      \return pointer to the object. if not found, NULL is returned.
+      \return pointer to the object. if not found, nullptr is returned.
      */
     const CoachPlayerObject * teammate( const int unum ) const
       {
@@ -608,7 +608,7 @@ public:
     /*!
       \brief get the specified teammate.
       \param unum input uniform number.
-      \return pointer to the object. if not found, NULL is returned.
+      \return pointer to the object. if not found, nullptr is returned.
      */
     const CoachPlayerObject * opponent( const int unum ) const
       {

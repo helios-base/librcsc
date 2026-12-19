@@ -321,12 +321,10 @@ CoachWorldState::~CoachWorldState()
     std::fill( M_teammate_array, M_teammate_array + 11, nullptr );
     std::fill( M_opponent_array, M_opponent_array + 11, nullptr );
 
-    for ( CoachPlayerObject::Cont::iterator p = M_all_players.begin(), end = M_all_players.end();
-          p != end;
-          ++p )
+    for ( const CoachPlayerObject * & p : M_all_players )
     {
-        delete *p;
-        *p = nullptr;
+        delete p;
+        p = nullptr;
     }
 
     M_all_players.clear();

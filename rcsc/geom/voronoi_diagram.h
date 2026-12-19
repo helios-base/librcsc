@@ -36,6 +36,7 @@
 #include <rcsc/geom/rect_2d.h>
 #include <rcsc/geom/delaunay_triangulation.h>
 
+#include <optional>
 #include <vector>
 #include <set>
 
@@ -47,13 +48,14 @@ namespace rcsc {
  */
 class VoronoiDiagram {
 public:
-    typedef std::set< Vector2D, Vector2D::XYCmp > Vector2DCont;
-    typedef std::vector< Segment2D > Segment2DCont;
-    typedef std::vector< Ray2D > Ray2DCont;
+    using Vector2DCont = std::set< Vector2D, Vector2D::XYCmp >;
+    using Segment2DCont = std::vector< Segment2D >;
+    using Ray2DCont = std::vector< Ray2D >;
 
 private:
 
-    Rect2D * M_bounding_rect;
+    //! the bounding rectangle, if set
+    std::optional< Rect2D > M_bounding_rect;
 
     DelaunayTriangulation M_triangulation;
 

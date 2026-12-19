@@ -34,6 +34,7 @@
 
 #include <rcsc/geom/vector_2d.h>
 
+#include <limits>
 #include <cmath>
 
 namespace rcsc {
@@ -48,7 +49,7 @@ class Line2D {
 public:
 
     static const double EPSILON; //!< tolerance threshold
-    static const double ERROR_VALUE; //!< error value
+    static constexpr double ERROR_VALUE = std::numeric_limits< double >::max(); //!< error value
 
 private:
 

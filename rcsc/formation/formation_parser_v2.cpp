@@ -37,6 +37,8 @@
 
 #include "formation_dt.h"
 
+#include "detail/getline.h"
+
 namespace rcsc {
 
 /*-------------------------------------------------------------------*/
@@ -70,11 +72,11 @@ std::string
 FormationParserV2::parseHeader( std::istream & is )
 {
     std::string line;
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -114,11 +116,11 @@ FormationParserV2::parseRoles( std::istream & is,
     // read Begin tag
     //
 
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -139,11 +141,11 @@ FormationParserV2::parseRoles( std::istream & is,
 
     for ( int unum = 1; unum <= 11; ++unum )
     {
-        while ( std::getline( is, line ) )
+        while ( detail::getline( is, line ) )
         {
             if ( line.empty()
                  || line[0] == '#'
-                 || ! line.compare( 0, 2, "//" ) )
+                 || line.starts_with( "//" ) )
             {
                 continue;
             }
@@ -180,11 +182,11 @@ FormationParserV2::parseRoles( std::istream & is,
     // read End tag
     //
 
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -236,17 +238,17 @@ FormationParserV2::parseDataHeader( std::istream & is,
     int n_line = 0;
 
     // read data header
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         ++n_line;
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
 
-        if ( ! line.compare( 0, 13, "Begin Samples" ) )
+        if ( line.starts_with( "Begin Samples" ) )
         {
             int version = 0;
             int n_val = std::sscanf( line.c_str(),
@@ -286,11 +288,11 @@ FormationParserV2::parseOneData( std::istream & is,
     //
     // read index
     //
-    while ( std::getline( is, line ) )
+    while ( detail::getline( is, line ) )
     {
         if ( line.empty()
              || line[0] == '#'
-             || ! line.compare( 0, 2, "//" ) )
+             || line.starts_with( "//" ) )
         {
             continue;
         }
@@ -322,7 +324,7 @@ FormationParserV2::parseOneData( std::istream & is,
     // read ball data
     //
 
-    if ( ! std::getline( is, line ) )
+    if ( ! detail::getline( is, line ) )
     {
         std::cerr << "(FormationParserV2::parseOneData) ERROR: failed to read ball data."
                   << " index=" << index << std::endl;
@@ -347,7 +349,7 @@ FormationParserV2::parseOneData( std::istream & is,
     int read_unum = 0;
     for ( int unum = 1; unum <= 11; ++unum )
     {
-        if ( ! std::getline( is, line ) )
+        if ( ! detail::getline( is, line ) )
         {
             std::cerr << "(FormationParserV2::parseOneData) ERROR: failed to read a line."
                       << " index" << index << " unum=" << unum << std::endl;

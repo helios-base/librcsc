@@ -15,7 +15,7 @@
 #
 # Imported target:
 #   librcsc::rcsc  the shared library of librcsc. Linking it adds the include
-#                  directory and requires C++17.
+#                  directory and requires C++20.
 #
 # Result variables:
 #   librcsc_FOUND, librcsc_VERSION

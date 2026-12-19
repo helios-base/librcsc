@@ -41,7 +41,7 @@
 
 namespace {
 
-typedef std::unordered_map< std::string, rcsc::GameMode::Pair > PlayModeMap;
+using PlayModeMap = std::unordered_map< std::string, rcsc::GameMode::Pair >;
 
 /*!
   \class MapHolder
@@ -252,7 +252,7 @@ GameMode::parse( const std::string & mode_str )
         return it->second;
     }
 
-    if ( ! mode_str.compare( 0, 6, "goal_l" ) )
+    if ( mode_str.starts_with( "goal_l" ) )
     {
         int score = 0;
         if ( std::sscanf( mode_str.c_str(), " goal_l_%d ", &score ) == 1 )
@@ -267,7 +267,7 @@ GameMode::parse( const std::string & mode_str )
         // }
         return std::make_pair( AfterGoal_, LEFT );
     }
-    else if ( ! mode_str.compare( 0, 6, "goal_r" ) )
+    else if ( mode_str.starts_with( "goal_r" ) )
     {
         int score = 0;
         if ( std::sscanf( mode_str.c_str(), " goal_r_%d ", &score ) == 1 )

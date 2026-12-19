@@ -36,6 +36,7 @@
 #include "body_sensor.h"
 
 #include <string>
+#include <string_view>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -395,13 +396,13 @@ BodySensor::parse2( const char * msg,
         {
             M_attentionto_side = LEFT;
             M_attentionto_unum
-                = static_cast< int >( std::strtol( attentionto_target + 2, NULL, 10 ) );
+                = static_cast< int >( std::strtol( attentionto_target + 2, nullptr, 10 ) );
         }
         else if ( attentionto_target[0] == 'r' )
         {
             M_attentionto_side = RIGHT;
             M_attentionto_unum
-                = static_cast< int >( std::strtol( attentionto_target + 2, NULL, 10 ) );
+                = static_cast< int >( std::strtol( attentionto_target + 2, nullptr, 10 ) );
         }
         else
         {
@@ -570,7 +571,7 @@ BodySensor::parseAttentionto( const char * msg,
     int count = 0;
     int n_read = 0;
 
-    if ( std::strncmp( "(focus ", msg, 7 ) )
+    if ( ! std::string_view( msg ).starts_with( "(focus " ) )
     {
         std::cerr << "ERROR: " << M_time
                   << " (BodySensor::parseAttentionto)  [" << msg << "]" << std::endl;
@@ -661,7 +662,7 @@ BodySensor::parseCollision( const char * msg,
 {
     // (collision {none|[(ball)][(player)][(post)]})
 
-    if ( std::strncmp( "(collision ", msg, 11 ) )
+    if ( ! std::string_view( msg ).starts_with( "(collision " ) )
     {
         std::cerr << M_time << " sense_body. illegal collision tag ["
                   << msg << "]" << std::endl;
@@ -678,7 +679,7 @@ BodySensor::parseCollision( const char * msg,
     //while ( *msg != '\0' && *msg != ' ' ) ++msg; // skip "(collision"
     while ( *msg == ' ' ) ++msg; // skip space
 
-    if ( ! std::strncmp( msg, "none", 4 ) )
+    if ( std::string_view( msg ).starts_with( "none" ) )
     {
         M_none_collided = true;
 

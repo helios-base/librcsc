@@ -53,8 +53,8 @@ namespace rcsc {
 class Formation {
 public:
 
-    typedef std::shared_ptr< Formation > Ptr; //<! pointer type
-    typedef std::shared_ptr< const Formation > ConstPtr; //<! const pointer type
+    using Ptr = std::shared_ptr< Formation >; //<! pointer type
+    using ConstPtr = std::shared_ptr< const Formation >; //<! const pointer type
 
     /*!
       \brief create a formation instance based on the input name.

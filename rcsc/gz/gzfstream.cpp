@@ -73,7 +73,7 @@ struct gzfilebuf::Impl {
 
 */
 gzfilebuf::gzfilebuf()
-    : M_impl( new Impl() ),
+    : M_impl( std::make_unique< Impl >() ),
       M_buf_size( 8192 ),
       M_buf( nullptr ),
       M_remained_size( 0 )
@@ -92,11 +92,7 @@ gzfilebuf::~gzfilebuf()
     {
         close();
     }
-    //std::cerr << "start delete gzfilebuf::M_buf" << std::endl;
-    if ( M_buf )
-    {
-        delete [] M_buf;
-    }
+    // M_buf is deleted after this.
     //std::cerr << "end delete gzfilebuf" << std::endl;
 }
 
@@ -168,7 +164,7 @@ gzfilebuf::open( const char * path,
         }
 
         //std::cerr << "gzfilebuf::open allocate buffer" << std::endl;
-        M_buf = new char_type[M_buf_size];
+        M_buf = std::make_unique_for_overwrite< char_type[] >( M_buf_size );
 
         if ( testi )
         {
@@ -176,14 +172,14 @@ gzfilebuf::open( const char * path,
             // because no data is read at first.
             //std::cerr << "gzfilebuf::open. in mode. setg" << std::endl;
             M_remained_size = 0;
-            this->setg( M_buf, M_buf, M_buf );
+            this->setg( M_buf.get(), M_buf.get(), M_buf.get() );
             M_impl->open_mode_ = std::ios_base::in;
         }
 
         if ( testo )
         {
             //std::cerr << "gzfilebuf::open. out mode. setp" << std::endl;
-            this->setp( M_buf, M_buf + M_buf_size );
+            this->setp( M_buf.get(), M_buf.get() + M_buf_size );
             M_impl->open_mode_ = std::ios_base::out;
         }
 
@@ -198,7 +194,7 @@ gzfilebuf::open( const char * path,
 
 */
 gzfilebuf *
-gzfilebuf::close() throw()
+gzfilebuf::close() noexcept
 {
 #ifdef HAVE_LIBZ
     if ( this->is_open() )
@@ -250,14 +246,14 @@ gzfilebuf::flushBuf()
 
         if ( size > 0 )
         {
-            if ( gzwrite( M_impl->file_, M_buf, size ) != 0 )
+            if ( gzwrite( M_impl->file_, M_buf.get(), size ) != 0 )
             {
                 // gzflush( M_impl->file_, Z_SYNC_FLUSH );
                 ret = true;
             }
         }
 
-        this->setp( M_buf, M_buf+ M_buf_size );
+        this->setp( M_buf.get(), M_buf.get() + M_buf_size );
     }
 #endif
     return ret;
@@ -344,13 +340,12 @@ gzfilebuf::makeModeString( std::ios_base::openmode mode,
 
 */
 void
-gzfilebuf::destroyInternalBuffer() throw()
+gzfilebuf::destroyInternalBuffer() noexcept
 {
     if ( M_buf )
     {
         //std::cerr << "gzfilebuf destroy buffer" << std::endl;
-        delete [] M_buf;
-        M_buf = nullptr;
+        M_buf.reset();
         M_remained_size = 0;
         this->setg( nullptr, nullptr, nullptr );
         this->setp( nullptr, nullptr );
@@ -412,7 +407,7 @@ gzfilebuf::seekoff( std::streamoff off,
             //          << " ret = " << ret
             //          << std::endl;
             M_remained_size = 0;
-            this->setg( M_buf, M_buf, M_buf );
+            this->setg( M_buf.get(), M_buf.get(), M_buf.get() );
         }
 
         if ( way & std::ios_base::cur )
@@ -428,7 +423,7 @@ gzfilebuf::seekoff( std::streamoff off,
             if ( off != 0 )
             {
                 M_remained_size = 0;
-                this->setg( M_buf, M_buf, M_buf );
+                this->setg( M_buf.get(), M_buf.get(), M_buf.get() );
             }
         }
     }
@@ -442,7 +437,7 @@ gzfilebuf::seekoff( std::streamoff off,
             if ( off <= cur )
             {
                 ret = gzseek( M_impl->file_, off, SEEK_SET );
-                this->setp( M_buf, M_buf + M_buf_size );
+                this->setp( M_buf.get(), M_buf.get() + M_buf_size );
             }
         }
 
@@ -451,7 +446,7 @@ gzfilebuf::seekoff( std::streamoff off,
             if ( off < 0 )
             {
                 ret = gzseek( M_impl->file_, off, SEEK_CUR );
-                this->setp( M_buf, M_buf + M_buf_size );
+                this->setp( M_buf.get(), M_buf.get() + M_buf_size );
             }
         }
     }
@@ -482,7 +477,7 @@ gzfilebuf::seekpos( std::streampos pos,
         ret = gzseek( M_impl->file_, pos, SEEK_SET );
         // and reset buffer pointer to initial position
         M_remained_size = 0;
-        this->setg( M_buf, M_buf, M_buf );
+        this->setg( M_buf.get(), M_buf.get(), M_buf.get() );
     }
 
     if ( ( M_impl->open_mode_ & std::ios_base::out )
@@ -493,7 +488,7 @@ gzfilebuf::seekpos( std::streampos pos,
         if ( pos <= cur )
         {
             ret = gzseek( M_impl->file_, pos, SEEK_SET );
-            this->setp( M_buf, M_buf + M_buf_size );
+            this->setp( M_buf.get(), M_buf.get() + M_buf_size );
         }
     }
 #endif
@@ -582,7 +577,7 @@ gzfilebuf::underflow()
     }
 
     int read_size = gzread( M_impl->file_,
-                            ( void* )( M_buf + M_remained_size ),
+                            ( void* )( M_buf.get() + M_remained_size ),
                             M_buf_size * sizeof( char_type ) - M_remained_size );
     if ( read_size <= 0 )
     {
@@ -591,7 +586,7 @@ gzfilebuf::underflow()
     //std::cerr << "read_pos = " << gzseek( M_impl->file_, 0, SEEK_CUR )
     //          << std::endl;
     int total_size = read_size + M_remained_size;
-    this->setg( M_buf, M_buf, M_buf + total_size / sizeof( char_type ) );
+    this->setg( M_buf.get(), M_buf.get(), M_buf.get() + total_size / sizeof( char_type ) );
     //std::cerr << "gzfilebuf::underflow. total_size=" << total_size
     //          << "  remained_size=" << M_remained_size
     //          << "  pointer-diff=" << (int)(egptr() - gptr()) << std::endl;

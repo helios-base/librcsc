@@ -9,7 +9,7 @@
 #
 # A source file that includes only one header file is generated for each
 # installed header file (PREFIX/include/rcsc/**/*.h), and all of them are
-# compiled with C++17 and only PREFIX/include as the include directory of
+# compiled with C++20 and only PREFIX/include as the include directory of
 # librcsc.
 
 cmake_minimum_required(VERSION 3.16)
@@ -48,7 +48,7 @@ endforeach()
 add_library(check_headers OBJECT ${sources})
 target_include_directories(check_headers PRIVATE "${include_dir}")
 set_target_properties(check_headers PROPERTIES
-  CXX_STANDARD 17
+  CXX_STANDARD 20
   CXX_STANDARD_REQUIRED ON
   CXX_EXTENSIONS OFF
   )

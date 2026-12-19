@@ -55,10 +55,10 @@ class PlayerObject
 public:
 
     //! type of the player object instance container
-    typedef std::list< PlayerObject > List;
+    using List = std::list< PlayerObject >;
 
     //! type of the player object pointer container
-    typedef std::vector< const PlayerObject * > Cont;
+    using Cont = std::vector< const PlayerObject * >;
 
 
 private:

@@ -50,8 +50,8 @@ namespace rcsc {
 */
 class PlayerPredicate {
 public:
-    typedef std::shared_ptr< PlayerPredicate > Ptr; //!< smart pointer type
-    typedef std::shared_ptr< const PlayerPredicate > ConstPtr; //!< const smart pointer type
+    using Ptr = std::shared_ptr< PlayerPredicate >; //!< smart pointer type
+    using ConstPtr = std::shared_ptr< const PlayerPredicate >; //!< const smart pointer type
 
 protected:
     /*!
@@ -295,6 +295,8 @@ public:
      */
     Ptr clone() const
       {
+          // std::make_shared cannot call the private constructor.
+          // (docs/plan/2026-12-16-00_cxx20-migration.md S8)
           return Ptr( new AndPlayerPredicate( M_predicates ) );
       }
 };
@@ -503,6 +505,8 @@ public:
      */
     Ptr clone() const
       {
+          // std::make_shared cannot call the private constructor.
+          // (docs/plan/2026-12-16-00_cxx20-migration.md S8)
           return Ptr( new OrPlayerPredicate( M_predicates ) );
       }
 };
@@ -555,7 +559,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new NotPlayerPredicate( M_predicate ) );
+          return std::make_shared< NotPlayerPredicate >( M_predicate );
       }
 };
 
@@ -613,7 +617,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new SelfPlayerPredicate( M_our_side, M_self_unum ) );
+          return std::make_shared< SelfPlayerPredicate >( M_our_side, M_self_unum );
       }
 };
 
@@ -661,7 +665,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new TeammateOrSelfPlayerPredicate( M_our_side ) );
+          return std::make_shared< TeammateOrSelfPlayerPredicate >( M_our_side );
       }
 };
 
@@ -719,7 +723,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new TeammatePlayerPredicate( M_our_side, M_self_unum ) );
+          return std::make_shared< TeammatePlayerPredicate >( M_our_side, M_self_unum );
       }
 };
 
@@ -771,7 +775,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new OpponentPlayerPredicate( M_our_side ) );
+          return std::make_shared< OpponentPlayerPredicate >( M_our_side );
       }
 };
 
@@ -822,7 +826,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new OpponentOrUnknownPlayerPredicate( M_our_side ) );
+          return std::make_shared< OpponentOrUnknownPlayerPredicate >( M_our_side );
       }
 };
 
@@ -850,7 +854,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new GoaliePlayerPredicate() );
+          return std::make_shared< GoaliePlayerPredicate >();
       }
 };
 
@@ -878,7 +882,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new FieldPlayerPredicate() );
+          return std::make_shared< FieldPlayerPredicate >();
       }
 };
 
@@ -920,7 +924,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new CoordinateAccuratePlayerPredicate( M_threshold ) );
+          return std::make_shared< CoordinateAccuratePlayerPredicate >( M_threshold );
       }
 };
 
@@ -950,7 +954,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new GhostPlayerPredicate() );
+          return std::make_shared< GhostPlayerPredicate >();
       }
 };
 
@@ -993,7 +997,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new NoGhostPlayerPredicate( M_threshold ) );
+          return std::make_shared< NoGhostPlayerPredicate >( M_threshold );
       }
 };
 
@@ -1035,7 +1039,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new XCoordinateForwardPlayerPredicate( M_threshold ) );
+          return std::make_shared< XCoordinateForwardPlayerPredicate >( M_threshold );
       }
 };
 
@@ -1077,7 +1081,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new XCoordinateBackwardPlayerPredicate( M_threshold ) );
+          return std::make_shared< XCoordinateBackwardPlayerPredicate >( M_threshold );
       }
 };
 
@@ -1119,7 +1123,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new YCoordinatePlusPlayerPredicate( M_threshold ) );
+          return std::make_shared< YCoordinatePlusPlayerPredicate >( M_threshold );
       }
 };
 
@@ -1161,7 +1165,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new YCoordinateMinusPlayerPredicate( M_threshold ) );
+          return std::make_shared< YCoordinateMinusPlayerPredicate >( M_threshold );
       }
 };
 
@@ -1207,7 +1211,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new PointFarPlayerPredicate( M_base_point, M_threshold2 ) );
+          return std::make_shared< PointFarPlayerPredicate >( M_base_point, M_threshold2 );
       }
 };
 
@@ -1253,7 +1257,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new PointNearPlayerPredicate( M_base_point, M_threshold2 ) );
+          return std::make_shared< PointNearPlayerPredicate >( M_base_point, M_threshold2 );
       }
 };
 
@@ -1304,7 +1308,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new AbsAngleDiffLessPlayerPredicate( M_base_point, M_base_angle, M_threshold ) );
+          return std::make_shared< AbsAngleDiffLessPlayerPredicate >( M_base_point, M_base_angle, M_threshold );
       }
 };
 
@@ -1355,7 +1359,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new AbsAngleDiffGreaterPlayerPredicate( M_base_point, M_base_angle, M_threshold ) );
+          return std::make_shared< AbsAngleDiffGreaterPlayerPredicate >( M_base_point, M_base_angle, M_threshold );
       }
 };
 
@@ -1407,7 +1411,7 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new OffsidePositionPlayerPredicate( M_world ) );
+          return std::make_shared< OffsidePositionPlayerPredicate >( M_world );
       }
 };
 
@@ -1468,9 +1472,9 @@ public:
      */
     Ptr clone() const
       {
-          return Ptr( new ExistNearPlayerPlayerPredicate( M_world,
-                                                          M_predicate->clone(),
-                                                          std::sqrt( M_threshold2 ) ) );
+          return std::make_shared< ExistNearPlayerPlayerPredicate >( M_world,
+                                                                     M_predicate->clone(),
+                                                                     std::sqrt( M_threshold2 ) );
       }
 };
 
@@ -1511,7 +1515,7 @@ public:
      */
     PlayerPredicate::Ptr clone() const
       {
-          return Ptr( new ContainsPlayerPredicate( M_region ) );
+          return std::make_shared< ContainsPlayerPredicate >( M_region );
       }
 };
 

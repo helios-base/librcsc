@@ -56,7 +56,7 @@ class CoachPlayerObject {
 public:
 
     //! container type of const CoachPlayerObject*
-    typedef std::vector< const CoachPlayerObject * > Cont;
+    using Cont = std::vector< const CoachPlayerObject * >;
 
 private:
 

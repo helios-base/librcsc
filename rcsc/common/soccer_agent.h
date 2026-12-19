@@ -68,7 +68,7 @@ private:
 public:
 
     /*!
-      \brief nothing to do. just set NULL to M_client
+      \brief nothing to do. just set nullptr to M_client
      */
     SoccerAgent();
 

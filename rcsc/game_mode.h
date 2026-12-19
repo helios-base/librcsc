@@ -176,7 +176,7 @@ public:
     "red_card_SIDE_UNUM"
     */
 
-    typedef std::pair< Type, SideID > Pair; //!< alias of the pair of playmode type and side type
+    using Pair = std::pair< Type, SideID >; //!< alias of the pair of playmode type and side type
 
 private:
 

@@ -28,7 +28,7 @@
  */
 
 
-#ifdef HAVE_CONFIG
+#ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 
@@ -301,7 +301,7 @@ ConvexHull::computeWrappingMethod()
         for ( size_t i = 0; i < point_size; ++i )
         {
             if ( i == current_index ) continue;
-            if ( vertices.find( i ) != vertices.end() ) continue;
+            if ( vertices.contains( i ) ) continue;
 
             candidate = i;
             break;
@@ -310,7 +310,7 @@ ConvexHull::computeWrappingMethod()
         for ( size_t i = candidate + 1; i < point_size; ++i )
         {
             if ( i == current_index ) continue;
-            if ( vertices.find( i ) != vertices.end() ) continue;
+            if ( vertices.contains( i ) ) continue;
 
             const Vector2D & p = M_input_points[candidate];
             const Vector2D & q = M_input_points[i];

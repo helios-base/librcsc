@@ -95,7 +95,7 @@ private:
     //! buffer size (default: 8192)
     std::size_t M_buf_size;
     //! pointer to the stream buffer. This is used as array.
-    char_type * M_buf;
+    std::unique_ptr< char_type[] > M_buf;
 
     //! used in underflow
     int M_remained_size;
@@ -153,9 +153,9 @@ public:
 
     /*!
       \brief closes the file if opened.
-      \return NULL.
+      \return nullptr.
     */
-    gzfilebuf * close() throw();
+    gzfilebuf * close() noexcept;
 
 
 private:
@@ -183,12 +183,12 @@ private:
                                 int strategy );
 
     /*!
-      \brief release the buffer and set pointers to NULL.
+      \brief release the buffer and set pointers to nullptr.
 
       Internal buffer is deleted.
       The pointers used in super class are reset.
      */
-    void destroyInternalBuffer() throw();
+    void destroyInternalBuffer() noexcept;
 
 protected:
     //virtual

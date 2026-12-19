@@ -24,6 +24,9 @@ Commands:
                                 installed by Autotools)
   check-tools PREFIX            check that the tools installed in PREFIX run
                                 without LD_LIBRARY_PATH (also for Autotools)
+  doc                           configure (if needed) and generate the API
+                                documents in build/doc (needs Doxygen; the graphs
+                                need Graphviz)
   clean                         remove the build directory
   help                          show this help
 
@@ -43,6 +46,7 @@ The main commands that are run:
   check-headers  cmake -S test/installed_headers -B build/check-headers -DLIBRCSC_PREFIX=PREFIX
                  cmake --build build/check-headers --parallel JOBS
   check-tools    cmake -DPREFIX=PREFIX -P test/CheckInstalledTools.cmake
+  doc            cmake --build build --target doc
   clean          rm -rf build
 
 The unit tests need CppUnit (e.g. libcppunit-dev on Ubuntu). Without it, they
@@ -81,7 +85,7 @@ case "$command" in
         usage
         exit 0
         ;;
-    configure|build|test|install|uninstall|check-headers|check-tools|clean)
+    configure|build|test|install|uninstall|check-headers|check-tools|doc|clean)
         ;;
     *)
         usage >&2
@@ -164,6 +168,11 @@ case "$command" in
     check-tools)
         [ $# -ge 1 ] || die "check-tools requires the installation directory (PREFIX)"
         run_cmd cmake -DPREFIX="$1" -P test/CheckInstalledTools.cmake
+        ;;
+    doc)
+        # Doxygen and Graphviz are found when the build directory is configured.
+        configure
+        run_cmd cmake --build "$build_dir" --target doc
         ;;
     clean)
         if [ ! -e "$build_dir" ]; then

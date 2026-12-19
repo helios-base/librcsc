@@ -47,7 +47,7 @@ class SayMessage {
 public:
 
     //! definition of the smart pointer type.
-    typedef std::shared_ptr< const SayMessage > Ptr;
+    using Ptr = std::shared_ptr< const SayMessage >;
 
 private:
 

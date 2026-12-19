@@ -10,7 +10,7 @@ All programs can work with rcssserver-18.
 
 ## Requirements
 
-- A C++17 compiler (GCC or Clang)
+- A C++20 compiler (GCC or Clang). The programs using librcsc also have to be compiled with C++20.
 - CMake 3.16 or later
 - Boost 1.70 or later (only the headers are used) https://www.boost.org/
 - zlib (optional, needed to read and write the gzipped files)

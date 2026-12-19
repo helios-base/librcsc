@@ -38,6 +38,7 @@
 #include <rcsc/common/logger.h>
 
 #include <algorithm>
+#include <string_view>
 #include <cstring>
 
 namespace rcsc {
@@ -196,7 +197,7 @@ FullstateSensor::parseV8( const char * msg,
 
     // stamina info or count info
     while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to next token
-    if ( ! std::strncmp( msg, "(stamina", 8 ) )
+    if ( std::string_view( msg ).starts_with( "(stamina" ) )
     {
         while (  *msg != '\0' && *msg != ')' ) ++msg; // ignore stamina info
     }
@@ -306,6 +307,9 @@ FullstateSensor::parseV8( const char * msg,
         }
         while ( *msg != '\0' && *msg != '(' ) ++msg; // skip to "("
 
+        // std::strncmp is kept for the pointer moving in the loop of the players,
+        // because std::string_view would call strlen for the rest of the message.
+        // (docs/plan/2026-12-16-00_cxx20-migration.md 4.3.2)
         if ( std::strncmp( msg, "(focus_point ", 13 ) == 0 )
         {
             msg += 13;

@@ -185,28 +185,28 @@ public:
     /*!
       \brief get the teammate object fastest to the ball
       \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      if not exist such a player, return nullptr
     */
     const PlayerObject * firstTeammate() const { return M_first_teammate; }
 
     /*!
       \brief get the teammate object second fastest to the ball
       \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      if not exist such a player, return nullptr
     */
     const PlayerObject * secondTeammate() const { return M_second_teammate; }
 
     /*!
       \brief get the oppnent object fastest to the ball
       \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      if not exist such a player, return nullptr
     */
     const PlayerObject * firstOpponent() const { return M_first_opponent; }
 
     /*!
       \brief get the oppnent object second fastest to the ball
       \return const pointer to the PlayerObject.
-      if not exist such a player, return NULL
+      if not exist such a player, return nullptr
     */
     const PlayerObject * secondOpponent() const { return M_second_opponent; }
 

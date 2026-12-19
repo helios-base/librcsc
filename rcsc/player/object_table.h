@@ -49,7 +49,7 @@ class ObjectTable {
 public:
 
     //! server epsilon parameter
-    static const double SERVER_EPS;
+    static constexpr double SERVER_EPS = 1.0e-10;
 
     /*!
       \brief distance table entry
@@ -95,7 +95,7 @@ public:
     };
 
     //! type of marker map container
-    typedef std::unordered_map< MarkerID, Vector2D > MarkerMap;
+    using MarkerMap = std::unordered_map< MarkerID, Vector2D >;
 
 private:
 

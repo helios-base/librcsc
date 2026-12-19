@@ -41,6 +41,7 @@
 #include <rcsc/types.h>
 
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -59,7 +60,7 @@ private:
     const PlayerAgent & M_agent;
 
     //! pointer of body action for dynamic allocation
-    PlayerBodyCommand * M_command_body;
+    std::unique_ptr< PlayerBodyCommand > M_command_body;
 
     //! left leg command
     // PlayerLegCommand * M_command_left_leg;
@@ -67,17 +68,17 @@ private:
     // PlayerLegCommand * M_command_right_leg;
 
     //! pointer of turn_neck for dynamic allocation
-    PlayerTurnNeckCommand * M_command_turn_neck;
+    std::unique_ptr< PlayerTurnNeckCommand > M_command_turn_neck;
     //! pointer of change_view for dynamic allocation
-    PlayerChangeViewCommand * M_command_change_view;
+    std::unique_ptr< PlayerChangeViewCommand > M_command_change_view;
     //! pointer of change_focus for dynamic allocation
-    PlayerChangeFocusCommand * M_command_change_focus;
+    std::unique_ptr< PlayerChangeFocusCommand > M_command_change_focus;
     //! pointer of say for dynamic allocation
-    PlayerSayCommand * M_command_say;
+    std::unique_ptr< PlayerSayCommand > M_command_say;
     //! pointer of pointto for dynamic allocation
-    PlayerPointtoCommand * M_command_pointto;
+    std::unique_ptr< PlayerPointtoCommand > M_command_pointto;
     //! pointer to attentionto for dynamic allocation
-    PlayerAttentiontoCommand * M_command_attentionto;
+    std::unique_ptr< PlayerAttentiontoCommand > M_command_attentionto;
 
 
     //! command counter
@@ -192,7 +193,7 @@ public:
     */
     const PlayerBodyCommand * bodyCommand() const
       {
-          return M_command_body;
+          return M_command_body.get();
       }
 
     /*!
@@ -201,7 +202,7 @@ public:
     */
     const PlayerTurnNeckCommand * turnNeckCommand() const
       {
-          return M_command_turn_neck;
+          return M_command_turn_neck.get();
       }
 
     /*!
@@ -210,7 +211,7 @@ public:
     */
     const PlayerChangeViewCommand * changeViewCommand() const
       {
-          return M_command_change_view;
+          return M_command_change_view.get();
       }
 
     /*!
@@ -219,7 +220,7 @@ public:
     */
     const PlayerSayCommand * sayCommand() const
       {
-          return M_command_say;
+          return M_command_say.get();
       }
 
     /*!
@@ -228,7 +229,7 @@ public:
     */
     const PlayerPointtoCommand * pointtoCommand() const
       {
-          return M_command_pointto;
+          return M_command_pointto.get();
       }
 
     /*!
@@ -237,7 +238,7 @@ public:
     */
     const PlayerAttentiontoCommand * attentiontoCommand() const
       {
-          return M_command_attentionto;
+          return M_command_attentionto.get();
       }
 
     ///////////////////////////////////////////////////////////////

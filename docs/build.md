@@ -16,7 +16,7 @@ For a quick start, see [README.md](../README.md).
 
 | Software | Version | Note |
 |---|---|---|
-| C++ compiler | C++17 | GCC or Clang |
+| C++ compiler | C++20 | GCC or Clang. librcsc is compiled with `-std=c++20` (without the GNU extensions) by both builds |
 | CMake | 3.16 or later | for the CMake build (recommended) |
 | Autoconf / Automake / Libtool | | for the Autotools build |
 | Boost | 1.70 or later | only the headers are used (the Boost.System library is not needed) |
@@ -28,6 +28,8 @@ For a quick start, see [README.md](../README.md).
 
 The installed header files of librcsc do not include the Boost headers,
 so the programs using librcsc do not need Boost unless they use it themselves.
+The installed header files require C++20, so the programs using librcsc have to be compiled with C++20
+(see [Using librcsc in other programs](#using-librcsc-in-other-programs)).
 
 librcsc is tested by GitHub Actions on Ubuntu 24.04 (GCC 13.3, CMake 3.31, Boost 1.83)
 and Ubuntu 26.04 (GCC 15.2, CMake 4.5, Boost 1.90) with both CMake and Autotools.
@@ -72,6 +74,7 @@ All the commands:
 | `uninstall` | remove the files installed from the build directory | `cmake --build build --target uninstall` |
 | `check-headers PREFIX` | check that each header file installed in `PREFIX` can be compiled alone (also for librcsc installed by Autotools) | `cmake -S test/installed_headers -B build/check-headers -DLIBRCSC_PREFIX=PREFIX` and `cmake --build build/check-headers` |
 | `check-tools PREFIX` | check that the tools installed in `PREFIX` run without `LD_LIBRARY_PATH` (also for librcsc installed by Autotools) | `cmake -DPREFIX=PREFIX -P test/CheckInstalledTools.cmake` |
+| `doc` | configure (if needed) and generate the API documents in `build/doc` (see [Generating the API documents](#generating-the-api-documents)) | `cmake --build build --target doc` |
 | `clean` | remove the build directory | `rm -rf build` |
 | `help` | show the usage | |
 
@@ -182,9 +185,12 @@ The tests of the CMake build are:
 | `run_test_rcg_types` | the unit test of the data types of `rcsc/rcg` (e.g. the output of `rcsc::rcg::PlayerTypeT`) (CppUnit) |
 | `run_test_rcg_parser` | the unit test of the rcg parsers of `rcsc/rcg`, on the first records of real game logs in `rcsc/rcg/test_data` (CppUnit) |
 | `run_test_rcg_line_parser` | the unit test of parsing the lines of a game log in parallel in `rcsc/rcg` (CppUnit) |
+| `run_test_rcg_byteorder` | the unit test of the byte order of the binary game logs (v1-v3) in `rcsc/rcg`: the conversion functions of `rcsc/rcg/detail/byteorder.h` (not installed), and the conversions of `rcsc/rcg/util.h` on bytes written by hand (CppUnit) |
+| `run_test_game_time` | the unit test of the comparison operators of `rcsc::GameTime` (`rcsc/game_time.h`) in `rcsc/time` (CppUnit) |
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, and truncated gzip files) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
-| `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, and the position pairs read from the formation files in `rcsc/formation/test_data`) (CppUnit) |
+| `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
+| `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc` |
@@ -202,6 +208,26 @@ To check librcsc installed anywhere (e.g. by Autotools), run:
 ```
 ./cmake-helper.sh check-headers ~/.local    # each header file can be compiled alone
 ./cmake-helper.sh check-tools ~/.local      # the tools run without LD_LIBRARY_PATH
+```
+
+To check that librcsc is compiled with C++20 without the GNU extensions (the last `-std=` option is `-std=c++20`),
+give the build directory after configuring librcsc (the CI runs it for both builds):
+
+```
+test/check_cxx_standard.sh build    # CMake (the flags.make files of librcsc)
+test/check_cxx_standard.sh .        # Autotools, after ./configure (CXX and CXXFLAGS of Makefile)
+```
+
+To check that `config.h` defines the `HAVE_` macros used by the sources (the CI runs it for both builds),
+give the source directory and one or more `config.h` after configuring librcsc.
+It lists the macros used in `rcsc/` and `src/` with whether each `config.h` defines them,
+and fails if one is not defined, except the optional features `HAVE_LIBZ` and `HAVE_LIBDEFLATE`.
+Given the `config.h` of both builds, it shows that they define the same macros used by the sources:
+
+```
+test/check_config_macros.sh . build/config.h             # CMake
+test/check_config_macros.sh . config.h                   # Autotools, after ./configure
+test/check_config_macros.sh . build/config.h config.h    # both
 ```
 
 The Autotools build runs the same unit tests by `make check`, if it is configured with `--enable-unit-test`
@@ -224,7 +250,8 @@ They need real game logs, so they are not run by the tests, and they are not ins
   If `LD_LIBRARY_PATH` contains an installed librcsc (e.g. a debug build), it is measured instead of the built one,
   so run the program with `env -u LD_LIBRARY_PATH` as above.
 - `test/compare_rcg_output.sh` checks that two builds of librcsc read the same data from game logs.
-  `rcgverconv` of each build converts each game log into two other formats, and the outputs are compared:
+  `rcgverconv` of each build converts each game log into two other text formats and the binary formats v3 and v2,
+  and the outputs are compared. The outputs of v3 and v2 are also converted back into v6 by the same build and compared:
 
   ```
   test/compare_rcg_output.sh ~/librcsc-old/bin build/src game1.rcg.gz game2.rcg
@@ -273,6 +300,10 @@ Other targets:
 
 ## Using librcsc in other programs
 
+The installed header files of librcsc require C++20, so compile the programs using librcsc with C++20.
+The CMake target `librcsc::rcsc` adds it, but the options printed by pkg-config and `librcsc-config` do not,
+so give `-std=c++20` (or `-std=gnu++20`) yourself with them.
+
 ### CMake
 
 The CMake build installs the CMake package configuration files, with which a CMake project can use librcsc:
@@ -282,7 +313,8 @@ find_package(librcsc CONFIG REQUIRED)
 target_link_libraries(your_program PRIVATE librcsc::rcsc)
 ```
 
-- The imported target `librcsc::rcsc` adds the include directory of librcsc and requires C++17.
+- The imported target `librcsc::rcsc` adds the include directory of librcsc and requires C++20
+  (the standard of your target becomes C++20 or later; whether the GNU extensions are used follows your project).
 - CMake searches `PREFIX` when `PREFIX/bin` is in `PATH` (e.g. `~/.local/bin` on Ubuntu).
   Otherwise, give the installation directory by `-DCMAKE_PREFIX_PATH=PREFIX` (e.g. `-DCMAKE_PREFIX_PATH=$HOME/.local`).
 - A version can be requested, e.g. `find_package(librcsc 2024 CONFIG)`. A newer version of librcsc is accepted
@@ -330,9 +362,16 @@ Do not leave the directory of another (e.g. old) librcsc in `LD_LIBRARY_PATH`.
 The API documents are generated by Doxygen (and Graphviz for the graphs, if `dot` is found).
 
 ```
-doxygen build/Doxyfile        # CMake: generated in build/doc
-make doc                      # Autotools: generated in doc
+./cmake-helper.sh doc                  # CMake: generated in build/doc
+cmake --build build --target doc       # CMake (the same)
+make doc                               # Autotools: generated in doc
 ```
+
+- Doxygen and Graphviz are found when librcsc is configured (the CMake configure output shows `doxygen:` and `dot:`).
+  If you install them later, configure again (`./cmake-helper.sh configure` or `./configure`).
+- Without Doxygen, the `doc` target fails with a message.
+- The API documents are not generated by the normal build. `make clean-doc` removes them in the Autotools build;
+  in the CMake build, remove `build/doc`.
 
 ## Notes
 
