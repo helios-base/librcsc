@@ -24,6 +24,14 @@ add_library(rcsc_rcg OBJECT
 # the parsers use std::thread (line_parser.cpp)
 target_link_libraries(rcsc_rcg PRIVATE rcsc_build_settings Threads::Threads)
 
+# The bundled simdjson is compiled with the hidden visibility, so that
+# librcsc.so does not export its symbols. parser_simdjson.cpp includes
+# simdjson.h in the hidden visibility.
+# (docs/plan/2026-12-21-00_maintenance.md 4.2, S5)
+set_source_files_properties(simdjson/simdjson.cpp PROPERTIES
+  COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fvisibility=hidden;-fvisibility-inlines-hidden>"
+  )
+
 install(FILES
   handler.h
   parser.h

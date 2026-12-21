@@ -318,3 +318,14 @@ Each item has the date when the change was made.
     until a message arrives from the port dedicated to the client, and to that port after that.
   - The data members of `rcsc::OnlineClient` changed. Programs built with an older librcsc have to be rebuilt.
   - Tests: added `run_test_online_client` and `run_test_coach_agent`, which use UDP sockets on 127.0.0.1 as the server.
+- (2026-12-21) The paths and the symbols in `librcsc.so` (`docs/plan/2026-12-21-00_maintenance.md`, Phase 2, Issue #136):
+  - `librcsc.so` built by CMake no longer contains the absolute path of the source tree (e.g. the home directory of the machine where it was built).
+    `__FILE__`, used in the debug logs, is now the path from the directory of each library (e.g. `convex_hull.cpp`), as in the Autotools build,
+    by `-fmacro-prefix-map` (GCC 8 or later, Clang 10 or later). The debug information keeps the absolute paths.
+    The debug log lines of the CMake build are shorter and the same as those of the Autotools build.
+  - The installed headers `rcsc/player/free_message.h` and `rcsc/common/free_message_parser.h` no longer use `__FILE__`,
+    which put the path of the installed header into the programs using librcsc. Their error messages start with the class and function names instead.
+  - `librcsc.so` no longer exports the symbols of the bundled simdjson (about 170 symbols), which could collide with another version of simdjson
+    used by a program using librcsc. The API of `rcsc::rcg::ParserSimdJSON` is exported as before.
+    Programs built with an older librcsc have to be rebuilt if they used the symbols of simdjson through librcsc (no known program does).
+  - Tests: `test/check_library_contents.sh` checks both (run by the CI for both builds; see `docs/build.md`).

@@ -19,7 +19,7 @@
 
 ## RCG パーサの高速化 (`docs/plan/2026-11-24-02_rcg-parser-speedup.md`)
 
-- [ ] (2026-11-24) simdjson のシンボルを `librcsc.so` から公開しないようにする。librcsc を使うプログラムが別の版の simdjson を使うと、ぶつかるおそれがある。(§8)
+- [x] (2026-11-24) simdjson のシンボルを `librcsc.so` から公開しないようにする。librcsc を使うプログラムが別の版の simdjson を使うと、ぶつかるおそれがある。(§8)
   - (2026-11-25) 調べた方法。develop (`4291244`) の写しで試し、効くことを確かめた (リポジトリは変えていない)。
     - 今の状態: `librcsc.so` は約 4,800 個のシンボルを公開していて、そのうち 172 個が simdjson のもの (`simdjson::get_active_implementation()`、各 CPU 向けの `dom_parser_implementation`、vtable・typeinfo など)。Linux では `simdjson.h` の `SIMDJSON_DLLIMPORTEXPORT` は空で、simdjson は公開の範囲を指定していない。
     - 方法:
@@ -32,6 +32,7 @@
       - 確かめる仕組み: `nm -D --defined-only librcsc.so` に simdjson のシンボルがないことを、テストか CI で確かめる。
       - Clang でも同じ `#pragma` とフラグが使える。GCC 15 でも警告が出ないかを CI で確かめる。
   - (2026-12-21) `docs/plan/2026-12-21-00_maintenance.md` の Phase 2 で対応する。(S5、§4.2)
+  - (2026-12-21) 対応した: `docs/plan/2026-12-21-00_maintenance.md` の Phase 2 で、上の方法で隠した。Autotools は `simdjson.cpp` を別の convenience library (`librcsc_rcg_simdjson.la`) にした。`test/check_library_contents.sh` で、公開する simdjson の記号がないことを CI で確かめる。Clang では確かめていない (下の項目)。(S5、4.2.2)
 - [ ] (2026-11-24) ライブ受信 (`ParserSimdJSON::parseData()`、`ParserV4::parseLine()`) の速さ。1 パケットずつの解析で、今は問題にならないため見送った。(§8)
 - [ ] (2026-11-24) `rcsc::gzifstream` 自体の速さ (8192 バイトのバッファなど)。(§8)
 - [ ] (2026-11-24) v1〜v3 (バイナリ) のパーサの速さ。(§8)
@@ -74,3 +75,7 @@
 
 - [ ] (2026-12-21) `PlayerAgent` の、生ポインタで所有を受け取る API (`setArmAction()`、`setNeckAction()`、`setViewAction()`、`setFocusAction()`、`addSayMessage()`、`setIntention()`、`addSayMessageParser()`、`addFreeformMessageParser()`)。helios-base と helios で `new` を伴う呼び出しが 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まるため見送った。所有を移す形 (`std::unique_ptr` で受ける形など) を足すときは、古い形を残すかを含めて、利用側と合わせて決める。(S6、§2.4、§8)
 - [ ] (2026-12-21) 述語と評価関数の、生ポインタの形の API (`WorldModel::getPlayers( const PlayerPredicate * )` など) を消す。この計画の Phase 3 で `[[deprecated]]` を付ける。helios-base と helios が追従した後に消す。(S7、§8)
+- [ ] (2026-12-21) `rcsc/net` を boost::asio に置き換える。置き換えるときは、`OnlineClient` が送り先 (`boost::asio::ip::udp::endpoint`) を持ち、`send_to()`・`receive_from()` で送受信する。初期化のポートからのデータグラムでは送り先を替えない決まり (S2) を保つ。今の `UDPSocket` の、受け取るたびに送り先を送り元で上書きする `readDatagram( buf, len )` と、その送り先へ送る `writeDatagram( data, len )` はなくす。(D5、S2、4.1.2、§8)
+  - (2026-12-21) この計画の Phase 1 では、`rcsc/net` の公開 API を変えないため、`OnlineClient` が送り先を持つ形にし、`UDPSocket` の送り先 (`M_peer_address`) は初期化の送り先のまま残した。送り先を 2 か所で持つように見えるが、asio のソケットは接続しなければ相手を持たないため、置き換えれば解消する。受け取るたびに `HostAddress` (pimpl) を確保することもなくなる。
+  - (2026-12-21) 参考: rcssserver (develop `9029fb5`) の `src/client.cpp` (rcssclient) は asio で、ソケットを接続せず、送り先の endpoint をクライアントが持つ。ただし、送り元が初期化のポートでも送り先を替える。
+- [ ] (2026-12-21) Clang で librcsc をビルドし、Phase 2 の変更が効くことを確かめる。`-fmacro-prefix-map` の 2 つの対応の順 (古い Clang は長い接頭辞を、新しい Clang は後の対応を使うはず)、`parser_simdjson.cpp` の `#pragma GCC visibility` と `simdjson.cpp` の `-fvisibility=hidden` を、`test/check_library_contents.sh` で確かめる。Clang は手元にも CI にもなく、確かめていない。CI に Clang の job を足すことも考える。(4.2.2)

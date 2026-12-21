@@ -41,8 +41,6 @@
 
 #include "line_parser.h"
 
-#include "simdjson/simdjson.h"
-
 #include <unordered_map>
 #include <string_view>
 #include <functional>
@@ -51,11 +49,58 @@
 #include <set>
 #include <vector>
 
+// The headers included by simdjson.h, included here before the hidden
+// visibility below. A declaration seen for the first time in the hidden
+// visibility becomes hidden: then a function of the C library declared there
+// would be hidden, and librcsc.so could not be linked. (A header missing here
+// causes a link error, not a silent change.)
+#include <algorithm>
+#include <atomic>
+#include <cassert>
+#include <cfloat>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <ostream>
+#include <ranges>
+#include <sstream>
+#include <thread>
+#include <utility>
+#include <variant>
+#include <version>
+#include <fcntl.h>
+#include <strings.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+
+// librcsc.so does not export the symbols of the bundled simdjson: the inline
+// functions and the templates of simdjson used here are hidden, and
+// simdjson/simdjson.cpp is compiled with -fvisibility=hidden.
+// (docs/plan/2026-12-21-00_maintenance.md 4.2, S5)
+#if defined( __GNUC__ )
+#pragma GCC visibility push(hidden)
+#endif
+#include "simdjson/simdjson.h"
+#if defined( __GNUC__ )
+#pragma GCC visibility pop
+#endif
+
 namespace rcsc {
 namespace rcg {
 
-
-struct ParserSimdJSON::Impl {
+// hidden, because it has the members of the types of simdjson (hidden).
+// Otherwise, GCC warns that it has greater visibility than its members.
+struct
+#if defined( __GNUC__ )
+__attribute__(( visibility( "hidden" ) ))
+#endif
+ParserSimdJSON::Impl {
 
     using Func = std::function< bool( simdjson::ondemand::value & val, Handler & handler ) >;
     std::unordered_map< std::string, Func > funcs_;

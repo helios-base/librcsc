@@ -15,7 +15,7 @@
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
 | 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | 4.1.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/139 |
-| 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | — | https://github.com/helios-base/librcsc/issues/140 |
+| 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | 4.2.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/140 |
 | 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/141 |
 | 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、S10、S11、S12) | — | https://github.com/helios-base/librcsc/issues/142 |
 | 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、S13、S14) | — | https://github.com/helios-base/librcsc/issues/143 |
@@ -124,6 +124,7 @@
 | D2 | `docs/todo.md` の項目にチェックボックスを付け、完了した項目にチェックを入れる。古くなった項目は消す。書き方は todo.md の冒頭に書く | 2026-12-21 | 計画の依頼 |
 | D3 | todo.md のチェックを入れた項目は、対応した計画の計画 Issue が閉じた後に消す。CLAUDE.md に、todo.md の書き方に従うこと、計画を作るときに項目を見直して対応する項目と消す項目の案を示すこと、作業を終えたら同じコミットでチェックを入れることを書く (CLAUDE.md は Git で管理していないため、このリポジトリのコミットには入らない) | 2026-12-21 | 計画の確認時 |
 | D4 | #137 の対象は S6 の案のとおり、述語と評価関数の API と `CoachWorldState` にし、`PlayerAgent` の API は対象外にする。`example/` は S13 の案のとおり、直して CI でビルドする。ブランチは `feature/maintenance` とする | 2026-12-21 | 計画の確認時 |
+| D5 | `OnlineClient` が送り先を持つ形 (S2) を保つ。`UDPSocket` も送り先 (`M_peer_address`) を持つため、送り先を 2 か所で持つように見えるが、`rcsc/net` を boost::asio に置き換えるときに解消する。置き換えは対象外とし、`docs/todo.md` に記録する (4.1.2、§8) | 2026-12-21 | Phase 1 の確認の後 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -209,6 +210,28 @@
   - CI の CMake と Autotools の job で動かす。手元でも動かせるようにし、`docs/build.md` に使い方を書く。
 - `RELEASE_NOTES.md` に項目を足す。
 
+#### 4.2.2 実装 (2026-12-21)
+
+- `CMakeLists.txt`: `check_cxx_compiler_flag( -fmacro-prefix-map=/a=b LIBRCSC_HAVE_MACRO_PREFIX_MAP )` で確かめ、`-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=` と `-fmacro-prefix-map=$<TARGET_PROPERTY:SOURCE_DIR>/=` を、この順で `rcsc_build_settings` の `INTERFACE` のオプションに足した (S4)。ソースを持つターゲット (ライブラリの部分、ツール、テスト) は、どれも `rcsc_build_settings` をリンクしている。`SOURCE_DIR` は、`rcsc_build_settings` をリンクするターゲットのものになる。`__FILE__` は、たとえば `convex_hull.cpp` (Autotools のビルドと同じ形) になり、ターゲットのディレクトリの外のヘッダは、ソースの木の最上位からのパス (`rcsc/player/free_message.h` など) になる。
+- `rcsc/player/free_message.h`・`rcsc/common/free_message_parser.h`: `__FILE__ << ':' << __LINE__` を `"(FreeMessage::toString)"`・`"(FreeMessageParser::parse)"` に替えた (S4)。ほかのインストールするヘッダは `__FILE__` を使っていない。
+- simdjson (S5):
+  - `rcsc/rcg/parser_simdjson.cpp`: simdjson.h が読み込む標準のヘッダと POSIX のヘッダ (`fcntl.h`、`strings.h`、`sys/mman.h`、`sys/stat.h`) を先に読み込み、`#include "simdjson/simdjson.h"` を `#pragma GCC visibility push(hidden)`・`pop` で囲んだ。`ParserSimdJSON::Impl` に `__attribute__(( visibility( "hidden" ) ))` を付けた。どちらも `__GNUC__` (GCC と Clang) のときだけ。
+  - `rcsc/rcg/CMakeLists.txt`: `simdjson/simdjson.cpp` のソースの属性 `COMPILE_OPTIONS` で、GCC と Clang のときに `-fvisibility=hidden -fvisibility-inlines-hidden` を付けた。
+  - `rcsc/rcg/Makefile.am`: `simdjson/simdjson.cpp` を convenience library `librcsc_rcg_simdjson.la` にしてフラグを付け、`librcsc_rcg_la_LIBADD` で `librcsc_rcg.la` に入れた。
+- 新しいスクリプト `test/check_library_contents.sh <librcsc.so> <SourceDir>`: `nm -D -C --defined-only` の名前に `simdjson::` を含む記号 (simdjson の関数と、simdjson の型を引数に持つ関数) がないこと、`strip -o` した写しの `strings` に、ソースの木のパス (`pwd -L` と `pwd -P` の両方) を含む文字列がないことを確かめる。使い方の誤りは 2、確かめの失敗は 1 を返す。`.github/workflows/build.yml` の CMake の job (`build/rcsc/librcsc.so`) と Autotools の job (`rcsc/.libs/librcsc.so`) で、ビルドの後に動かす。`docs/build.md` に使い方を書いた。
+- Phase の中で決めたこと:
+  - 2 つの対応の順 (4.2.1): 小さな例で試し、GCC 13.3 は、複数の対応が合うとき後のものを使うことを確かめた。そこで、最上位の対応を先に、ターゲットのディレクトリの対応を後に付けた。古い Clang は長い接頭辞を使い、新しい Clang は GCC と同じく後のものを使うので、この順ならどちらでも同じ結果になる。
+  - オプションは、Issue の案の `add_compile_options()` ではなく、librcsc とそのプログラムのビルドの設定を集めた `rcsc_build_settings` に付けた。効く範囲は同じ。
+  - `parser_simdjson.cpp` で先に読み込むヘッダは、`g++ -std=c++20 -H` で、この環境で simdjson.h が直接読み込むものを調べて決めた。`#pragma GCC visibility push(hidden)` の中で C や POSIX の関数の宣言を初めて読み込むと、その宣言が hidden になり、`librcsc.so` のリンクが失敗する (黙って変わるのではない)。ほかの環境で simdjson.h が別のヘッダを読み込む場合は、リンクのエラーで気づける。
+  - Clang は手元にも CI にもないため、確かめていない (4.2.1 の最後の項目)。`docs/todo.md` に記録した。
+- コミットの前に確かめたこと (GCC 13.3、CMake 3.28。ビルドは scratchpad で行った):
+  - 新しいスクリプトを変更の前のビルドで動かし、失敗することを確かめた。CMake は simdjson の記号 172 個、ソースの木のパスを含む文字列 253 個 (Issue #136 の数と同じ)。Autotools は simdjson の記号 174 個、パス 0 個。変更の後は、どちらのビルドも 0 個と 0 個になった。
+  - 公開する記号を、Phase 1 の時点の CMake のビルドと比べた (`.tmp/lib02-p2-symbols.sh`)。なくなった 178 個は、名前に `simdjson::` を含むもの 158 個、simdjson に同梱の `simdjson_fast_float` 9 個、`ParserSimdJSON::Impl` 2 個とその `std::_Sp_counted_ptr` 7 個、simdjson の中でだけ使う `std::unique_ptr< unsigned char[] >` の 2 個のインライン関数 (利用側はそれぞれ自分の中に持つ)。増えた記号はない。`ParserSimdJSON` の公開の API (コンストラクタ、`parse()`、`parseData()`、`version()`、vtable・typeinfo) は公開されたまま。
+  - CMake のビルドの `__FILE__` の文字列は、`abstract_client.cpp` のようなファイルの名前になった (326 個)。
+  - CMake: 警告 0 件。`ctest` は 25 件すべて通った。
+  - Autotools (作業ツリーの写し): コンパイラの警告は 0 件 (前からの libtool の警告 `-version-info` が 8 件)。`make check` は 21 件すべて通った。`make distcheck` (`--enable-unit-test`) が通った。
+  - 利用側: soccerwindow2 (develop `e562fa5`。`ParserSimdJSON` を使う) を、新しい librcsc でビルドできた (警告 0 件)。soccerwindow2 の `ctest` は 29 件すべて通った (rcssserver を要る `monitor_client_live` は、scratchpad の rcssserver を渡して動かした)。
+
 ### 4.3 Phase 3: 所有を生ポインタで受け渡す API の置き換え
 
 #### 4.3.1 設計
@@ -278,7 +301,7 @@
 ## 7. 変更するファイル (見込み)
 
 - Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`。(2026-12-21、Phase 1 で足した) `rcsc/coach/test_coach_agent.cpp` (新規)、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
-- Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`
+- Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`。(2026-12-21、Phase 2 で) `parser_simdjson.h` は変えなかった
 - Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト
 - Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`
 - Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ
@@ -292,6 +315,8 @@
 - 述語と評価関数の、生ポインタの形の API を消すこと。利用側 (helios-base、helios) が追従した後に行う。
 - doxygen の、説明のないものの警告 (2176 件。S14)。
 - §2.6 で「残す」とした todo.md の項目。
+- (2026-12-21) `rcsc/net` の boost::asio への置き換え (D5)。置き換えるときは、`OnlineClient` が送り先の endpoint を持ち、S2 の決まりを保つ。`docs/todo.md` にも記録した。
+- (2026-12-21) Clang での Phase 2 の確かめ (4.2.2)。Clang が手元にも CI にもない。`docs/todo.md` にも記録した。
 
 ## 9. 記録
 
@@ -328,3 +353,14 @@
 - CMake (警告 0 件、`ctest` 25 件)、Autotools (コンパイラの警告 0 件、`make check` 21 件、`make distcheck`) が通った。
 
 この後: Phase 1 の CI の結果を確かめ、ユーザの確認を受ける。Phase 2 は、ユーザの確認を受けてから始める。
+
+### 2026-12-21: Phase 2 を実装した
+
+- Phase 1 の確認の後、ユーザから、`OnlineClient` と `UDPSocket` が送り先を 2 か所で持つように見えることと、`rcsc/net` を boost::asio に置き換える場合の作りを問われた。asio のソケットは接続しなければ相手を持たず、送り先の endpoint を呼ぶ側が持つ (rcssserver の rcssclient も同じ) ため、`OnlineClient` が送り先を持つ形 (S2) を保ち、重複は置き換えのときに解消することにした (D5)。置き換えを `docs/todo.md` に記録した (§8)。
+- 確かめのスクリプト `test/check_library_contents.sh` を先に書き、変更の前のビルドで失敗することを確かめた (4.2.2)。
+- CMake のビルドで `-fmacro-prefix-map` を付け、`__FILE__` からソースの木のパスを外した。2 つの対応の順は、小さな例で GCC の動きを確かめて決めた。公開ヘッダ 2 つの `__FILE__` を固定の文字列に替えた (S4)。
+- simdjson の記号を、`docs/todo.md` に記録してあった方法で隠した (S5)。`docs/todo.md` の項目にチェックを入れた。Clang では確かめていないことを、`docs/todo.md` に記録した (§8)。
+- CI の CMake と Autotools の job で、`test/check_library_contents.sh` を動かすようにした。
+- CMake (警告 0 件、`ctest` 25 件)、Autotools (コンパイラの警告 0 件、`make check` 21 件、`make distcheck`)、公開する記号の比べ、soccerwindow2 のビルドと `ctest` 29 件が通った。
+
+この後: Phase 2 の CI の結果を確かめ、ユーザの確認を受ける。Phase 3 は、ユーザの確認を受けてから始める。

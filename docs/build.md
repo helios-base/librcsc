@@ -232,6 +232,20 @@ test/check_config_macros.sh . config.h                   # Autotools, after ./co
 test/check_config_macros.sh . build/config.h config.h    # both
 ```
 
+To check what `librcsc.so` contains (the CI runs it for both builds), give the library and the source directory after building librcsc.
+It fails if the library exports a symbol of the bundled simdjson (`nm -D`),
+or if a stripped copy of it contains the path of the source directory (`__FILE__` must not be an absolute path; see the note below):
+
+```
+test/check_library_contents.sh build/rcsc/librcsc.so .    # CMake
+test/check_library_contents.sh rcsc/.libs/librcsc.so .    # Autotools, after make
+```
+
+`__FILE__` in librcsc is the path from the directory of each library (e.g. `convex_hull.cpp`) in both builds.
+The CMake build gives `-fmacro-prefix-map` (GCC 8 or later, Clang 10 or later) for it,
+so that `librcsc.so` and the tools do not contain the path of the machine where they were built.
+The debug information (`-g`) still has the absolute paths, so a debugger finds the sources.
+
 The Autotools build runs the same unit tests by `make check`, if it is configured with `--enable-unit-test`
 (see [Building with Autotools](#building-with-autotools)).
 

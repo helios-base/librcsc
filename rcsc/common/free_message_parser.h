@@ -94,7 +94,10 @@ public:
           ++msg;
           if ( std::strlen( msg ) < LEN )
           {
-              std::cerr << __FILE__ << ':' << __LINE__
+              // not __FILE__, which would be the path of the installed header
+              // in the programs using librcsc
+              // (docs/plan/2026-12-21-00_maintenance.md 4.2, S4)
+              std::cerr << "(FreeMessageParser::parse)"
                         << " FreeMessageParser: Illegal message length. message="
                         << msg << " must be length " << LEN
                         << std::endl;

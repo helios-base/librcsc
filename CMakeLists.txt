@@ -110,6 +110,24 @@ target_compile_options(rcsc_build_settings INTERFACE
   "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-W;-Wall>"
   )
 
+# __FILE__ is the path from the directory of the target (e.g. convex_hull.cpp
+# for rcsc_geom), as in the Autotools build, instead of the absolute path in
+# the source tree, so that librcsc.so and the programs do not contain the path
+# of the machine where they were built. A header file out of the directory of
+# the target gets the path from the top of the source tree (e.g.
+# rcsc/player/free_message.h). When both mappings match, GCC uses the last one
+# (and older Clang the longest one). SOURCE_DIR is that of the target linking
+# rcsc_build_settings. The debug information keeps the absolute paths.
+# (docs/plan/2026-12-21-00_maintenance.md 4.2, S4)
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-fmacro-prefix-map=/a=b LIBRCSC_HAVE_MACRO_PREFIX_MAP)
+if(LIBRCSC_HAVE_MACRO_PREFIX_MAP)
+  target_compile_options(rcsc_build_settings INTERFACE
+    "-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/="
+    "-fmacro-prefix-map=$<TARGET_PROPERTY:SOURCE_DIR>/="
+    )
+endif()
+
 # tests (run by "ctest" in the build directory, or "./cmake-helper.sh test")
 # The unit tests in rcsc/ need CppUnit, found by pkg-config. Without CppUnit,
 # they are not built, and the other tests (test/) are built.

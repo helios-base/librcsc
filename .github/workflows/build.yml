@@ -74,6 +74,12 @@ jobs:
         if: matrix.build == 'cmake'
         run: test/check_config_macros.sh . build/config.h
 
+      # librcsc.so exports no symbol of the bundled simdjson, and has no path of
+      # the source tree (__FILE__) (docs/plan/2026-12-21-00_maintenance.md 4.2)
+      - name: Check the contents of librcsc.so (CMake)
+        if: matrix.build == 'cmake'
+        run: test/check_library_contents.sh build/rcsc/librcsc.so .
+
       # the unit tests and the tests of the installation (installed_headers, find_package, installed_tools)
       - name: Test (CMake)
         if: matrix.build == 'cmake'
@@ -110,6 +116,12 @@ jobs:
       - name: Build (Autotools)
         if: matrix.build == 'autotools'
         run: make -j"$(nproc)"
+
+      # librcsc.so exports no symbol of the bundled simdjson, and has no path of
+      # the source tree (__FILE__) (docs/plan/2026-12-21-00_maintenance.md 4.2)
+      - name: Check the contents of librcsc.so (Autotools)
+        if: matrix.build == 'autotools'
+        run: test/check_library_contents.sh rcsc/.libs/librcsc.so .
 
       - name: Test (Autotools)
         if: matrix.build == 'autotools'
