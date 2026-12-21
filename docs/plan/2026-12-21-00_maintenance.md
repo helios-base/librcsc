@@ -1,0 +1,299 @@
+# Issue #135〜#137 と todo の項目への対応 計画
+
+| 項目 | 内容 |
+|---|---|
+| 作成日 | 2026-12-21 |
+| 最終更新日 | 2026-12-21 |
+| 対象 | `develop` (`7d3f873`) |
+| ブランチ | `feature/maintenance`。`develop` の `7d3f873` から、ユーザが GitHub で作る (D4) |
+| 計画 ID | LIB-02 |
+| 計画 Issue | https://github.com/helios-base/librcsc/issues/138 |
+| 関連 | Issue: https://github.com/helios-base/librcsc/issues/135 、 https://github.com/helios-base/librcsc/issues/136 、 https://github.com/helios-base/librcsc/issues/137 。`docs/todo.md`。todo の項目の元: `docs/plan/2026-11-24-02_rcg-parser-speedup.md`、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )。参照実装: rcssmonitor の `docs/plan/2026-11-11_3d-view.md` の B-9 (パラメータの既定値。develop `0431964`)。利用側の追従 Issue (§4.6): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 |
+
+## Phase と Issue
+
+| Phase | 内容 | 実装の記録 | Issue |
+|---|---|---|---|
+| 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | — | https://github.com/helios-base/librcsc/issues/139 |
+| 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | — | https://github.com/helios-base/librcsc/issues/140 |
+| 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/141 |
+| 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、S10、S11、S12) | — | https://github.com/helios-base/librcsc/issues/142 |
+| 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、S13、S14) | — | https://github.com/helios-base/librcsc/issues/143 |
+
+## 1. 目的と方針
+
+- Issue #135 (コーチが初期化のポートへ送る)、#136 (`librcsc.so` にソースの木の絶対パスが入る)、#137 (生ポインタで所有を受け取る公開 API) に対応する。
+- `docs/todo.md` の項目のうち、このリポジトリの中で対応でき、利用側の追従が要らないか小さいものを、あわせて対応する。対応しない項目は、残すか消すかを決めて、todo.md を整理する (§2.6)。
+- todo.md の書き方を、チェックボックスを使う形に改める (D2)。
+- 挙動を変えるのは、不具合の修正 (§4.1、§4.4 の `gzread_file()`) と、rcg のパラメータの既定値 (§4.4) に限る。
+- 公開 API は、新しい形を足し、古い形に `[[deprecated]]` を付けて残す。古い形は、利用側が追従した後に消す (§8)。
+
+## 2. 現状 (`7d3f873`、2026-12-21 に調べた)
+
+### 2.1 Issue #135: コーチが初期化のポートへ送る
+
+- `UDPSocket::readDatagram( buf, len )` (`rcsc/net/udp_socket.cpp`) は、受け取ったデータグラムごとに、送り先 (`M_peer_address`) を送り元で上書きする。`OnlineClient::sendMessage()` (`rcsc/common/online_client.cpp`) は、この送り先へ送る。初期化の返事を専用のポートから受け取るまでは、送り先は初期化のポートのままである。
+- `CoachAgent::handleTimeout()` (`rcsc/coach/coach_agent.cpp`) は、`last_decision_time_ != current_time_` で、`waited_msec >= 20 * slowDownFactor()` なら `action()` を呼ぶ。`last_decision_time_` は (-1, 0)、`current_time_` は (0, 0) で始まり、コーチの `interval_msec` の既定は 20 ms である。このため、サーバの初期化の返事が 20 ms より遅れると、コーチは何も受け取らないうちに `actionImpl()` を動かし、そこで送るコマンドは初期化のポートへ行く。
+- rcssserver は、そのコマンドに初期化のポートから `(error only_init_allowed_on_init_port)` を返す。この返事を受け取ると、送り先は初期化のポートのままになる。
+- 選手は、`isDecisionTiming()` が sense_body を受け取る前と同期モードで false を返すため、初期化の前には動かない。トレーナーの `handleTimeout()` は `action()` を呼ばない。初期化の前に動くのはコーチだけである。
+- コードを読んで得た見立てで、実際の試合ではまだ確かめていない。Phase 1 で確かめる (§4.1)。
+
+### 2.2 Issue #136: `librcsc.so` に入るソースの木のパス
+
+- CMake のビルドでは `__FILE__` が絶対パスになり、strip した `librcsc.so` に、ソースの木のパスを含む文字列が 253 個残る。Autotools のビルドでは 0 個 (Issue #136 の調べ)。
+- Issue の案 (`-fmacro-prefix-map=$<TARGET_PROPERTY:SOURCE_DIR>/=`) で 0 個になり、警告 0 件、CTest 23 件が通ることを、Issue の作成時に試している。
+- インストールするヘッダ `rcsc/player/free_message.h`・`rcsc/common/free_message_parser.h` は、テンプレートの中で `__FILE__` を使う。利用側のコンパイルで展開されるため、上の変更では直らない。
+
+### 2.3 simdjson の記号
+
+- `librcsc.so` は、simdjson の記号を 172 個公開している。todo.md の記録 (2026-11-25) に、隠す方法を試した結果がある: `simdjson.cpp` だけを `-fvisibility=hidden -fvisibility-inlines-hidden` でコンパイルし、`parser_simdjson.cpp` の `#include "simdjson/simdjson.h"` を `#pragma GCC visibility push(hidden)`・`pop` で囲み、`ParserSimdJSON::Impl` を hidden にすると、0 個になる。
+- 利用側は simdjson を直接使っていない。soccerwindow2 は公開 API の `rcsc/rcg/parser_simdjson.h` を使う。`simdjson/simdjson.h` はインストールしない (`noinst_HEADERS`)。
+
+### 2.4 Issue #137: 生ポインタで所有を受け取る公開 API
+
+- 受け取ったオブジェクトを中で `delete` する (`std::shared_ptr` に入れる) 公開 API:
+  - 述語と評価関数: `WorldModel::getPlayers( const PlayerPredicate * )` (結果を返す形と `Cont &` に足す形)、`WorldModel::countPlayer( const PlayerPredicate * )`、`AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()`、`PlayerEvaluatorComparator( const PlayerEvaluator * )`、`AndPlayerPredicate`・`OrPlayerPredicate`・`NotPlayerPredicate` のコンストラクタ。`getPlayers()`・`countPlayer()` には `std::shared_ptr< const PlayerPredicate >` を受け取る形もある。
+  - `PlayerAgent`: `setArmAction()`、`setNeckAction()`、`setViewAction()`、`setFocusAction()`、`addSayMessage()`、`setIntention()`、`addSayMessageParser()`、`addFreeformMessageParser()`。
+- librcsc の中では、述語と評価関数の生ポインタの形を呼んでいない (定義だけ)。
+- 利用側の呼び出し (各リポジトリの develop を grep で数えた。`PlayerAgent` の API は、`new` を伴う呼び出しを数え、行をまたぐ呼び出しは数えていない):
+
+| API | helios-base (`b83962d`) | helios (`2f587073`) | soccerwindow2 (`e562fa5`) |
+|---|---|---|---|
+| `WorldModel::getPlayers( new ... )` | 1 | 4 | 0 |
+| `WorldModel::countPlayer( new AndPlayerPredicate( new ..., ... ) )` | 0 | 2 | 0 |
+| `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()`、`PlayerEvaluatorComparator` | 0 | 0 | 0 |
+| `setNeckAction( new ... )` | 177 | 565 | 0 |
+| `setViewAction( new ... )` | 18 | 71 | 0 |
+| `setArmAction( new ... )` | 0 | 30 | 0 |
+| `setIntention( new ... )` | 8 | 37 | 0 |
+| `addSayMessage( new ... )` | 36 | 57 | 0 |
+| `addSayMessageParser( new ... )` | 58 | 68 | 0 |
+| `addFreeformMessageParser( new ... )` | 1 | 11 | 0 |
+
+- 述語と評価関数の呼び出しの場所: helios-base は `src/player/basic_actions/body_clear_ball2009.cpp` の 1 か所。helios は同じファイルの 1 か所と、`src/player/penalty_shootouts/bhv_savior.cpp` の 4 か所 (`getPlayers` 2、`countPlayer` と `AndPlayerPredicate` 2)、`bhv_savior_penalty_kick.cpp` の 1 か所。
+- 名前が同じでも librcsc の API ではないもの:
+  - helios-base と helios の `body_clear_ball2009.cpp` の `get_minimum_evaluation()` は、無名名前空間で定義した自前の関数である (`const PlayerEvaluator *` を受け取って `delete` する)。
+  - helios-base の `PredictState::getPlayers( const PlayerPredicate * )` (`src/player/planner/predict_state.h`) は自前の API で、2 か所から呼ばれる。helios の `PredictState` (`src/player/sequence_planner/predict_state.h`) は、すでに `const PlayerPredicate &` で受け取る。
+  - helios の `PlayerGraph` は、`std::shared_ptr< const PlayerPredicate >` の形の `getPlayers()` を使う。
+
+- ほかに、todo.md の項目 (LIB-01 の D15) の `CoachWorldState` は、選手の配列 `M_all_players` (`CoachPlayerObject::Cont`、生ポインタの配列) を `delete` で持ち、`CoachPlayerObject::clone()` は生ポインタを返す。利用側は `CoachPlayerObject::clone()` を呼んでいない。
+
+### 2.5 rcg のパラメータの既定値
+
+- `rcsc::rcg::ServerParamT`・`PlayerParamT`・`PlayerTypeT` (`rcsc/rcg/types.cpp`) のメンバ初期化子を、rcssmonitor (develop `0431964`) の `rcss/rcg/types.cpp` と比べた。rcssmonitor は B-9 で、既定値を asio 版の rcssserver 19.0.0 に合わせている。
+- 値が違うのは、`ServerParamT` 31 (`back_dash_rate`、`stamina_max`、`player_speed_max`、`game_log_version` など)、`PlayerParamT` 8 (`extra_stamina_delta_max`、`new_dash_power_rate_delta_max` など)、`PlayerTypeT` 4 (`dash_power_rate` 0.06 は 0.006 の誤り、`team_far_length` など)。rcssmonitor の記録では 33・8・4 で、式で書いた値など、この比べ方で拾えていないものがあるおそれがある。
+- TCP・WebSocket のパラメータ (#121) と `PlayerTypeT` のノイズの値の書き出し (#122) は、librcsc ではすでに対応している。
+- 既定値が効くのは、ログにそのパラメータがないときだけである。
+
+### 2.6 `docs/todo.md` の項目の分類
+
+| 項目 (記録した日) | 分類 | 理由 |
+|---|---|---|
+| 同じオプションを複数受け付ける (2026-11-28) | 対応 (Phase 4) | |
+| soccerwindow2 で `gzread_file()` とメモリの経路に替える (2026-11-24) | 消す | soccerwindow2 の `docs/plan/2026-11-25-00_rcg-load-in-memory.md` で対応した (`src/model/main_data.cpp` が `rcsc::gzread_file()` を使う) |
+| simdjson の記号を公開しない (2026-11-24) | 対応 (Phase 2) | |
+| ライブ受信の速さ (2026-11-24) | 残す | 今も問題になっていない |
+| `rcsc::gzifstream` の速さ (2026-11-24) | 残す | 同上 |
+| v1〜v3 のパーサの速さ (2026-11-24) | 残す | 同上 |
+| パラメータの既定値 (rcssmonitor の B-9) (2026-11-24) | 対応 (Phase 4) | |
+| `example/` の修正 (2026-11-24) | 対応 (Phase 5) | |
+| simdjson の On-Demand の CPU を選ぶ手段 (2026-11-25) | 残す | 測り直す条件が来ていない |
+| JSON のボールの高さ (2026-11-25) | 残す | サーバの形式が決まっていない |
+| `gzread_file()` が通常のファイルでないものを拒む (2026-11-26) | 対応 (Phase 4) | |
+| 文字列の解析と書式の置き換え (2026-12-16) | 残す | 回帰テストを用意してから別の計画で行う (LIB-01 の D5) |
+| `rcsc/net` の `htons` などを残した (2026-12-16) | 消す | 作業ではなく決定の記録。LIB-01 の D6 に残る |
+| C++23 での `std::byteswap` (2026-12-16) | 残す | C++23 に上げていない |
+| ビルドに入っていない古いファイル (2026-12-16、2026-12-17) | 対応 (Phase 5) | |
+| `static constexpr` にしない `static const` のメンバ (2026-12-16) | 残す | `std::string_view` にすると利用側に関わる。`ViewGridMap` は C++23 が要る |
+| 上の項目の補足: `.cpp` に残した調整値と既定値 (2026-12-18) | 消す | 作業ではなく決定の記録。LIB-01 の D19 に残る |
+| Boost を使わないようにする (2026-12-16) | 残す | 代わりが要る大きな作業 |
+| 公開のマクロを constexpr の配列にする (2026-12-16) | 残す | 利用側と合わせて行う |
+| `coach_visual_sensor.cpp` の条件、フォーメーションの CRLF、v1 の `"End"` (2026-12-16) | 完了 (チェックを入れる) | LIB-01 の Phase 3 で対応した |
+| 生ポインタで受け渡す公開 API (2026-12-18) | 対応 (Phase 3) | Issue #137 |
+| Delaunay の内部構造 (2026-12-18) | 残す | 互いに指し合うグラフ構造で、速さにも関わる |
+| `CoachWorldState` の選手の配列と `clone()` (2026-12-18) | 対応 (Phase 3) | |
+| doxygen の警告 (2026-12-19) | 一部を対応 (Phase 5) | simdjson を除き、書き誤りを直す。説明のないもの (2176 件) は残す |
+
+## 3. 決定事項
+
+### 3.1 メンテナの決定
+
+| # | 決定 | 決めた日 | いつ決めたか |
+|---|---|---|---|
+| D1 | Issue #135、#136、#137 に対応し、`docs/todo.md` の項目のうち対応できるものを、あわせて対応する | 2026-12-21 | 計画の依頼 |
+| D2 | `docs/todo.md` の項目にチェックボックスを付け、完了した項目にチェックを入れる。古くなった項目は消す。書き方は todo.md の冒頭に書く | 2026-12-21 | 計画の依頼 |
+| D3 | todo.md のチェックを入れた項目は、対応した計画の計画 Issue が閉じた後に消す。CLAUDE.md に、todo.md の書き方に従うこと、計画を作るときに項目を見直して対応する項目と消す項目の案を示すこと、作業を終えたら同じコミットでチェックを入れることを書く (CLAUDE.md は Git で管理していないため、このリポジトリのコミットには入らない) | 2026-12-21 | 計画の確認時 |
+| D4 | #137 の対象は S6 の案のとおり、述語と評価関数の API と `CoachWorldState` にし、`PlayerAgent` の API は対象外にする。`example/` は S13 の案のとおり、直して CI でビルドする。ブランチは `feature/maintenance` とする | 2026-12-21 | 計画の確認時 |
+
+### 3.2 設計上の判断 (Claude)
+
+| # | 判断 | 理由 |
+|---|---|---|
+| S1 | コーチは、初期化の返事 (`(init ...)`) を受け取るまで、タイムアウトで `action()` と `doCheckBall()` を呼ばない。サーバが落ちたかの判定は今のままにする | #135 のもとの原因 (§2.1)。初期化の前は、陣営も時刻もわからず、送ったコマンドは初期化のポートへ行く |
+| S2 | `OnlineClient` は、`connectTo()` で初期化の送り先を覚え、それと違う送り元からデータグラムを受け取ったときだけ、送り先をその送り元に替える。送り先は `OnlineClient` が持ち、`UDPSocket::writeDatagram( data, len, dest )`・`readDatagram( buf, len, &from )` を使う。`UDPSocket` の挙動は変えない | サーバが接続済みのクライアントに初期化のポートから送るのは、誤って届いたメッセージへのエラーだけである。そのエラーで送り先が初期化のポートに戻ると、後のコマンドもすべて断られる。`UDPSocket` は公開のクラスで、ほかの使い方 (モニタなど) に関わらないようにする |
+| S3 | #135 は、ローカルの UDP のソケットで、初期化のポートと専用のポートを模したテストで確かめる。あわせて、scratchpad で rcssserver (develop) と helios-base (develop) をビルドし、同期モードの試合を変更の前と後で動かして、コーチのエラーの数を比べる | テストは CI で動かせる。実際の試合は、Issue の再現の条件に合わせる (LIB-01 の D11 と同じやり方) |
+| S4 | #136 は、最上位の `CMakeLists.txt` で `-fmacro-prefix-map` を付ける (Issue の案)。ターゲットのディレクトリの外のヘッダが展開する `__FILE__` も相対にするため、ソースの木の最上位の対応も足す (どちらが先に効くかは Phase 2 で確かめる)。公開ヘッダの 2 つは、`__FILE__ << ':' << __LINE__` を、クラスと関数の名前の固定の文字列に替える | Issue の案で、ライブラリの中の `.cpp` は直る。公開ヘッダは利用側でコンパイルされるため、ビルドの設定では直せない。メッセージはすでにクラスの名前を含む |
+| S5 | simdjson の記号は、todo.md に記録した方法 (§2.3) で隠す。Autotools では、`simdjson.cpp` を別の convenience library にして、`-fvisibility=hidden -fvisibility-inlines-hidden` を付ける。CMake では、`simdjson.cpp` のソースの属性で同じフラグを付ける | 試して効くことを確かめてある。`#pragma` で囲む包みのファイルは、標準のヘッダを囲みの中で初めて読み込むと、その宣言まで非公開になるため使わない |
+| S6 | #137 の対象は、述語と評価関数の API (§2.4 の 1 つ目) と、`CoachWorldState` の所有にする。`PlayerAgent` の `setNeckAction()` などは対象外にし、todo.md に記録する | 述語と評価関数は利用側の呼び出しが 7 か所で、追従が小さい。`PlayerAgent` の API は 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まる |
+| S7 | 述語と評価関数は、参照で受け取る形を足す: `getPlayers( const PlayerPredicate & )`・`getPlayers( Cont &, const PlayerPredicate & )`・`countPlayer( const PlayerPredicate & )`、`get_minimum_evaluation( const Cont &, const PlayerEvaluator & )`・`get_maximum_evaluation()` も同じ、`PlayerEvaluatorComparator( const PlayerEvaluator & )` (所有しない)。合成の述語は、子を `const PlayerPredicate &` で受け取り、`clone()` で写して持つ。引数の数は可変にする (variadic template を `std::derived_from` で制約し、生ポインタの形と区別する)。生ポインタの形には `[[deprecated]]` を付け、`std::shared_ptr` の形は残す | 述語と評価関数は、呼んでいる間だけ使う小さなオブジェクトで、呼ぶ側は一時オブジェクトを渡せる (`wm.getPlayers( TeammatePlayerPredicate( wm ) )`)。一時オブジェクトは式の終わりまで生きるため、`std::sort` に渡す比較器も所有しなくてよい。`std::shared_ptr` の形は所有がはっきりしている |
+| S8 | 利用側の追従は、helios-base と helios に Issue を作る。`[[deprecated]]` の警告が出るだけでビルドは通るため、独立した追従とし、Phase 3 の Issue に blocked by を付ける。soccerwindow2 は使っていないため、Issue を作らない | CLAUDE.md の「他のリポジトリとの関係」の、追従が独立しているとき |
+| S9 | `CoachWorldState` は、選手のオブジェクトを `std::vector< std::unique_ptr< CoachPlayerObject > >` で持ち、`CoachPlayerObject::Cont` (生ポインタの配列) は所有しない一覧として残す。`CoachPlayerObject::clone()` は `std::unique_ptr< CoachPlayerObject >` を返す | `allPlayers()` などの公開 API の型を変えない。`clone()` の戻り値の型は変わるが、利用側は呼んでいない (§2.4) |
+| S10 | 同じオプションを複数受け付けるため、`ParamEntity::ValuePtr` に `std::vector< std::string > *` を足す。値は、現れるたびに後ろに足す。コマンドラインと設定ファイルの解析は、どれも `analyze()` を通るため、そのまま使える | todo.md の記録 (2026-11-28) のとおり。利用側の登録の書き方 (`( "name", "", &M_values )`) は変わらない |
+| S11 | `gzread_file()` は、開く前に `std::filesystem::is_regular_file()` (`std::error_code` を受け取る形) で通常のファイルかを確かめ、そうでなければ false を返す。読む所で出うる例外 (`std::length_error`、`std::bad_alloc`) も捕まえて false を返す | soccerwindow2 で、ディレクトリを渡すと `std::length_error` が外に出た (todo.md の記録)。大きさを求める前に断れば、ファイルシステムによる違いもなくなる |
+| S12 | rcg のパラメータの既定値は、rcssserver (develop) のソース (`serverparam.cpp`、`playerparam.cpp`、`heteroplayer.cpp` など) を正として合わせ、rcssmonitor の B-9 と食い違わないことを確かめる | 既定値の元は rcssserver である。rcssmonitor は同じ構成のパーサで、同じ値に合わせると行き来が楽になる |
+| S13 | `example/` は、今の API でビルドできるように直す。CMake にも、既定で切ったオプション `LIBRCSC_BUILD_EXAMPLES` を足し、CI で CMake と Autotools の両方でビルドする | 使い方の例として残す価値がある。CI でビルドしないと、また壊れる |
+| S14 | doxygen は、`Doxyfile.in` の `EXCLUDE` に `rcsc/rcg/simdjson` を入れ、知らないコマンド (`\aram` など 64 件) と引数の説明の誤り (125 件) を直す。説明のないもの (2176 件) は残す | 第三者のコードの警告と書き誤りは、機械的に直せる。説明を書くのは別の作業になる |
+
+### 3.3 Phase の初めに決めること
+
+- Phase 1: 実際の試合の本数と条件。Issue #135 では 11 本で 22 のコーチのうち 7 つに起きたため、変更の前と後で 10 本ずつを目安にする。
+- Phase 4: `std::vector< std::string >` のオプションに既定の値があるとき、最初に値が現れたら既定の値を消すか、後ろに足すか。値を出力するとき (`printValue()`) の区切り。
+- Phase 5: ビルドに入らない古いファイル (§4.5) を消すか、`obsolete/` に移すか。
+
+## 4. 設計
+
+### 4.1 Phase 1: オンラインのクライアントの送り先の修正
+
+#### 4.1.1 設計
+
+- 初めに、§2.1 の見立てを確かめる。コーチのデバッグのログか一時的な出力で、エラーが出たときに、`actionImpl()` が初期化の返事より前に動いていることを見る。
+- `rcsc/coach/coach_agent.cpp`: `handleTimeout()` で、初期化の返事を受け取るまで (`world().ourSide()` が `NEUTRAL` の間) は、`action()` と `doCheckBall()` を呼ばない (S1)。
+- `rcsc/common/online_client.h`・`.cpp` (S2):
+  - `connectTo()` で、初期化の送り先 (`HostAddress`) と、今の送り先を覚える。
+  - `receiveMessage()` は、`readDatagram( buf, len, &from )` で送り元を受け取る。送り元が初期化の送り先と違うときだけ、今の送り先を替える。
+  - `sendMessage()` は、`writeDatagram( data, len, 今の送り先 )` で送る。
+  - `HostAddress` には比べる演算子がないため、アドレスとポートで比べる (関数を足すかは Phase 1 で決める)。
+- 選手とトレーナーも `OnlineClient` を使うため、S2 の修正は全員に効く。
+- テスト (S3): `run_test_online_client` (`rcsc/common/test_online_client.cpp`)。127.0.0.1 に、初期化のポートと専用のポートを模した 2 つの `UDPSocket` を作る。
+  - 初期化のポートへ送ったコマンドが初期化のポートに届く。専用のポートから返事を受け取った後は、専用のポートに届く。
+  - その後、初期化のポートからエラーを受け取っても、次のコマンドは専用のポートに届く (変更の前のコードでは失敗する)。
+  - コーチについては、`CoachAgent` を継いだテスト用のクラスで、初期化の返事の前のタイムアウトで `actionImpl()` が呼ばれないことを確かめる。テストの中で `CoachAgent` を組み立てられなければ、実際の試合だけで確かめ、実装の節に書く。
+- 実際の試合 (S3): scratchpad で rcssserver (develop) と helios-base (develop) をビルドし、`server::synch_mode=true` で、変更の前と後の librcsc で試合を動かす。コーチが受け取る `(error only_init_allowed_on_init_port)` の数を比べる。
+- `RELEASE_NOTES.md` に項目を足す。
+
+### 4.2 Phase 2: `librcsc.so` に入るパスと公開する記号
+
+#### 4.2.1 設計
+
+- `CMakeLists.txt`: 最初の `add_subdirectory` の前に、`check_cxx_compiler_flag( -fmacro-prefix-map=/a=b ... )` で確かめてから、`-fmacro-prefix-map=$<TARGET_PROPERTY:SOURCE_DIR>/=` を付ける (Issue #136 の案)。ソースの木の最上位の対応 (`-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=`) も足す (S4)。複数の対応が合うときにどれが効くかを試して、順を決める。
+- `rcsc/player/free_message.h`・`rcsc/common/free_message_parser.h`: `__FILE__ << ':' << __LINE__` を、`"(FreeMessage::toString) "` のような固定の文字列に替える (S4)。
+- simdjson (S5):
+  - `rcsc/rcg/parser_simdjson.cpp`: 標準のヘッダを先に読み込み、`#include "simdjson/simdjson.h"` を `#pragma GCC visibility push(hidden)`・`pop` で囲む。`ParserSimdJSON::Impl` に `visibility( "hidden" )` を付ける。
+  - `rcsc/rcg/CMakeLists.txt`: `simdjson/simdjson.cpp` に、ソースの属性で `-fvisibility=hidden -fvisibility-inlines-hidden` を付ける。
+  - `rcsc/rcg/Makefile.am`: `simdjson/simdjson.cpp` を別の convenience library にしてフラグを付け、`librcsc_rcg.la` に入れる。
+  - Clang でも同じ `#pragma` とフラグが使えることを確かめる。
+- 新しいスクリプト `test/check_library_contents.sh <ライブラリ> <ソースの木>`:
+  - `nm -D --defined-only` で、simdjson の記号を公開していないことを確かめる。
+  - strip した写しに、ソースの木のパスを含む文字列がないことを確かめる。
+  - CI の CMake と Autotools の job で動かす。手元でも動かせるようにし、`docs/build.md` に使い方を書く。
+- `RELEASE_NOTES.md` に項目を足す。
+
+### 4.3 Phase 3: 所有を生ポインタで受け渡す API の置き換え
+
+#### 4.3.1 設計
+
+- `rcsc/player/world_model.h`・`.cpp`: `getPlayers( const PlayerPredicate & )`、`getPlayers( AbstractPlayerObject::Cont &, const PlayerPredicate & )`、`countPlayer( const PlayerPredicate & )` を足す。生ポインタの形は、`std::unique_ptr` で受けてから参照の形を呼ぶようにし、`[[deprecated( "..." )]]` を付ける。メッセージには新しい書き方を書く (S7)。
+- `rcsc/player/abstract_player_object.h`・`.cpp`: `get_minimum_evaluation( const Cont &, const PlayerEvaluator & )`・`get_maximum_evaluation()` を足し、生ポインタの形に `[[deprecated]]` を付ける。
+- `rcsc/player/player_evaluator.h`: `PlayerEvaluatorComparator( const PlayerEvaluator & )` を足す (所有しない)。生ポインタの形に `[[deprecated]]` を付ける。
+- `rcsc/player/player_predicate.h`: `AndPlayerPredicate`・`OrPlayerPredicate` に、2 つ以上の子を `const PlayerPredicate &` で受け取るコンストラクタを、`NotPlayerPredicate` に 1 つの子を受け取るコンストラクタを足す。子は `clone()` で写して持つ。生ポインタのコンストラクタに `[[deprecated]]` を付ける (S7)。
+- `rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`: S9 のとおり。
+- 文書のコメント (「dynamically allocated object」など) を直す。`RELEASE_NOTES.md` に、新しい書き方の例と、古い形を後の版で消すことを書く。
+- 利用側への影響は §4.6。
+
+### 4.4 Phase 4: オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値
+
+#### 4.4.1 設計
+
+- `rcsc/param/param_map.h`・`.cpp` (S10): `ValuePtr` に `std::vector< std::string > *` を足し、`IsSwitch`・`ValueParser`・`PointerCheck`・`ValuePrinter` に対応する。既定の値と出力の区切りは §3.3 で決める。
+- `rcsc/gz/gzread_file.cpp` (S11): 通常のファイルかを確かめ、例外を捕まえる。
+- `rcsc/rcg/types.cpp` (S12): §2.5 の既定値を、rcssserver (develop) のソースに合わせる。合わせた値の一覧を、実装の節に書く。
+- テスト:
+  - `run_test_param_map` (`rcsc/param/test_param_map.cpp`、新規): 同じオプションを複数回渡したときの値の並び、設定ファイルとコマンドラインの両方で渡したとき、既存の型のオプションが今までどおり読めること。
+  - 既存の `run_test_gzread_file` に足す: ディレクトリを渡すと false を返し、例外を出さないこと。
+  - 既存の `run_test_rcg_types` に足す: 合わせた既定値。
+- `RELEASE_NOTES.md` に項目を足す。
+
+### 4.5 Phase 5: 古いファイル、`example/`、doxygen の警告の整理
+
+#### 4.5.1 設計
+
+- ビルドに入らない古いファイル (todo.md の記録): `rcsc/coach/clang_manager.*`、`player_change_state.*`、`cycle_data.*`、`soccer_adviser.h`、`rcsc/player/player_object_updater.*`、`intercept_simulator_self_v7.*`、`intercept_simulator_self_v13.*`、`action_types.h`、`ball_state.*`、`rcsc/common/soccer_condition.*`、`rcsc/geom/segment_intersection.*`、`test_qhull_delaunay.cpp`、`test_qhull_voronoi.cpp`、`rcsc/rcsc.h`。消すか `obsolete/` に移すかは §3.3 で決める。`rcsc/geom/Makefile.am` のコメントアウトした qhull のテストの行も消す。消す前に、利用側 3 つが読み込んでいないことを確かめる (2026-12-21 に grep で確かめた限りでは、読み込んでいない)。
+- `example/` (S13): 今の API (`rcsc::rcg::Parser`、`Handler`、`rcsc::gzifstream` など) で書き直し、`example/Makefile.am` のリンクを `librcsc.la` にする。`example/CMakeLists.txt` を足し、`LIBRCSC_BUILD_EXAMPLES` (既定は OFF) で `add_subdirectory` する。CI の CMake の job でオプションを ON にし、Autotools の job で `--enable-example` を付ける。`docs/build.md` に書く。
+- doxygen (S14): `Doxyfile.in` の `EXCLUDE` に `rcsc/rcg/simdjson` を入れる。知らないコマンドと引数の説明の誤りを直す。変更の前と後の警告の数を、実装の節に書く。
+- `RELEASE_NOTES.md` に項目を足す。
+
+### 4.6 利用側への影響
+
+- Phase 1: 挙動の修正だけで、利用側の変更は要らない。コーチは、初期化の返事を受け取る前に `actionImpl()` を呼ばなくなる。
+- Phase 2: simdjson の記号を公開しなくなる。利用側は simdjson を直接使っていない (§2.3)。
+- Phase 3: 述語と評価関数の生ポインタの形を呼ぶ所で、`[[deprecated]]` の警告が出る (helios-base 1 か所、helios 6 か所の見込み)。ビルドは通る。`CoachPlayerObject::clone()` の戻り値の型が変わるが、利用側は呼んでいない。
+- Phase 3・4: `CoachWorldState`、`OnlineClient` (Phase 1)、`ParamEntity` などの並びや、`ValuePtr` を受け取る関数の記号が変わる。LIB-01 の後の librcsc と同じく、利用側は再ビルドする前提とする。SOVERSION は 20 のまま。
+- 追従 (S8): helios-base と helios に、`[LIB-02] Follow-up: 述語と評価関数を生ポインタで渡す呼び出しの置き換え` の Issue を作った (helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 )。Phase 3 の Issue に blocked by を付けた (計画 Issue のサブ Issue にはしない)。
+
+## 5. Phase
+
+| # | 作業 | 完了条件 |
+|---|---|---|
+| 1 | オンラインのクライアントの送り先の修正 (§4.1) | `run_test_online_client` が通り、変更の前のコードでは送り先の項目が失敗する。変更の後の試合で、コーチが `(error only_init_allowed_on_init_port)` を受け取らない。すべてのテストが通る |
+| 2 | `librcsc.so` に入るパスと公開する記号 (§4.2) | CMake と Autotools の両方で、`test/check_library_contents.sh` が通る (simdjson の記号 0 個、ソースの木のパス 0 個)。CI で同じ確かめが通る。すべてのテストが通る |
+| 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3) | 新しい形のテストが通る。librcsc のビルドで警告が 0 件。利用側 3 つが新しい librcsc でビルドでき、`[[deprecated]]` の警告が §2.4 の呼び出しの所だけに出る |
+| 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4) | `run_test_param_map` と、足したテストが通る。変更の前のコードでは、`gzread_file()` のディレクトリの項目が失敗する |
+| 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5) | CI で `example/` が CMake と Autotools の両方でビルドできる。doxygen の警告から simdjson と書き誤りの分がなくなる。`make distcheck` を含むすべてのテストが通る |
+
+## 6. テスト
+
+- 既存のテスト: CTest (ユニットテスト、`install`、`installed_headers`、`find_package`、`installed_tools`)、`make check`、`make distcheck`。各 Phase で、両方のビルドを警告 0 件で通す。
+- 新しいテスト (CppUnit。CMake と Autotools の両方で作り、CI で動かす。`docs/build.md` のテストの一覧に足す):
+  - `run_test_online_client` (Phase 1)。
+  - Phase 3 の新しい形のテスト。`WorldModel` を組み立てずに確かめられる範囲 (合成の述語、評価関数、比較器) を、テスト用の述語と評価関数で確かめる。テストの置き場所 (新しいプログラムか、既存のものに足すか) は Phase 3 で決める。
+  - `run_test_param_map` (Phase 4)。既存の `run_test_gzread_file`・`run_test_rcg_types` に足す (Phase 4)。
+- 新しいスクリプト: `test/check_library_contents.sh` (Phase 2。CI でも動かす)。
+- 新しいテストは、変更の前のコードで動かし、直す不具合の項目だけが失敗することを確かめる (LIB-01 と同じ)。
+- 手元の確かめ:
+  - 実際の試合 (Phase 1、Phase 3): scratchpad で rcssserver (develop) と helios-base (develop) をビルドして動かす。
+  - 利用側のビルド (Phase 3): soccerwindow2、helios-base、helios を scratchpad に写し、一時の prefix にインストールした librcsc でビルドする。元のクローンは変えない。
+  - doxygen の警告の数 (Phase 5)。
+
+## 7. 変更するファイル (見込み)
+
+- Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`
+- Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`
+- Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト
+- Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`
+- Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ
+- 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
+
+## 8. 対象外
+
+この章の項目は、`docs/todo.md` にも記録した (2026-12-21)。
+
+- `PlayerAgent` の、生ポインタで所有を受け取る API (`setNeckAction()` など。S6)。
+- 述語と評価関数の、生ポインタの形の API を消すこと。利用側 (helios-base、helios) が追従した後に行う。
+- doxygen の、説明のないものの警告 (2176 件。S14)。
+- §2.6 で「残す」とした todo.md の項目。
+
+## 9. 記録
+
+### 2026-12-21: 計画を作成した
+
+- 依頼: Issue #135、#136、#137 に対応し、`docs/todo.md` の項目のうち対応できるものをあわせて対応する (D1)。todo.md の項目にチェックボックスを付け、古くなった項目を消す (D2)。
+- #135 は、コードを読み、コーチの `handleTimeout()` が初期化の返事の前に `action()` を呼べることを見つけた (§2.1)。選手とトレーナーは初期化の前に動かない。
+- #137 と todo.md の生ポインタの項目について、利用側の呼び出しを数えた (§2.4)。`PlayerAgent` の API は呼び出しが多いため、対象外にする案にした (S6)。
+- rcg のパラメータの既定値を rcssmonitor (develop `0431964`) と比べ、45 の値が違うことを確かめた (§2.5)。比べるスクリプトは `.tmp/plan-param-defaults.sh`。
+- todo.md の項目を分類した (§2.6)。todo.md を次のとおり書き直した。
+  - 冒頭に書き方を書き、項目をチェックボックスのリストにした (D2)。1 つの項目に 1 つの作業を書くことにし、まとめて書いていた生ポインタの 3 つの作業と、doxygen の警告 (この計画で対応する分と、説明のないもの) を、別の項目に分けた。
+  - LIB-01 の Phase 3 で対応した 3 つの項目に、チェックを入れた。
+  - 古くなった 3 つの項目を消した: soccerwindow2 で `gzread_file()` に替えること (soccerwindow2 で対応した)、`rcsc/net` の `htons` などを残したこと (LIB-01 の D6 に残る決定の記録)、`.cpp` に残した調整値と既定値 (LIB-01 の D19 に残る決定の記録)。
+  - この計画で対応する項目に、その旨を書き足した。§8 の項目を足した。
+- 計画の確認で、todo.md のチェックを入れた項目を消す時機と、CLAUDE.md に書くことを決めた (D3)。S6・S13 の案とブランチの名前は、案のとおりにした (D4)。
+- 確認の後、追従 Issue の本文のために利用側の呼び出しの場所を調べ直し、§2.4 を直した。初めの数には、利用側が自前で定義した同じ名前の関数 (`get_minimum_evaluation()`) と API (helios-base の `PredictState::getPlayers()`) が入っていた。librcsc の生ポインタの形を呼ぶのは、helios-base 1 か所、helios 6 か所である。
+
+この後: ユーザの確認を受けて計画を確定し、計画 ID を振って、計画 Issue、Phase 1〜5 のサブ Issue、helios-base と helios の追従 Issue を作る。Phase 1 は、ユーザの確認を受けてから始める。
+
+### 2026-12-21: 計画を確定した
+
+- 計画 ID を LIB-02 とした (このリポジトリで 2 つ目の計画 Issue)。
+- ユーザが GitHub で `feature/maintenance` を `develop` の `7d3f873` から作った。
+- 計画 Issue、Phase 1〜5 のサブ Issue、helios-base と helios の追従 Issue を作り、Project に追加した。冒頭の表と「Phase と Issue」の表、§4.6 に書いた。追従 Issue は、Phase 3 の Issue に blocked by を付けた (S8)。
+
+この後: Phase 1 を、ユーザの確認を受けてから始める。
