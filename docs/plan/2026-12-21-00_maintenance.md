@@ -14,7 +14,7 @@
 
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
-| 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | — | https://github.com/helios-base/librcsc/issues/139 |
+| 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | 4.1.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/139 |
 | 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | — | https://github.com/helios-base/librcsc/issues/140 |
 | 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/141 |
 | 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、S10、S11、S12) | — | https://github.com/helios-base/librcsc/issues/142 |
@@ -146,7 +146,7 @@
 
 ### 3.3 Phase の初めに決めること
 
-- Phase 1: 実際の試合の本数と条件。Issue #135 では 11 本で 22 のコーチのうち 7 つに起きたため、変更の前と後で 10 本ずつを目安にする。
+- Phase 1: 実際の試合の本数と条件。Issue #135 では 11 本で 22 のコーチのうち 7 つに起きたため、変更の前と後で 10 本ずつを目安にする。(2026-12-21 に決めた) 試合は前半だけの 200 サイクル (`server::half_time=20`) にし、変更の前で 10 本、後で 30 本動かした。変更の前の発生率が 10% と低かったため、後の本数を増やした (4.1.2)。
 - Phase 4: `std::vector< std::string >` のオプションに既定の値があるとき、最初に値が現れたら既定の値を消すか、後ろに足すか。値を出力するとき (`printValue()`) の区切り。
 - Phase 5: ビルドに入らない古いファイル (§4.5) を消すか、`obsolete/` に移すか。
 
@@ -170,6 +170,27 @@
   - コーチについては、`CoachAgent` を継いだテスト用のクラスで、初期化の返事の前のタイムアウトで `actionImpl()` が呼ばれないことを確かめる。テストの中で `CoachAgent` を組み立てられなければ、実際の試合だけで確かめ、実装の節に書く。
 - 実際の試合 (S3): scratchpad で rcssserver (develop) と helios-base (develop) をビルドし、`server::synch_mode=true` で、変更の前と後の librcsc で試合を動かす。コーチが受け取る `(error only_init_allowed_on_init_port)` の数を比べる。
 - `RELEASE_NOTES.md` に項目を足す。
+
+#### 4.1.2 実装 (2026-12-21)
+
+- `rcsc/coach/coach_agent.cpp`: `handleTimeout()` は、サーバが落ちたかの判定 (`server_wait_seconds` を超えたとき) の後、`world().ourSide()` が `NEUTRAL` の間は戻る。`doCheckBall()` は、その後に同じ条件 (`server_wait_seconds` を超えたとき) で送る。サーバが落ちたかの判定と、その順は変えていない (S1)。
+- `rcsc/common/online_client.h`・`.cpp`: メンバ `M_init_address` (初期化の送り先) と `M_server_address` (今の送り先) を足した。`connectTo()` で両方をソケットの送り先にし、`sendMessage()` は `M_server_address` へ送る。`receiveMessage()` は、送り元が `M_init_address` と違うときだけ、`M_server_address` を送り元に替える (S2)。`UDPSocket` は変えていない。`online_client.h` は `rcsc/net/host_address.h` を読み込む (pimpl の小さなヘッダ)。
+- テスト:
+  - `run_test_online_client` (`rcsc/common/test_online_client.cpp`、新規): 2 つのテスト。専用のポートからの返事の後のコマンドが専用のポートに届くこと。その後、初期化のポートからエラーを受け取っても、次のコマンドが専用のポートに届くこと。
+  - `run_test_coach_agent` (`rcsc/coach/test_coach_agent.cpp`、新規): `CoachAgent` を継いだテスト用のクラスで、127.0.0.1 の UDP のソケットをサーバにする。2 つのテスト。初期化の返事の前のタイムアウト (`use_eye` が on) で、`actionImpl()` が呼ばれず、コマンドも送られないこと。返事の後は `(eye on)` を送り、タイムアウトで `actionImpl()` が呼ばれること。`use_eye` が off のとき、返事の前に `server_wait_seconds` を超えても `check_ball` を送らず、その 2 倍を超えるとサーバをあきらめること。
+  - Autotools では、librcsc.la が後でビルドされるため、既存のテストと同じく convenience library を並べてリンクした。
+- Phase の中で決めたこと:
+  - アドレスとポートの比べには、既存の `HostAddress::equals()` (IPv4 のアドレスとポートを比べる) を使い、関数は足さなかった。
+  - コーチのテストは、`rcsc/common` のテストでは `rcsc/coach` の convenience library がまだないため (Autotools)、別のプログラム `run_test_coach_agent` にして `rcsc/coach` に置いた。
+  - 試合の条件 (§3.3): 前半だけの 200 サイクル、変更の前 10 本、後 30 本。helios-base のコーチの `interval_msec` は 50 (`coach.conf`) で、初期化の返事が 50 ms より遅れると、最初のタイムアウトで `action()` が動く条件になる。Issue と同じく、コーチがサイクル 0 にチームの画像を送るよう、`start.sh --team-graphic` で起動した。
+- コミットの前に確かめたこと (GCC 13.3、CMake 3.28、CppUnit 1.15.1。ビルドと試合は scratchpad で行った):
+  - 新しいテストを変更の前のコードで動かし、直す不具合の項目だけが失敗することを確かめた (`run_test_online_client` は 2 つのうち初期化のポートからのエラーの後の項目、`run_test_coach_agent` は 2 つとも)。
+  - CMake: 警告 0 件。`ctest` は 25 件すべて通った。
+  - Autotools (作業ツリーの写し): コンパイラの警告は 0 件 (前からの libtool の警告 `-version-info` が 8 件)。`make check` は 21 件すべて通った。`make distcheck` (`--enable-unit-test`) が通った。
+  - 実際の試合 (rcssserver develop `9029fb5`、helios-base develop `b83962d` を C++20 にした写し。`server::synch_mode=true`、`server::auto_mode=true`): §2.1 の見立てを確かめるため、librcsc の写しにだけ、コーチが初期化の返事の前に `action()` を動かしたら標準エラーに印を出す一時的な行を入れた (リポジトリのファイルは変えていない)。
+    - 変更の前 (10 本、20 のコーチ): 2 つのコーチが `(error only_init_allowed_on_init_port)` を 32 個ずつ受け取った (最初に送ったチームの画像の 32 タイル)。その 2 つは、どちらも初期化の返事の前に `action()` を動かしていた。ほかの 18 のコーチは、どちらもなかった。ログの順は、印、チームの画像 32 タイルの送信、エラー 32 個、`(ok eye on)`、次のサイクルからの送信で、Issue の記述と同じだった。§2.1 の見立てのとおりである。
+    - 変更の後 (30 本、60 のコーチ): エラーを受け取ったコーチも、初期化の返事の前に `action()` を動かしたコーチもなかった。どの試合もサーバが最後まで進み、60 のコーチすべてが `(ok eye on)` を受け取り、チームの画像を送り終えた。
+    - 試合に使ったスクリプトは `.tmp/lib02-p1-game-build.sh`、`.tmp/lib02-p1-game.sh`、`.tmp/lib02-p1-game-check.sh` (Git の管理外)。
 
 ### 4.2 Phase 2: `librcsc.so` に入るパスと公開する記号
 
@@ -244,7 +265,7 @@
 
 - 既存のテスト: CTest (ユニットテスト、`install`、`installed_headers`、`find_package`、`installed_tools`)、`make check`、`make distcheck`。各 Phase で、両方のビルドを警告 0 件で通す。
 - 新しいテスト (CppUnit。CMake と Autotools の両方で作り、CI で動かす。`docs/build.md` のテストの一覧に足す):
-  - `run_test_online_client` (Phase 1)。
+  - `run_test_online_client` (Phase 1)。(2026-12-21、Phase 1 で足した) `run_test_coach_agent` (Phase 1。4.1.2)。
   - Phase 3 の新しい形のテスト。`WorldModel` を組み立てずに確かめられる範囲 (合成の述語、評価関数、比較器) を、テスト用の述語と評価関数で確かめる。テストの置き場所 (新しいプログラムか、既存のものに足すか) は Phase 3 で決める。
   - `run_test_param_map` (Phase 4)。既存の `run_test_gzread_file`・`run_test_rcg_types` に足す (Phase 4)。
 - 新しいスクリプト: `test/check_library_contents.sh` (Phase 2。CI でも動かす)。
@@ -256,7 +277,7 @@
 
 ## 7. 変更するファイル (見込み)
 
-- Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`
+- Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`。(2026-12-21、Phase 1 で足した) `rcsc/coach/test_coach_agent.cpp` (新規)、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
 - Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`
 - Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト
 - Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`
@@ -297,3 +318,13 @@
 - 計画 Issue、Phase 1〜5 のサブ Issue、helios-base と helios の追従 Issue を作り、Project に追加した。冒頭の表と「Phase と Issue」の表、§4.6 に書いた。追従 Issue は、Phase 3 の Issue に blocked by を付けた (S8)。
 
 この後: Phase 1 を、ユーザの確認を受けてから始める。
+
+### 2026-12-21: Phase 1 を実装した
+
+- 作業する PC を替えた。新しい PC でも、ブランチは `origin/feature/maintenance` と同じで、GCC・CMake・CppUnit の版は前と同じだった。
+- テストを先に書いて変更の前のコードで動かし、直す不具合の項目だけが失敗することを確かめた (4.1.2)。
+- コーチが初期化の返事の前にタイムアウトで `action()` と `check_ball` を送らないようにし (S1)、`OnlineClient` が初期化のポートからのメッセージで送り先を戻さないようにした (S2)。テスト `run_test_online_client` と `run_test_coach_agent` を足した。
+- scratchpad で rcssserver と helios-base の同期モードの試合を動かした。変更の前は 20 のコーチのうち 2 つがエラーを受け取り、その 2 つだけが初期化の返事の前に `action()` を動かしていた (§2.1 の見立てのとおり)。変更の後は 60 のコーチのどれもエラーを受け取らなかった (§3.3、4.1.2)。
+- CMake (警告 0 件、`ctest` 25 件)、Autotools (コンパイラの警告 0 件、`make check` 21 件、`make distcheck`) が通った。
+
+この後: Phase 1 の CI の結果を確かめ、ユーザの確認を受ける。Phase 2 は、ユーザの確認を受けてから始める。

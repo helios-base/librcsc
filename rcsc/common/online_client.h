@@ -33,6 +33,7 @@
 #define RCSC_COMMON_ONLINE_CLIENT_H
 
 #include <rcsc/common/abstract_client.h>
+#include <rcsc/net/host_address.h>
 
 #include <fstream>
 
@@ -48,6 +49,10 @@ class UDPSocket;
    - supplies UDP connection interfece to the rcssserver.
    - bridges socket event to the agent.
    - supplies an automated gzip compressor/decompressor.
+
+  The messages are sent to the initial port of the server (the port given to
+  connectTo()) until a message arrives from another port, the port dedicated to
+  this client. A message from the initial port does not change the destination.
  */
 class OnlineClient
     : public AbstractClient {
@@ -55,6 +60,12 @@ private:
 
     //! udp connection
     std::shared_ptr< UDPSocket > M_socket;
+
+    //! the initial port of the server, given to connectTo()
+    HostAddress M_init_address;
+
+    //! the destination of the messages
+    HostAddress M_server_address;
 
     //! output file for offline logging
     std::ofstream M_offline_out;

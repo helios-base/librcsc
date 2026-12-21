@@ -156,6 +156,9 @@ OnlineClient::connectTo( const char * hostname,
         return false;
     }
 
+    M_init_address = M_socket->peerAddress();
+    M_server_address = M_init_address;
+
     setServerAlive( true );
     return true;
 }
@@ -177,7 +180,8 @@ OnlineClient::sendMessage( const char * msg )
     if ( ! M_sent_message.empty() )
     {
         return M_socket->writeDatagram( M_sent_message.data(),
-                                        M_sent_message.length() );
+                                        M_sent_message.length(),
+                                        M_server_address );
     }
 
     return 0;
@@ -202,10 +206,21 @@ OnlineClient::receiveMessage()
         return 0;
     }
 
-    int n = M_socket->readDatagram( msg, MAX_MESG );
+    HostAddress from;
+    int n = M_socket->readDatagram( msg, MAX_MESG, &from );
 
     if ( n > 0 )
     {
+        // The server replies to the init command from the port dedicated to this client,
+        // and the later messages are sent there. The server sends from the initial port
+        // only the errors to the messages sent there by mistake. Such an error must not
+        // switch the destination back to the initial port, where the server rejects
+        // every command. (docs/plan/2026-12-21-00_maintenance.md 4.1, S2)
+        if ( ! from.equals( M_init_address ) )
+        {
+            M_server_address = from;
+        }
+
         decompress( msg, n );
 
         if ( M_offline_out.is_open() )

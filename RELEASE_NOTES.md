@@ -307,3 +307,14 @@ Each item has the date when the change was made.
   - Fixed `#ifdef HAVE_CONFIG` (for `HAVE_CONFIG_H`) in 11 files of `rcsc/geom`, which did not include `config.h`.
   - Tests: `test/check_config_macros.sh` checks that `config.h` defines the `HAVE_` macros used by the sources
     (run by the CI for both builds; see `docs/build.md`).
+- (2026-12-21) The destination of the online clients (`docs/plan/2026-12-21-00_maintenance.md`, Phase 1, Issue #135):
+  - Fixed the online coach that sometimes sent its first commands (e.g. the tiles of the team graphic) to the initial port of rcssserver,
+    which rejected all of them by `(error only_init_allowed_on_init_port)`.
+    The coach decided its action by the timeout before the reply to the init command arrived.
+    `rcsc::CoachAgent` no longer decides its action or sends `check_ball` by the timeout before the reply to the init command;
+    it still gives up the server after `server_wait_seconds`.
+  - `rcsc::OnlineClient` (the players, the coach and the trainer) no longer changes the destination of its messages back to the initial port
+    when it receives a message from there (such as the error above). It sends the messages to the initial port given to `connectTo()`
+    until a message arrives from the port dedicated to the client, and to that port after that.
+  - The data members of `rcsc::OnlineClient` changed. Programs built with an older librcsc have to be rebuilt.
+  - Tests: added `run_test_online_client` and `run_test_coach_agent`, which use UDP sockets on 127.0.0.1 as the server.
