@@ -62,8 +62,8 @@ public:
       \brief parse input stream
       \param is reference to the imput stream (usually ifstream/gzifstream).
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
     */
     bool parse( std::istream & is,
                 Handler & handler ) const override;
@@ -73,8 +73,8 @@ private:
       \brief parse data block.
       \param is reference to the imput stream (usually ifstream).
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
 
       First, check the type of data mode.
       Second, call each data item parsing method.

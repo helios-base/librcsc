@@ -257,6 +257,8 @@ convert( const PlayerT & from,
 /*-------------------------------------------------------------------*/
 /*!
   \brief convert player_t to PlayerT
+  \param side team side of the player
+  \param unum uniform number of the player
   \param from source variable
   \param to destination variable
 */

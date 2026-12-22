@@ -1565,7 +1565,7 @@ public:
 
     /*!
       \brief construct with the geometry object
-      \param geom geometry object for checking
+      \param region geometry object for checking
     */
     ContainsPlayerPredicate( const T & region )
         : M_region( region )

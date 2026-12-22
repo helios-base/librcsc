@@ -128,14 +128,14 @@ public:
   \class CoachInitCommand
   \brief initial connection command for coach
 
-  <pre>
+  \verbatim
   Format:
   <- (init <teamname> (version <ver>))
   Response:
   -> (init l ok) | (init r ok)  : version 6.0 or later
   -> (init ok)
   -> (error no_such_team_or_already_have_coach)
-  </pre>
+  \endverbatim
 */
 class CoachInitCommand
     : public CoachCommand {
@@ -185,10 +185,10 @@ public:
   \class CoachByeCommand
   \brief command to disconnect
 
-  <pre>
+  \verbatim
   Format:
   <- (bye)
-  </pre>
+  \endverbatim
 */
 class CoachByeCommand
     : public CoachCommand {
@@ -232,14 +232,14 @@ public:
   \class CoachCheckBallCommand
   \brief command to require ball status
 
-  <pre>
+  \verbatim
   Format:
   <- (check_ball)
   Response:
   -> (ok check_ball <ball_info>)
 
   ball_info :- "in_field" | "goal_l" | "goal_r" | "out_of_field"
-  </pre>
+  \endverbatim
 */
 class CoachCheckBallCommand
     : public CoachCommand {
@@ -283,12 +283,12 @@ public:
   \class CoachLookCommand
   \brief commad to require field status
 
-  <pre>
+  \verbatim
   Format:
   <- (look)
   Response:
   (ok look TIME GOAL_INFO BALL_INFO PLAYER_INFO ...)
-  </pre>
+  \endverbatim
 */
 class CoachLookCommand
     : public CoachCommand {
@@ -332,12 +332,12 @@ public:
   \class CoachTeamNamesCommand
   \brief command to require team names
 
-  <pre>
+  \verbatim
   Format:
   <- (team_names)
   Response;
   -> (ok team_names (team l TEAM_NAME) (team r TEAM_NAME))
-  </pre>
+  \endverbatim
 */
 class CoachTeamNamesCommand
     : public CoachCommand {
@@ -381,12 +381,12 @@ public:
   \class CoachEyeCommand
   \brief command to enable/disable coach's eye
 
-  <pre>
+  \verbatim
   Format:
   <- (eye on) | (eye off)
   Response:
   -> (ok eye on) | (ok eye off)
-  </pre>
+  \endverbatim
 */
 class CoachEyeCommand
     : public CoachCommand {
@@ -433,7 +433,7 @@ public:
   \class CoachChangePlayerTypeCommand
   \brief command to change player type
 
-  <pre>
+  \verbatim
   Format:
   <- (change_player_type <unum> <typeid>)
   Response:
@@ -445,7 +445,7 @@ public:
   -> (warning no_such_player)
   -> (warning cannot_change_goalie)
   -> (warning max_of_that_type_on_field)
-  </pre>
+  \endverbatim
 */
 class CoachChangePlayerTypeCommand
     : public CoachCommand {
@@ -496,7 +496,7 @@ public:
   \class CoachChangePlayerTypesCommand
   \brief command to change player type
 
-  <pre>
+  \verbatim
   Format:
   <- (change_player_types [(<unum> <typeid>)]+)
   Response:
@@ -508,7 +508,7 @@ public:
   -> (warning no_such_player)
   -> (warning cannot_change_goalie)
   -> (warning max_of_that_type_on_field)
-  </pre>
+  \endverbatim
 */
 class CoachChangePlayerTypesCommand
     : public CoachCommand {
@@ -571,7 +571,7 @@ public:
   \brief freeform message command
 
   Old version:
-  <pre>
+  \verbatim
   Format:
   <- (say <msg>)
   Response:
@@ -579,13 +579,13 @@ public:
   -> (error could_not_parse_say)
   -> (error said_too_many_****_messages)
   -> (warning cannot_say_while_playon) [only v7-]
-  </pre>
+  \endverbatim
 
   New version:
-  <pre>
+  \verbatim
   Format:
   <- (say (freeform "<msg>"))
-  </pre>
+  \endverbatim
 */
 class CoachFreeformCommand
     : public CoachCommand {
@@ -602,7 +602,8 @@ private:
 public:
     /*!
       \brief construct with message string.
-      \param clang_msg reference to the clang message instance
+      \param version client version
+      \param message reference to the message string
      */
     CoachFreeformCommand( const double & version,
                           const std::string & message )
@@ -642,7 +643,7 @@ public:
   \class CoachTeamGraphicCommand
   \brief command to send a tile of xpm team graphic
 
-  <pre>
+  \verbatim
   Format:
   <- (team_graphic (<x> <y> "<xpmline>" ... "<xpmline>"))
   Response:
@@ -651,7 +652,7 @@ public:
   -> (warning invalid_tile_location)
   -> (warning invalid_tile_size)
   -> (error illegal_command_form)
-  </pre>
+  \endverbatim
 */
 class CoachTeamGraphicCommand
     : public CoachCommand {
@@ -703,13 +704,13 @@ public:
   \class CoachCompressionCommand
   \brief command to set message compression level
 
-  <pre>
+  \verbatim
   Format:
   <- (compression <level>)
   Response:
   -> (ok compression <level>)
   -> (warning compression_unsupported)
-  </pre>
+  \endverbatim
 */
 class CoachCompressionCommand
     : public CoachCommand {
@@ -756,10 +757,10 @@ public:
   \class CoachDoneCommand
   \brief command to send done command for (think) message in synch_mode
 
-  <pre>
+  \verbatim
   Format:
   <- (done)
-  </pre>
+  \endverbatim
 */
 class CoachDoneCommand
     : public CoachCommand {

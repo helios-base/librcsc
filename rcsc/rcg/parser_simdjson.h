@@ -77,8 +77,8 @@ public:
       \brief parse input stream
       \param is reference to the imput stream (usually ifstream/gzifstream).
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
     */
     bool parse( std::istream & is,
                 Handler & handler ) const override;
@@ -90,8 +90,8 @@ public:
       \param data the whole game log in memory
       \param size the size of data
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected, or handler.handleLogVersion() returns false.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected, or handler.handleLogVersion() returns false.
     */
     bool parse( const char * data,
                 const std::size_t size,
@@ -102,8 +102,8 @@ public:
       \brief assume to parse one monitor packet.
       \param input the data string
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
 
       First, check the type of data mode.
       Second, call each data item parsing method.

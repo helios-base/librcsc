@@ -58,8 +58,8 @@ struct LineRef {
 };
 
 /*!
-  \brief split the data into lines, as std::getline() does: '\n' ends a
-  line (a '\r' before it stays in the line), and a '\n' at the end of the
+  \brief split the data into lines, as std::getline() does: '\\n' ends a
+  line (a '\\r' before it stays in the line), and a '\\n' at the end of the
   data does not make an empty line after it.
   \param data the data
   \param size the size of data

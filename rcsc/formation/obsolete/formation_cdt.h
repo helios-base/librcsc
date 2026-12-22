@@ -101,7 +101,6 @@ public:
 
     /*!
       \brief create default formation. assign role and initial positions.
-      \return snapshow variable for the initial state(ball pos=(0,0)).
     */
     virtual
     void createDefaultData();

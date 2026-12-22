@@ -127,12 +127,12 @@ public:
   \class PlayerInitCommand
   \brief player's init command
 
-  <pre>
+  \verbatim
   Format:
   <- (init <teamname>[ (version <ver>)[ (goalie)]])
   Response:
   -> (init <side> <unum> <playmode>)
-  </pre>
+  \endverbatim
 */
 class PlayerInitCommand
     : public PlayerCommand {
@@ -184,12 +184,12 @@ public:
   \class PlayerReconnectCommand
   \brief reconnect command
 
-  <pre>
+  \verbatim
   Format:
   <- (reconnect <teamname> <unum>)
   Response:
   -> (reconnect <side> <playmode>)
-  </pre>
+  \endverbatim
 */
 class PlayerReconnectCommand
     : public PlayerCommand {
@@ -237,10 +237,10 @@ public:
   \class PlayerByeCommand
   \brief player's disconnect command
 
-  <pre>
+  \verbatim
   Format:
   <- (bye)
-  </pre>
+  \endverbatim
 */
 class PlayerByeCommand
     : public PlayerCommand {
@@ -408,11 +408,11 @@ public:
   \class PlayerMoveCommand
   \brief player's move command
 
-  <pre>
+  \verbatim
   Format:
   <- (move <x> <y>)
   <- (move (<x> <y>))
-  </pre>
+  \endverbatim
 */
 class PlayerMoveCommand
     : public PlayerBodyCommand {
@@ -472,11 +472,11 @@ public:
   \class PlayerDashCommand
   \brief player's dash command
 
-  <pre>
+  \verbatim
   Format:
   <- (dash <power>)
      (dash <power> <dir>)
-  </pre>
+  \endverbatim
 */
 class PlayerDashCommand
     : public PlayerBodyCommand {
@@ -578,11 +578,11 @@ public:
   \class PlayerDashCommand
   \brief player's dash command
 
-  <pre>
+  \verbatim
   Format:
   <- (dash <power> <dir>)
   <- (dash (<lr> <power> <dir>))
-  </pre>
+  \endverbatim
 */
 class PlayerLegDashCommand
     : public PlayerLegCommand {
@@ -654,10 +654,10 @@ public:
   \class PlayerTurnCommand
   \brief turn command
 
-  <pre>
+  \verbatim
   Format:
   <- (turn <moment>)
-  </pre>
+  \endverbatim
 */
 class PlayerTurnCommand
     : public PlayerBodyCommand {
@@ -714,10 +714,10 @@ public:
   \class PlayerKickCommand
   \brief kick command
 
-  <pre>
+  \verbatim
   Format:
   <- (kick <power> <dir>)
-  </pre>
+  \endverbatim
 */
 class PlayerKickCommand
     : public PlayerBodyCommand {
@@ -785,10 +785,10 @@ public:
   \class PlayerCatchCommand
   \brief goalie's catch command
 
-  <pre>
+  \verbatim
   Format:
   <- (catch <dir>)
-  </pre>
+  \endverbatim
 */
 class PlayerCatchCommand
     : public PlayerBodyCommand {
@@ -844,11 +844,11 @@ public:
   \class PlayerTackleCommand
   \brief player's tackle command
 
-  <pre>
+  \verbatim
   Format:
   <- (tackle <power_or_dir>)
   <- (tackle <power_or_dir> <foul>)
-  </pre>
+  \endverbatim
 */
 class PlayerTackleCommand
     : public PlayerBodyCommand {
@@ -966,10 +966,10 @@ public:
   \class PlayerTurnNeckCommand
   \brief player's turn neck command
 
-  <pre>
+  \verbatim
   Format:
   <- (turn_neck <moment>)
-  </pre>
+  \endverbatim
 */
 class PlayerTurnNeckCommand
     : public PlayerSupportCommand {
@@ -1026,13 +1026,13 @@ public:
   \class PlayerChangeViewCommand
   \brief player's change view command
 
-  <pre>
+  \verbatim
   Format:
   <- (change_view <width> <quality>)
 
   <width> :- narrow | normal | wide
   <quality> :- high | low
-  </pre>
+  \endverbatim
 */
 class PlayerChangeViewCommand
     : public PlayerSupportCommand {
@@ -1102,10 +1102,10 @@ public:
   \class PlayerChangeFocusCommand
   \brief player's change focus command
 
-  <pre>
+  \verbatim
   Format:
   <- (change_focus <moment_dist> <moment_dir>)
-  </pre>
+  \endverbatim
 */
 class PlayerChangeFocusCommand
     : public PlayerSupportCommand {
@@ -1177,11 +1177,11 @@ public:
   \class PlayerSayCommand
   \brief player's say command
 
-  <pre>
+  \verbatim
   Format:
   <- (say "<msg>")   : version 8.0 or later. double quatation is recommended.
   <- (say <msg>)
-  </pre>
+  \endverbatim
 */
 class PlayerSayCommand
     : public PlayerSupportCommand {
@@ -1280,11 +1280,11 @@ public:
   \class PlayerPointtoCommand
   \brief player's turn neck command
 
-  <pre>
+  \verbatim
   Format:
   <- (pointto <dist> <dir>)
   <- (pointto off)
-  </pre>
+  \endverbatim
 */
 class PlayerPointtoCommand
     : public PlayerSupportCommand {
@@ -1375,13 +1375,13 @@ public:
   \class PlayerAttentiontoCommand
   \brief player's attentionto command
 
-  <pre>
+  \verbatim
   Format:
   <- (attentionto <side> <unum>)
   <- (attentionto off)
 
   side :- our | opp | l | left | r | right | TEAMNAME
-  </pre>
+  \endverbatim
 */
 class PlayerAttentiontoCommand
     : public PlayerSupportCommand {
@@ -1476,12 +1476,12 @@ public:
   \class PlayerCLangCommand
   \brief command to specify the player's supported clang version
 
-  <pre>
+  \verbatim
   Format:
   <- (clang (ver <min> <max>))
   Response:
   -> (ok clang (ver <min> <max>))
-  </pre>
+  \endverbatim
 */
 class PlayerCLangCommand
     : public PlayerSupportCommand {
@@ -1549,7 +1549,7 @@ public:
   \class PlayerEarCommand
   \brief command to specify player's ear mode
 
-  <pre>
+  \verbatim
   Format:
   <- (ear (<onoff> <side> <mode>)) : change only team (our or opp)
   <- (ear (<onoff> <mode>))        : change all players (our & opp)
@@ -1568,7 +1568,7 @@ public:
   <- (ear (off opp complete))  : partial mode was set to off by default.
   or,
   <- (ear (off opp))
-  </pre>
+  \endverbatim
 */
 class PlayerEarCommand
     : public PlayerSupportCommand {
@@ -1687,12 +1687,12 @@ public:
   \class PlayerSenseBodyCommand
   \brief command to require sense_body
 
-  <pre>
+  \verbatim
   Format:
   <- (sense_body)
   Response:
   -> (sense_body ...)   : nomral sense_body message
-  </pre>
+  \endverbatim
 */
 class PlayerSenseBodyCommand
     : public PlayerSupportCommand {
@@ -1736,13 +1736,13 @@ public:
   \class PlayerScoreCommand
   \brief command to require current game score
 
-  <pre>
+  \verbatim
   Format:
   <- (score)
   Response:
   -> v5: (score <TIME> <LEFT_POINT> <RIGHT_POINT>)
   -> v8: (score <TIME> <OUR_POINT> <OPP_POINT>)
-  </pre>
+  \endverbatim
 */
 class PlayerScoreCommand
     : public PlayerSupportCommand {
@@ -1786,13 +1786,13 @@ public:
   \class PlayerCompressionCommand
   \brief command to set message compression level
 
-  <pre>
+  \verbatim
   Format:
   <- (compression <level>)
   Response:
   -> (ok compression <LEVEL>)
   -> (warning compression_unsupported)
-  </pre>
+  \endverbatim
 */
 class PlayerCompressionCommand
     : public PlayerSupportCommand {
@@ -1849,10 +1849,10 @@ public:
   \class PlayerDoneCommand
   \brief command to send done command for (think) message in synch_mode
 
-  <pre>
+  \verbatim
   Format:
   <- (done)
-  </pre>
+  \endverbatim
 */
 class PlayerDoneCommand
     : public PlayerSupportCommand {

@@ -115,13 +115,13 @@ public:
   \class TrainerInitCommand
   \brief trainer's connection command
 
-  <pre>
+  \verbatim
   Format:
   <- (init (version <ver>))
   Response:
   -> (init ok)
   -> (error illegal_command_for)  : when version is illegal
-  </pre>
+  \endverbatim
 */
 class TrainerInitCommand
     : public TrainerCommand {
@@ -168,14 +168,14 @@ public:
   \class TrainerCheckBallCommand
   \brief command to check ball status
 
-  <pre>
+  \verbatim
   Format:
   <- (check_ball)
   Response:
   -> (ok check_ball <ball_status>)
 
   ball_status :- "in_field" | "goal_l" | "goal_r" | "out_of_field"
-  </pre>
+  \endverbatim
 */
 class TrainerCheckBallCommand
     : public TrainerCommand {
@@ -219,12 +219,12 @@ public:
   \class TrainerLookCommand
   \brief command to check field status
 
-  <pre>
+  \verbatim
   Format:
   <- (look)
   Response:
   -> (ok look TIME GOAL_INFO BALL_INFO PLAYER_INFO ...)
-  </pre>
+  \endverbatim
 */
 class TrainerLookCommand
     : public TrainerCommand {
@@ -268,12 +268,12 @@ public:
   \class TrainerTeamNamesCommand
   \brief command to require name of both teams
 
-  <pre>
+  \verbatim
   Format:
   <- (team_names)
   Response:
   -> (ok team_names (team l <teamname>) (team r <teamname>))
-  </pre>
+  \endverbatim
 */
 class TrainerTeamNamesCommand
     : public TrainerCommand {
@@ -317,13 +317,13 @@ public:
   \class TrainerEarCommand
   \brief command to enable/disable trainer's ear
 
-  <pre>
+  \verbatim
   Format:
   <- (ear <onoff>)
   Response:
   -> (ok ear on) | (ok ear off)
   -> (error illegal_command_form)
-  </pre>
+  \endverbatim
 */
 class TrainerEarCommand
     : public TrainerCommand {
@@ -370,13 +370,13 @@ public:
   \class TrainerEyeCommand
   \brief command to enable/dispable trainer's eye
 
-  <pre>
+  \verbatim
   Format:
   <- (eye <onoff>)
   Response:
   -> (ok eye on) | (ok eye off)
   -> (error illegal_command_form)
-  </pre>
+  \endverbatim
 */
 class TrainerEyeCommand
     : public TrainerCommand {
@@ -425,12 +425,12 @@ public:
 
   change the playmode from before_kick_off to kick_off_[lr]
 
-  <pre>
+  \verbatim
   Format:
   <- (start)
   Response:
   -> (ok start)
-  </pre>
+  \endverbatim
 */
 class TrainerKickOffCommand
     : public TrainerCommand {
@@ -474,13 +474,13 @@ public:
   \class TrainerChangeModeCommand
   \brief command to change playmode
 
-  <pre>
+  \verbatim
   Format:
   <- (change_mode <playmode>)
   Response:
   -> (ok change_mode)
   -> (error illegal_mode)
-  </pre>
+  \endverbatim
 */
 class TrainerChangeModeCommand
     : public TrainerCommand {
@@ -528,13 +528,13 @@ public:
   \class TrainerMoveBallCommand
   \brief command to move ball
 
-  <pre>
+  \verbatim
   Format:
   <- (move (ball) <x> <y>[ <angle> <vx> <vy>])
   Response:
   -> (ok move)
   -> (error illegal_command_form)
-  </pre>
+  \endverbatim
 */
 class TrainerMoveBallCommand
     : public TrainerCommand {
@@ -609,13 +609,13 @@ public:
   \class TrainerMovePlayerCommand
   \brief command to move player
 
-  <pre>
+  \verbatim
   Format:
   <- (move (player <teamname> <unum>) <x> <y> [<angle> [<vx> <vy>]])
   Response:
   -> (ok move)
   -> (error illegal_command_form)
-  </pre>
+  \endverbatim
 */
 class TrainerMovePlayerCommand
     : public TrainerCommand {
@@ -760,12 +760,12 @@ public:
   \class TrainerRecoverCommand
   \brief command to recover players' stamina
 
-  <pre>
+  \verbatim
   Format:
   <- (recover)
   Response:
   -> (ok recover)
-  </pre>
+  \endverbatim
 */
 class TrainerRecoverCommand
     : public TrainerCommand {
@@ -809,7 +809,7 @@ public:
   \class TrainerChangePlayerTypeCommand
   \brief command to change player type
 
-  <pre>
+  \verbatim
   Format:
   <- (change_player_type <teamname> <unum> <typeid>)
   Response:
@@ -817,7 +817,7 @@ public:
   -> (warning no_team_found)
   -> (error out_of_range_player_type)
   -> (warning no_such_player)
-  </pre>
+  \endverbatim
 */
 class TrainerChangePlayerTypeCommand
     : public TrainerCommand {
@@ -867,12 +867,12 @@ public:
   \class TrainerSayCommand
   \brief trainer's say command
 
-  <pre>
+  \verbatim
   Format:
   <- (say <message>)
   Response:
   -> (ok say)
-  </pre>
+  \endverbatim
 */
 class TrainerSayCommand
     : public TrainerCommand {
@@ -919,13 +919,13 @@ public:
   \class TrainerCompressionCommand
   \brief command to set message compression level
 
-  <pre>
+  \verbatim
   Format:
   <- (compression <level>)
   Response:
   -> (ok compression <level>)
   -> (warning compression_unsupported)
-  </pre>
+  \endverbatim
 */
 class TrainerCompressionCommand
     : public TrainerCommand {
@@ -972,10 +972,10 @@ public:
   \class TrainerDoneCommand
   \brief command to send done command for (think) message in synch_mode
 
-  <pre>
+  \verbatim
   Format:
   <- (done)
-  </pre>
+  \endverbatim
 */
 class TrainerDoneCommand
     : public TrainerCommand {

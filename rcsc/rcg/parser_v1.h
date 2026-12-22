@@ -62,8 +62,8 @@ public:
       \brief parse input stream
       \param is reference to the imput stream (usually ifstream/gzifstream).
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
     */
     bool parse( std::istream & is,
                 Handler & handler ) const override;

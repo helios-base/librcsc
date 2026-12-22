@@ -254,7 +254,6 @@ public:
 
     /*!
       \brief (pure virtual) handle the start of show info v4
-      \param time game time of handled show info
       \param show read data
       \return result status
      */
@@ -331,7 +330,10 @@ public:
 
     /*!
       \brief handle team_graphic message
-      \param msg raw message string
+      \param side team side character ('l' or 'r')
+      \param x x index of the tile
+      \param y y index of the tile
+      \param xpm_data the lines of the XPM data of the tile
       \return result status
     */
     virtual

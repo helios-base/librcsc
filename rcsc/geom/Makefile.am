@@ -137,18 +137,3 @@ rundom_convex_hull_SOURCES = test_rundom_convex_hull.cpp
 rundom_convex_hull_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
 rundom_convex_hull_LDFLAGS = -L$(top_builddir)/rcsc/geom
 rundom_convex_hull_LDADD = -lrcsc_geom $(CPPUNIT_LIBS)
-
-
-## noinst_PROGRAMS = \
-## 	run_test_qhull_delaunay \
-## 	run_test_qhull_voronoi
-##
-## run_test_qhull_delaunay_SOURCES = test_qhull_delaunay.cpp
-## run_test_qhull_delaunay_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
-## run_test_qhull_delaunay_LDFLAGS = -L$(top_builddir)/rcsc/geom/qhull/src
-## run_test_qhull_delaunay_LDADD = -lrcsc_geom $(CPPUNIT_LIBS)
-##
-## run_test_qhull_voronoi_SOURCES = test_qhull_voronoi.cpp
-## run_test_qhull_voronoi_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
-## run_test_qhull_voronoi_LDFLAGS = -L$(top_builddir)/rcsc/geom/qhull/src
-## run_test_qhull_voronoi_LDADD = -lrcsc_geom $(CPPUNIT_LIBS)

@@ -204,7 +204,7 @@ private:
 public:
     /*!
       \brief parse server message
-      \param side our team side
+      \param our_side our team side
       \param msg server message
       \param version client version
       \param current received game time

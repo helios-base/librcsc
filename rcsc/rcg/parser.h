@@ -132,8 +132,8 @@ public:
       \brief (pure virtual) analyze log data from input stream
       \param is reference to the imput stream (usually ifstream/gzifstream).
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
      */
     virtual
     bool parse( std::istream & is,
@@ -144,8 +144,8 @@ public:
       so a gzip file can be read, and parsed by parse( const char *, std::size_t, Handler & ).
       \param filepath the path of the game log file
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if the file cannot be read or incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if the file cannot be read or incorrect format is detected.
      */
     virtual
     bool parse( const std::string & filepath,
@@ -157,8 +157,8 @@ public:
       \param data the whole game log in memory, including the header (e.g. read by rcsc::gzread_file())
       \param size the size of data
       \param handler reference to the rcg data handler.
-      \retval true, if successfuly parsed.
-      \retval false, if incorrect format is detected.
+      \retval true if successfully parsed.
+      \retval false if incorrect format is detected.
      */
     virtual
     bool parse( const char * data,

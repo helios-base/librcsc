@@ -100,7 +100,7 @@ public:
 /*!
   \brief stream operator
   \param os reference to the output stream
-  \param tok clang token object
+  \param dir clang directive object
   \return reference to the output stream
  */
 inline

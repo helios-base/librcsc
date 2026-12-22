@@ -152,8 +152,9 @@ public:
                       int strategy = DEFAULT_STRATEGY );
 
     /*!
-      \brief closes the file if opened.
-      \return nullptr.
+      \brief closes the file if opened. The data left in the buffer are written before.
+      \return this on success, or nullptr if the file is not opened or an error occurs
+      (as std::basic_filebuf::close()).
     */
     gzfilebuf * close() noexcept;
 

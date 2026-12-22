@@ -32,110 +32,82 @@
 #ifndef RESULT_WRITER_H
 #define RESULT_WRITER_H
 
-#include <string>
 #include <rcsc/rcg/handler.h>
+#include <rcsc/rcg/types.h>
+
+#include <string>
+#include <vector>
 
 /*!
-  test class.
+  \class ResultWriter
+  \brief an example of the rcg data handler.
+  It keeps the last team info, and prints the result of the game at the end of the game log.
+
+  A handler implements the pure virtual methods of rcsc::rcg::Handler.
+  The methods for the data that are not used only return true.
 */
 class ResultWriter
     : public rcsc::rcg::Handler {
 private:
-    std::string M_left_team_name;
-    std::string M_right_team_name;
-    int M_left_score;
-    int M_right_score;
+    rcsc::rcg::TeamT M_team_l; //!< the last left team info
+    rcsc::rcg::TeamT M_team_r; //!< the last right team info
+
 public:
 
-    ResultWriter();
+    ResultWriter() = default;
 
-    //! handle log version info
-    virtual
-    bool handleLogVersion( const int ver )
+    bool handleEOF() override;
+
+    bool handleShow( const rcsc::rcg::ShowInfoT & ) override
       {
           return true;
       }
 
-    //! return log version
-    virtual
-    int logVersion() const
-      {
-          return 0;
-      }
-
-    //! handle dist info
-    virtual
-    bool handleDispInfo( const rcsc::rcg::dispinfo_t& info )
+    bool handleMsg( const int,
+                    const int,
+                    const std::string & ) override
       {
           return true;
       }
 
-    //! handle show info
-    virtual
-    bool handleShowInfo( const rcsc::rcg::showinfo_t& info )
+    bool handleDraw( const int,
+                     const rcsc::rcg::drawinfo_t & ) override
       {
           return true;
       }
 
-    //! handle show info 2
-    virtual
-    bool handleShowInfo2( const rcsc::rcg::showinfo_t2& info )
+    bool handlePlayMode( const int,
+                         const rcsc::PlayMode ) override
       {
           return true;
       }
 
-    //! handle short show info 2
-    virtual
-    bool handleShortShowInfo2( const rcsc::rcg::short_showinfo_t2& info )
+    bool handleTeam( const int time,
+                     const rcsc::rcg::TeamT & team_l,
+                     const rcsc::rcg::TeamT & team_r ) override;
+
+    bool handleServerParam( const rcsc::rcg::ServerParamT & ) override
       {
           return true;
       }
 
-    //! handle msg info
-    virtual
-    bool handleMsgInfo( short board,
-                        const std::string& msg )
+    bool handlePlayerParam( const rcsc::rcg::PlayerParamT & ) override
       {
           return true;
       }
 
-    //! handle playmode info
-    virtual
-    bool handlePlayMode( char playmode )
+    bool handlePlayerType( const rcsc::rcg::PlayerTypeT & ) override
       {
           return true;
       }
 
-    //! handle team info
-    virtual
-    bool handleTeamInfo( const rcsc::rcg::team_t& team_left,
-                         const rcsc::rcg::team_t& team_right );
-
-    //! handle player type
-    virtual
-    bool handlePlayerType( const rcsc::rcg::player_type_t& type )
+    bool handleTeamGraphic( const char,
+                            const int,
+                            const int,
+                            const std::vector< std::string > & ) override
       {
           return true;
       }
-
-    //! handle server param
-    virtual
-    bool handleServerParam( const rcsc::rcg::server_params_t& param )
-      {
-          return true;
-      }
-
-    //! handle player param
-    virtual
-    bool handlePlayerParam( const rcsc::rcg::player_params_t& param )
-      {
-          return true;
-      }
-
-    //! handle the end of file
-    virtual
-    bool handleEOF();
-
 };
 
 #endif

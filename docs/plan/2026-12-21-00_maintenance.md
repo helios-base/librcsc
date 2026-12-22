@@ -8,7 +8,7 @@
 | ブランチ | `feature/maintenance`。`develop` の `7d3f873` から、ユーザが GitHub で作る (D4) |
 | 計画 ID | LIB-02 |
 | 計画 Issue | https://github.com/helios-base/librcsc/issues/138 |
-| 関連 | Issue: https://github.com/helios-base/librcsc/issues/135 、 https://github.com/helios-base/librcsc/issues/136 、 https://github.com/helios-base/librcsc/issues/137 。`docs/todo.md`。todo の項目の元: `docs/plan/2026-11-24-02_rcg-parser-speedup.md`、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )。参照実装: rcssmonitor の `docs/plan/2026-11-11_3d-view.md` の B-9 (パラメータの既定値。develop `0431964`)。利用側の追従 Issue (§4.6): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 |
+| 関連 | Issue: https://github.com/helios-base/librcsc/issues/135 、 https://github.com/helios-base/librcsc/issues/136 、 https://github.com/helios-base/librcsc/issues/137 。`docs/todo.md`。todo の項目の元: `docs/plan/2026-11-24-02_rcg-parser-speedup.md`、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )。参照実装: rcssmonitor の `docs/plan/2026-11-11_3d-view.md` の B-9 (パラメータの既定値。develop `0431964`)。利用側の追従 Issue (§4.6): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 、soccerwindow2 https://github.com/helios-base/soccerwindow2/issues/131 |
 
 ## Phase と Issue
 
@@ -18,7 +18,7 @@
 | 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | 4.2.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/140 |
 | 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | 4.3.2 (2026-12-22) | https://github.com/helios-base/librcsc/issues/141 |
 | 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、D9、S10、S11、S12) | 4.4.2 (2026-12-23) | https://github.com/helios-base/librcsc/issues/142 |
-| 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、S13、S14) | — | https://github.com/helios-base/librcsc/issues/143 |
+| 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、D10、D11、D12、D13、S13、S14) | 4.5.2 (2026-12-23) | https://github.com/helios-base/librcsc/issues/143 |
 
 ## 1. 目的と方針
 
@@ -130,6 +130,10 @@
 | D7 | `PlayerEvaluator` とその派生クラス、`PlayerEvaluatorComparator` は、名前から用途がわかりにくく、使い勝手も悪いため使われていない。この計画では `[[deprecated]]` を付けるだけにし、後の計画で、述語の生ポインタの形と一緒に消す。この計画の中で消すと、`player_evaluator.h` を読み込むだけの利用側のファイルまでコンパイルできなくなり、この計画の取り込みを利用側の追従に合わせて待たせることになるため。比較器に足した新しい形 (S7 の 2026-12-22 の変更) は取り下げる (4.3.2、§8) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
 | D8 | `CoachWorldState` は、選手をプレイヤー側の `PlayerObject` と同じく値で持つ (`CoachPlayerObject::List`)。S9 の `std::unique_ptr` で持つ形は、利点が小さく、選手を指す一覧が 2 つになるため取り下げる。使われなくなる `CoachPlayerObject::clone()` は消す (4.3.2) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
 | D9 | `std::vector< std::string >` のオプションは、値が現れるたびに後ろに足す。登録の前に入れておいた既定の値は消さずに残す。値を出力するとき (`printValues()`、`printHelp()`) は、カンマで区切って 1 つにする (S10、4.4.2) | 2026-12-23 | Phase 4 の初め |
+| D10 | ビルドに入らない古いファイルは、ファイルごとに扱いを決める。`rcsc/coach/clang_manager.*`、`player_change_state.*`、`cycle_data.*`、`soccer_adviser.h`、`rcsc/player/action_types.h`、`ball_state.*`、`rcsc/common/soccer_condition.*`、`rcsc/geom/segment_intersection.*`、`test_qhull_delaunay.cpp`、`test_qhull_voronoi.cpp`、`rcsc/rcsc.h` は消す。`rcsc/player/intercept_simulator_self_v7.*`・`intercept_simulator_self_v13.*` は `obsolete/` に移す。`rcsc/player/player_object_updater.*` は残し、`WorldModel` から選手の照合を分けることとあわせて後で決める (todo.md、§8) | 2026-12-23 | Phase 5 の初め |
+| D11 | `example/` の、どの例からも使わないデータのファイル (`sample.out`、`rcssserver-player.conf`、`rcssserver-server.conf`) は消す (4.5.2) | 2026-12-23 | Phase 5 の実装中 |
+| D12 | 例を動かして見つけた不具合 (`rcsc::gzfilebuf::close()` が成功しても `nullptr` を返すため、`gzofstream::close()`・`gzifstream::close()` が常に failbit を立てる) は、この Phase で直し、テストを足す (4.5.2) | 2026-12-23 | Phase 5 の実装中 |
+| D13 | doxygen の警告は、S14 の 2 種類 (知らないコマンド、引数の説明の誤り) に加え、書き誤りとみなせるもの (コマンドの書式の説明が HTML のタグとみなされるもの、戻り値の説明の重複、`\file` の名前の誤り、解決できないリンク、戻り値のない関数の `\return`、`Doxyfile.in` の古いタグ) をすべて直す。設定に関わる 2 件 (出力の言語、図のノードの数の上限) は残す (todo.md、§8、4.5.2) | 2026-12-23 | Phase 5 の実装中 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -154,7 +158,7 @@
 
 - Phase 1: 実際の試合の本数と条件。Issue #135 では 11 本で 22 のコーチのうち 7 つに起きたため、変更の前と後で 10 本ずつを目安にする。(2026-12-21 に決めた) 試合は前半だけの 200 サイクル (`server::half_time=20`) にし、変更の前で 10 本、後で 30 本動かした。変更の前の発生率が 10% と低かったため、後の本数を増やした (4.1.2)。
 - Phase 4: `std::vector< std::string >` のオプションに既定の値があるとき、最初に値が現れたら既定の値を消すか、後ろに足すか。値を出力するとき (`printValue()`) の区切り。(2026-12-23 に決めた) 既定の値を残して後ろに足し、出力はカンマで区切る (D9)。
-- Phase 5: ビルドに入らない古いファイル (§4.5) を消すか、`obsolete/` に移すか。
+- Phase 5: ビルドに入らない古いファイル (§4.5) を消すか、`obsolete/` に移すか。(2026-12-23 に決めた) ファイルごとに決めた。消すもの、`obsolete/` に移すもの、残すもの (`player_object_updater.*`) がある (D10)。
 
 ## 4. 設計
 
@@ -370,12 +374,56 @@
 - doxygen (S14): `Doxyfile.in` の `EXCLUDE` に `rcsc/rcg/simdjson` を入れる。知らないコマンドと引数の説明の誤りを直す。変更の前と後の警告の数を、実装の節に書く。
 - `RELEASE_NOTES.md` に項目を足す。
 
+#### 4.5.2 実装 (2026-12-23)
+
+- 古いファイル (D10):
+  - 17 個を消した: `rcsc/coach/clang_manager.h`・`.cpp`、`player_change_state.h`・`.cpp`、`cycle_data.h`・`.cpp`、`soccer_adviser.h`、`rcsc/player/action_types.h`、`ball_state.h`・`.cpp`、`rcsc/common/soccer_condition.h`・`.cpp`、`rcsc/geom/segment_intersection.h`・`.cpp`、`test_qhull_delaunay.cpp`、`test_qhull_voronoi.cpp`、`rcsc/rcsc.h`。`rcsc/geom/Makefile.am` のコメントアウトした qhull のテストの行も消した。
+  - `rcsc/player/intercept_simulator_self_v7.h`・`.cpp`、`intercept_simulator_self_v13.h`・`.cpp` を、元の構成のまま `obsolete/rcsc/player/` に移した (`git mv`)。`obsolete/README.md` に、ビルド・インストール・配布をしないことと、移した日、今の版 (`intercept_simulator_self_v17.*`) を書いた。`obsolete/` は Autotools の `SUBDIRS` にも CMake にも入れず、配布物 (tarball) にも入らない。
+  - `rcsc/player/player_object_updater.*` は残した。`WorldModel::localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐も残した。ユーザの問いに答えて調べたところ、このファイルは `WorldModel` の照合の切り出しではなく、照合のアルゴリズムが違う 2012 年の試作だった (今の `WorldModel` は見えた選手を決まった順で 1 人ずつ当て、試作は背番号で先に照合してから候補の組を作って当てる)。照合を `WorldModel` から分けることとあわせて、後で決める (todo.md、§8)。
+  - 消す前に、利用側 3 つ (soccerwindow2 develop `e562fa5`、helios-base develop `64335e1`、helios develop `2f587073`) がどれも読み込んでいないことを `git grep` で確かめた (`.tmp/lib02-p5-old-files-downstream.sh`)。librcsc の中で触れているのは `ChangeLog` の過去の記録だけだった。
+- `example/` (S13、D11):
+  - 5 つのプログラムを今の API で書き直した。プログラムの名前は変えていない。
+    - `test_result_writer`: `rcsc::gzread_file()` でログをメモリに読み、`rcsc::rcg::Parser::create( data, size )` と `parse( data, size, handler )` で解析し、試合の結果を出す。`ResultWriter` (`result_writer.h`・`.cpp`) は `rcsc::rcg::Handler` の例で、純粋仮想関数を実装し、使わないデータの関数は true を返すだけにした。
+    - `test_loader`: `rcsc::gzifstream` で開き、`Parser::create( std::istream & )` と `parse( std::istream &, handler )` で解析し、プレイモードと show の数を出す。
+    - `test_gzofstream`・`test_gzifstream`: 引数のファイルに gzip で書く、gzip (または生) のファイルを行ごとに出す。
+    - `test_param`: 整数、実数、真偽値、スイッチ、文字列と、Phase 4 の `std::vector< std::string >` のオプションを登録し、カレントディレクトリの `test.conf`・`test.ini` (あれば) とコマンドラインを読んで、値を出す。`test.conf` に `file` を 2 行足した。
+  - `example/CMakeLists.txt` を足し、トップの `CMakeLists.txt` にオプション `LIBRCSC_BUILD_EXAMPLES` (既定は OFF) を足して `add_subdirectory( example )` する。configure の出力にもこのオプションを出す。
+  - `example/Makefile.am` は、それぞれ `librcsc.la` にリンクする。`test.conf`・`test.ini` を `EXTRA_DIST` に入れた (CMake のファイルは、ほかのディレクトリと同じく配布物に入れない)。
+  - CI の CMake の job で `-DLIBRCSC_BUILD_EXAMPLES=ON` を、Autotools の job で `--enable-example` を付け、`make distcheck` の `DISTCHECK_CONFIGURE_FLAGS` にも `--enable-example` を足した。CI では例を動かさず、ビルドだけを確かめる。
+  - どの例からも使わない `sample.out`、`rcssserver-player.conf`、`rcssserver-server.conf` を消した (D11)。
+  - `docs/build.md` の、CMake のオプションの表と Autotools のオプションの表を直し、「Example programs」の節を足した。
+- `rcsc::gzfilebuf::close()` (D12): 成功したら `this` を返すようにした (`std::basic_filebuf::close()` と同じ)。書き出しのモードでバッファがあれば `flushBuf()` で書き、`gzclose()` が `Z_OK` でなければ失敗とする。失敗しても、ファイルとモードは閉じた状態にする。開いていなければ、今までどおり `nullptr` を返す。ヘッダの文書を直した。`gzofstream::close()`・`gzifstream::close()` は、`gzfilebuf::close()` が `nullptr` を返すと failbit を立てる (変えていない)。利用側では、soccerwindow2 が `gzofstream` で rcg を保存するが、`close()` の結果は見ていない。
+- doxygen (S14、D13):
+  - `Doxyfile.in` の `EXCLUDE` に `@top_srcdir@/rcsc/rcg/simdjson` を入れた。Doxygen 1.9.8 で古いとされる 16 のタグ (`SYMBOL_CACHE_SIZE`、`SHOW_DIRECTORIES`、`HTML_TIMESTAMP`、`CLASS_DIAGRAMS`、`DOT_FONTNAME` など) を、その説明のコメントごと消した。
+  - 書き誤りを直した: 知らないコマンド (`\aram`、`\retur`、`\retrun`、`\breif`、`\create`、`\get`、説明の中の `'\r'`・`'\n'`)。`\param` の名前が引数と違うもの、ない引数の `\param`、足りない `\param`。`\retval true, if ...` のカンマ (名前が正しく読まれず、戻り値の説明が重複するとされた)。`\file` の名前の誤り。`#RGB` と `::sendto()` (リンクとみなされた。`\#`、`\::` にした)。戻り値のない `createDefaultData()` の `\return` (`rcsc/formation/obsolete/` の 7 つ)。コマンドの書式の説明 (`<unum>` などが HTML のタグとみなされた) は、`<pre>` を `\verbatim` にし、`<pre>` のない説明 (`player_agent.cpp` の 3 つ、`soccer_math.h` の rcssserver のコードの引用) は `\verbatim` で囲んだ。
+  - `rcsc/rcg/serializer_v2.cpp` の `SerializerV2::SerializerV2::serialize` (注入されたクラス名で同じ関数を指す。doxygen が対応する宣言を見つけられなかった) を `SerializerV2::serialize` にした。
+  - 警告の数 (`.tmp/lib02-p5-doxygen.sh`、CMake の `doc` ターゲット):
+
+| | 合計 | simdjson | 説明がない (`is not documented`、simdjson を除く) | そのほか |
+|---|---|---|---|---|
+| Phase 4 のコミット | 2571 | 945 | 1343 | 283 |
+| 変更の後 | 1325 | 0 | 1323 | 2 |
+
+  - 変更の前の「そのほか」283 件の内訳は、HTML のタグ 137、`@param` の名前 33、知らないコマンド 30、戻り値の説明の重複 26、足りない `@param` 17、`Doxyfile` の古いタグ 16、`\file` の名前 8、リンク 6、戻り値のない関数の `\return` 7、そのほか 3。残る 2 件は、出力の言語 (`Japanese`) の翻訳が古いことと、`vector_2d.h` を読み込む図のノードの数が上限を超えることで、設定に関わるため残した (D13、todo.md)。説明がないものが 1343 件から 1323 件に減ったのは、古いファイルを消したため。
+- テスト: `run_test_gzfstream` (`rcsc/gz/test_gzfstream.cpp`、新規) で 4 つのテスト。開いていないストリームの `close()` が失敗すること (`std::ofstream` と同じ)。`gzfilebuf::close()` が成功したら `this` を、2 度目は `nullptr` を返すこと。`gzofstream` で書いて `close()` しても failbit が立たず、gzip のファイルになり、`gzifstream` と `gzread_file()` で同じデータが読めること。何も書かずに `close()` しても成功し、空のデータが読めること。zlib を使うテストは `HAVE_LIBZ` で囲んだ。
+- Phase の中で決めたこと:
+  - 古いファイルの扱い (§3.3): ユーザがファイルごとに決めた (D10)。
+  - 使わないデータのファイル: ユーザが消すと決めた (D11)。
+  - `close()` の不具合: 例の `test_gzofstream` が、ファイルを正しく書いたのに失敗を返したことで見つかった。ユーザが、この Phase で直すと決めた (D12)。
+  - doxygen の範囲: S14 の 2 種類のほかにも書き誤りとみなせる警告が多かったため、ユーザに範囲を確かめ、ユーザがすべて直すと決めた (D13)。
+- コミットの前に確かめたこと (GCC 13.3、CMake 3.28、Doxygen 1.9.8。ビルドは scratchpad で行った):
+  - 新しい `test_gzfstream.cpp` を、変更の前の librcsc (Phase 3 の時点でインストールしたもの) にリンクして動かした (`.tmp/lib02-p5-gzfstream-before.sh`)。4 つのうち、`close()` の成功を確かめる 3 つ (`testFileBufClose`、`testWriteAndRead`、`testCloseEmpty`) が失敗し、`testCloseNotOpened` は通った。
+  - CMake (`-DLIBRCSC_BUILD_EXAMPLES=ON`、`.tmp/lib02-p5-cmake.sh`): 警告 0 件。`ctest` は 29 件すべて通った (新しいテスト 1 件を含む)。
+  - 例を動かした: `test_gzofstream` で書いたファイルを `test_gzifstream` で読むと 8000 行で、`gzip -dc` の結果と同じだった。`test_result_writer` と `test_loader` は、`rcsc/rcg/test_data` の v5、v6、JSON のログと、v6 を gzip にしたものを読めた。ディレクトリを渡すと、例外を出さずにエラーで終わった。`test_param` は、`test.conf` の `file` の 2 つとコマンドラインの 2 つ (`-f`、`--file`) を順に足し (`a.rcg,b.rcg,c.rcg,d.rcg`)、ほかのオプションは後の値で上書きした。
+  - Autotools (作業ツリーの写し、`--enable-unit-test --enable-example`、`.tmp/lib02-p5-autotools.sh`): コンパイラの警告は 0 件。例の 5 つのプログラムができた。`make check` は 25 件すべて通った。`make distcheck` (`--enable-unit-test --enable-example`) が通った。配布物に `obsolete/` は入らず、`example/` には例のソースと `test.conf`・`test.ini` が入った。
+
 ### 4.6 利用側への影響
 
 - Phase 1: 挙動の修正だけで、利用側の変更は要らない。コーチは、初期化の返事を受け取る前に `actionImpl()` を呼ばなくなる。
 - Phase 2: simdjson の記号を公開しなくなる。利用側は simdjson を直接使っていない (§2.3)。
 - Phase 3: 述語と評価関数の生ポインタの形を呼ぶ所で、`[[deprecated]]` の警告が出る (helios-base 1 か所、helios 6 か所の見込み。(2026-12-22、Phase 3 で確かめた) helios は 7 か所で、警告は 9 件。4.3.2)。ビルドは通る。(2026-12-22、D7) `PlayerEvaluator` を使う所でも警告が出る (helios-base と helios の `body_clear_ball2009.cpp` で 2 件ずつ)。`player_evaluator.h` を読み込むだけのファイル (helios-base 1 個、helios 6 個) では警告は出ないが、後の計画で消すと、コンパイルできなくなる。追従 Issue に、それらの `#include` を消すことを足した。`CoachPlayerObject::clone()` の戻り値の型が変わるが、利用側は呼んでいない。(2026-12-22、D8) `clone()` は消した。利用側は呼んでいない。
-- Phase 4: (2026-12-23、Phase 4 で確かめた) 利用側 3 つは `ParamEntity` と `ValuePtr` を直接使っておらず、オプションの登録の書き方も変わらない。ログにないパラメータの既定値が rcssserver の値に変わる (4.4.2)。soccerwindow2 の `docs/todo.md` (soccerwindow2 の D18) にある、`--export-range` の繰り返しを受けるために librcsc の `ValuePtr` に型を足す案は、この Phase で使えるようになった。
+- Phase 4: (2026-12-23、Phase 4 で確かめた) 利用側 3 つは `ParamEntity` と `ValuePtr` を直接使っておらず、オプションの登録の書き方も変わらない。ログにないパラメータの既定値が rcssserver の値に変わる (4.4.2)。soccerwindow2 の `docs/todo.md` (soccerwindow2 の D18) にある、`--export-range` の繰り返しを受けるために librcsc の `ValuePtr` に型を足す案は、この Phase で使えるようになった。(2026-12-23) soccerwindow2 に `[LIB-02] Follow-up: --export-range を librcsc の ParamMap で受ける` の Issue (https://github.com/helios-base/soccerwindow2/issues/131 ) を作った。任意の改善で独立した追従のため、計画 Issue のサブ Issue にはせず、Phase 4 の Issue に blocked by を付けた。
+- Phase 5: (2026-12-23、Phase 5 で確かめた) 消したヘッダと `obsolete/` に移したヘッダは、インストールしておらず、利用側 3 つも読み込んでいない。`gzofstream::close()`・`gzifstream::close()` は、成功したときに failbit を立てなくなる (D12)。soccerwindow2 は `close()` の結果を見ていないため、影響はない (4.5.2)。
 - Phase 3・4: `CoachWorldState`、`OnlineClient` (Phase 1)、`ParamEntity` などの並びや、`ValuePtr` を受け取る関数の記号が変わる。LIB-01 の後の librcsc と同じく、利用側は再ビルドする前提とする。SOVERSION は 20 のまま。
 - 追従 (S8): helios-base と helios に、`[LIB-02] Follow-up: 述語と評価関数を生ポインタで渡す呼び出しの置き換え` の Issue を作った (helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 )。Phase 3 の Issue に blocked by を付けた (計画 Issue のサブ Issue にはしない)。
 
@@ -396,6 +444,8 @@
   - `run_test_online_client` (Phase 1)。(2026-12-21、Phase 1 で足した) `run_test_coach_agent` (Phase 1。4.1.2)。
   - Phase 3 の新しい形のテスト。`WorldModel` を組み立てずに確かめられる範囲 (合成の述語、評価関数、比較器) を、テスト用の述語と評価関数で確かめる。テストの置き場所 (新しいプログラムか、既存のものに足すか) は Phase 3 で決める。(2026-12-22、Phase 3 で決めた) `run_test_player_predicate` (`rcsc/player`、新規) と `run_test_coach_world_state` (`rcsc/coach`、新規) にした (4.3.2)。
   - `run_test_param_map` (Phase 4)。既存の `run_test_gzread_file`・`run_test_rcg_types` に足す (Phase 4)。
+  - (2026-12-23、Phase 5 で足した) `run_test_gzfstream` (Phase 5。D12、4.5.2)。
+- (2026-12-23、Phase 5 で足した) CI で `example/` の例を CMake と Autotools の両方でビルドする (`make distcheck` を含む)。例は動かさない (4.5.2)。
 - 新しいスクリプト: `test/check_library_contents.sh` (Phase 2。CI でも動かす)。
 - 新しいテストは、変更の前のコードで動かし、直す不具合の項目だけが失敗することを確かめる (LIB-01 と同じ)。
 - 手元の確かめ:
@@ -409,7 +459,7 @@
 - Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`。(2026-12-21、Phase 2 で) `parser_simdjson.h` は変えなかった
 - Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト。(2026-12-22、Phase 3 で) テストは `rcsc/player/test_player_predicate.cpp` (新規)、`rcsc/coach/test_coach_world_state.cpp` (新規)、`rcsc/player/CMakeLists.txt`・`Makefile.am`、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
 - Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`。(2026-12-23、Phase 4 で) ほかに `rcsc/gz/gzread_file.h` (文書のコメント)
-- Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ
+- Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ。(2026-12-23、Phase 5 で) ほかに `obsolete/README.md` (新規)、`rcsc/gz/gzfstream.h`・`.cpp`、`rcsc/gz/test_gzfstream.cpp` (新規)、`rcsc/gz/CMakeLists.txt`・`Makefile.am`、`rcsc/rcg/serializer_v2.cpp`、文書のコメントを直した `.cpp` (`player_agent.cpp`、`debug_client.cpp`、`coach_debug_client.cpp`、`offline_client.cpp`、`formation_data.cpp`、`role_type.cpp`、`intercept_simulator_self_v17.cpp`)
 - 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
 
 ## 8. 対象外
@@ -423,6 +473,8 @@
 - (2026-12-21) `rcsc/net` の boost::asio への置き換え (D5)。置き換えるときは、`OnlineClient` が送り先の endpoint を持ち、S2 の決まりを保つ。`docs/todo.md` にも記録した。
 - (2026-12-21) Clang での Phase 2 の確かめ (4.2.2)。Clang が手元にも CI にもない。`docs/todo.md` にも記録した。
 - (2026-12-22) `PlayerEvaluator` とその派生クラス、`PlayerEvaluatorComparator` を消すこと (D7)。この計画では `[[deprecated]]` を付けるだけにした。helios-base と helios が追従した後、述語の生ポインタの形と一緒に消す。`docs/todo.md` にも記録した。
+- (2026-12-23) 選手の照合を `WorldModel` から分けること、および `rcsc/player/player_object_updater.*` と `WorldModel::localizePlayers()` の `#if 0` の分岐の扱い (D10、4.5.2)。`docs/todo.md` にも記録した。
+- (2026-12-23) doxygen の、設定に関わる 2 件の警告 (出力の言語 `Japanese` の翻訳が古いこと、図のノードの数の上限) (D13、4.5.2)。`docs/todo.md` にも記録した。
 
 ## 9. 記録
 
@@ -496,3 +548,24 @@
 - `docs/todo.md` の、同じオプションを複数受け付ける項目、パラメータの既定値の項目、`gzread_file()` の項目にチェックを入れた。
 
 この後: Phase 4 の CI の結果を確かめ、ユーザの確認を受ける。Phase 5 は、ユーザの確認を受けてから始める。Phase 5 の初めに、古いファイルを消すか `obsolete/` に移すかを決める (§3.3)。
+
+### 2026-12-23: soccerwindow2 の追従 Issue を作った
+
+- Phase 4 で、soccerwindow2 の `docs/todo.md` (soccerwindow2 の D18) にある、`--export-range` の繰り返しを `ParamMap` で受ける案が使えるようになったため、ユーザの確認を受けて、soccerwindow2 に追従 Issue (https://github.com/helios-base/soccerwindow2/issues/131 ) を作り、Project に追加した (§4.6)。
+- ユーザが、blocked by を付けると soccerwindow2 で先に対応しなければならなくなるかを問い、付くのは soccerwindow2 の Issue の側 (soccerwindow2 が librcsc を待つ) で、この計画の Issue は待たないことを確かめた。任意の改善で独立した追従のため、サブ Issue にはせず、Phase 4 の Issue に blocked by を付けた。#51 と #856 と同じく、Phase の確認でブロックが外れ、develop への取り込みより早いため、本文に、取り込みの後に着手することを書いた。
+- この記録と URL は、ユーザの判断で、Phase 5 のコミットに含める。
+
+この後: Phase 4 の CI の結果を確かめ、ユーザの確認を受ける。Phase 5 は、ユーザの確認を受けてから始める。
+
+### 2026-12-23: Phase 5 を実装した
+
+- ユーザが、Phase 4 の CI が通ったら Phase 4 を完了とし、Phase 5 を始めると決めた。CI が通ったため、Phase 5 を始めた。
+- Phase 5 の初めに、ビルドに入らない古いファイルの中身と最後の変更を一覧にして示し、ユーザがファイルごとに、消す、`obsolete/` に移す、残すを決めた (D10)。残した `player_object_updater.*` について、ユーザから、`WorldModel` の実装を分ける意図で足したものではないか、そのような分離に意味があるかを問われた。調べると、照合のアルゴリズムが違う試作で、照合を分ければテストと差し替えがしやすくなると答えた。この計画には入れず、todo.md に記録した (§8)。
+- `example/` の 5 つの例を今の API で書き直し、CMake と Autotools の両方でビルドできるようにして、CI でビルドする (S13、4.5.2)。使わないデータのファイルは、ユーザの判断で消した (D11)。
+- 例の `test_gzofstream` を動かしたところ、ファイルを正しく書いたのに失敗を返し、`gzfilebuf::close()` が成功しても `nullptr` を返す不具合を見つけた。ユーザの判断で、この Phase で直し、テスト `run_test_gzfstream` を足した (D12)。テストを変更の前の librcsc で動かし、`close()` の成功を確かめる 3 つだけが失敗することを確かめた。
+- doxygen の警告を数え、S14 の 2 種類のほかにも書き誤りとみなせる警告が多いことを示した。ユーザの判断で、設定に関わる 2 件を除いてすべて直した (D13)。警告は 2571 件から 1325 件 (説明がない 1323 件と設定の 2 件) になった。
+- CMake (警告 0 件、`ctest` 29 件、例の 5 つ)、Autotools (コンパイラの警告 0 件、`make check` 25 件、例の 5 つ、`make distcheck`) が通った。
+- 前の記録の soccerwindow2 の追従 Issue の URL (冒頭の表、§4.6) も、このコミットに含めた。
+- `docs/todo.md` の、`example/` の修正、古いファイル、doxygen の第三者のコードと書き誤りの項目にチェックを入れた。選手の照合の分離と、doxygen の設定の 2 件の項目を足した。
+
+この後: Phase 5 の CI の結果を確かめ、ユーザの確認を受ける。すべての Phase を終えたら、PR の案を示して `develop` に取り込む。

@@ -112,7 +112,6 @@ public:
       \brief open debug server message log file.
       \param log_dir directry path name.
       \param teamname team name.
-      \param unum player's uniform number.
      */
     bool open( const std::string & log_dir,
                const std::string & teamname );

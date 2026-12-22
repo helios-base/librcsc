@@ -1546,7 +1546,9 @@ PlayerAgent::Impl::analyzeCycle( const char * msg,
 
 /*-------------------------------------------------------------------*/
 /*!
+  \verbatim
   (see <TIME> <ObjInfo> <ObjInfo> <ObjInfo> ...
+  \endverbatim
 */
 void
 PlayerAgent::Impl::analyzeSee( const char * msg )
@@ -1627,7 +1629,9 @@ PlayerAgent::Impl::analyzeSee( const char * msg )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \verbatim
   (sense_body <Time> <BodyInfo> <BodyInfo> ...
+  \endverbatim
 */
 void
 PlayerAgent::Impl::analyzeSenseBody( const char * msg )
@@ -1666,6 +1670,7 @@ PlayerAgent::Impl::analyzeSenseBody( const char * msg )
 
 /*-------------------------------------------------------------------*/
 /*!
+  \verbatim
   Referee:
   -> (hear <TIME> referee <PLAYMODE>)
   Trainer:
@@ -1686,6 +1691,7 @@ PlayerAgent::Impl::analyzeSenseBody( const char * msg )
   ---> teammate partial:  (hear <TIME> our <UNUM>)
   ---> opponent complete: (hear <TIME> <DIR> opp "<MSG>")
   ---> opponent partial:  (hear <TIME> opp)
+  \endverbatim
 */
 void
 PlayerAgent::Impl::analyzeHear( const char * msg )

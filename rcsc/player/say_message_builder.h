@@ -377,8 +377,8 @@ public:
       \param goalie_unum goalie's uniform number
       \param goalie_pos goalie's global position
       \param goalie_body goalie's body direction
-      \param unum player's number
-      \param player_pos player'ss global position
+      \param player_number teammate unum [1-11]. or opponent unum [12-23]
+      \param player_pos player's global position
     */
     GoalieAndPlayerMessage( const int goalie_unum,
                             const Vector2D & goalie_pos,

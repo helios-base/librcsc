@@ -148,7 +148,7 @@ public:
 
     /*!
       \brief create with target players
-      \param dynamically allocated object.
+      \param players dynamically allocated object.
      */
     explicit
     CLangActionMark( CLangUnumSet * players )
@@ -172,7 +172,7 @@ public:
 
     /*!
       \brief get the set of target players' unum
-      \retur unum set
+      \return unum set
      */
     const CLangUnumSet::Ptr & targetPlayers() const
       {
@@ -328,7 +328,7 @@ public:
 
     /*!
       \brief create with the specified assigned player.
-      \param dynamically allocated object.
+      \param players dynamically allocated object.
      */
     explicit
     CLangActionBallTo( CLangUnumSet * players )
@@ -360,8 +360,8 @@ public:
       }
 
     /*!
-      \brief set player type id.
-      \param type player type id
+      \brief add an assigned player.
+      \param unum uniform number of the player
      */
     void addPlayer( const int unum )
       {

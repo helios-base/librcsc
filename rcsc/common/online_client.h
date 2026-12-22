@@ -109,7 +109,7 @@ public:
     /*!
       \brief send raw string to the server
       \param msg message to be sent
-      \return result of ::sendto()
+      \return result of \::sendto()
      */
     virtual
     int sendMessage( const char * msg );

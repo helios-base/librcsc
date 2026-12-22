@@ -1,80 +1,48 @@
+// -*-c++-*-
 
-#include <string>
+/*!
+  \file gzifstream_main.cpp
+  \brief an example of rcsc::gzifstream: print the lines of a gzip file (or a plain file).
+
+  usage: test_gzifstream <InputFile>
+*/
+
 #include <rcsc/gz/gzfstream.h>
 
+#include <iostream>
+#include <string>
+
 int
-main( int argc, char** argv )
+main( int argc, char ** argv )
 {
-    if ( argc < 1 )
+    if ( argc < 2 )
     {
+        std::cerr << "usage: " << argv[0] << " <InputFile>" << std::endl;
         return 1;
     }
 
     rcsc::gzifstream zin( argv[1] );
-
     if ( ! zin.is_open() )
     {
-        std::cerr << "failed to open " << argv[1] << std::endl;
+        std::cerr << argv[1] << ": failed to open" << std::endl;
+        return 1;
     }
 
-#if 0
-    int counter = 0;
-    std::string buf;
-    std::cerr << "start to read" << std::endl;
-    while ( zin.good() )
+    int count = 0;
+    std::string line;
+    while ( std::getline( zin, line ) )
     {
-        if ( zin.eof() )
-        {
-            std::cerr << " eof  " << std::endl;
-        }
-        std::getline( zin, buf );
-        std::cerr << "gcount = " << zin.gcount() << std::endl;
-        std::cout << "[" << buf << "]" << std::endl;
-        break;
-        ++counter;
-        if ( counter < 0 )
-        {
-            break;
-        }
-        if ( counter > 100 )
-        {
-            zin.seekg( 0 );
-            counter = -100;
-        }
+        std::cout << line << '\n';
+        ++count;
     }
-#elif 1
-    // test for rcg
-    char buf[4];
-    std::cerr << "start to read" << std::endl;
-    if ( zin.good() )
-    {
-        zin.read( buf, 4 );
-        std::cerr << "gcount = " << zin.gcount() << std::endl;
-        std::cout << "[" << buf[0] << buf[1] << buf[2] << (int)buf[3]
-                  << "]" << std::endl;
-    }
-#endif
 
-    if ( zin.good() )
-    {
-        std::cerr << "--- good" << std::endl;
-    }
-    if ( zin.fail() )
-    {
-        std::cerr << "--- fail" << std::endl;
-    }
+    // the loop ends at the end of the file, or by an error.
     if ( zin.bad() )
     {
-        std::cerr << "--- bad" << std::endl;
-    }
-    if ( zin.eof() )
-    {
-        std::cerr << "--- eof" << std::endl;
+        std::cerr << argv[1] << ": failed to read" << std::endl;
+        return 1;
     }
 
-    std::cerr << "close file" << std::endl;
-    zin.close();
-
-    std::cerr << "end program" << std::endl;
+    std::cerr << count << " lines" << std::endl;
     return 0;
 }

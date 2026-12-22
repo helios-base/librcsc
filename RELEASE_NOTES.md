@@ -380,3 +380,19 @@ Each item has the date when the change was made.
     e.g. `player_speed_max` 1.05, `stamina_max` 8000, `back_dash_rate` 0.7, `max_catch_angle` 90, and `dash_power_rate` 0.006 of the default player type,
     which was 0.06 by mistake). `rcsc::ServerParam` already had these values.
   - Tests: added `run_test_param_map`, and the tests of a directory to `run_test_gzread_file` and of the default values to `run_test_rcg_types`.
+- (2026-12-23) The old files, the example programs, `close()` of the gzip streams, and the API documents (`docs/plan/2026-12-21-00_maintenance.md`, Phase 5):
+  - Removed the old files that were not built nor installed: `rcsc/coach/clang_manager.*`, `cycle_data.*`, `player_change_state.*`, `soccer_adviser.h`,
+    `rcsc/common/soccer_condition.*`, `rcsc/geom/segment_intersection.*`, `test_qhull_delaunay.cpp`, `test_qhull_voronoi.cpp`,
+    `rcsc/player/action_types.h`, `ball_state.*`, and `rcsc/rcsc.h`.
+    `rcsc/player/intercept_simulator_self_v7.*` and `intercept_simulator_self_v13.*` were moved to `obsolete/` for reference (not built).
+  - The example programs in `example/` are rewritten for the current API (`rcsc::rcg::Parser`, `rcsc::rcg::Handler`, `rcsc::gzread_file()`,
+    the gzip streams and `rcsc::ParamMap`), and built by `-DLIBRCSC_BUILD_EXAMPLES=ON` (CMake) or `--enable-example` (Autotools).
+    The CI builds them. See "Example programs" in `docs/build.md`.
+  - `rcsc::gzfilebuf::close()` returns `this` on success, as `std::basic_filebuf::close()`.
+    It returned `nullptr` always, so `rcsc::gzofstream::close()` and `rcsc::gzifstream::close()` set the failbit even on success.
+    Now the failbit is set only if writing the buffer or closing the file fails, or if the stream is not opened.
+  - The API documents (Doxygen) no longer include the bundled simdjson, and the mistakes in the documents
+    (e.g. unknown commands, wrong parameter names, and the protocol formats taken as HTML tags) are fixed.
+    The obsolete tags are removed from `Doxyfile.in`. The warnings of Doxygen 1.9.8 decreased from 2571 to 1325
+    (the members without documents, and two about the settings).
+  - Tests: added `run_test_gzfstream`.

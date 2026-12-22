@@ -98,7 +98,7 @@ public:
 
     /*!
       \brief set the side type
-      \param t side type value
+      \param s side type value
      */
     void setSide( Side s ) { M_side = s; }
 

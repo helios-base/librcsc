@@ -1,125 +1,146 @@
+// -*-c++-*-
 
-#include <netinet/in.h>
-#include <iostream>
-#include <fstream>
+/*!
+  \file loader_main.cpp
+  \brief an example of the rcg parser: read a game log through a stream, and print the play modes.
+
+  usage: test_loader <GameLogFile>
+*/
+
 #include <rcsc/gz/gzfstream.h>
-#include <rcsc/rcg/factory.h>
-#include <rcsc/rcg/holder.h>
-#include <rcsc/rcg/loader.h>
+#include <rcsc/rcg/handler.h>
+#include <rcsc/rcg/parser.h>
+#include <rcsc/rcg/types.h>
+#include <rcsc/types.h>
 
-class AHolder
-    : public rcsc::rcg::Holder {
+#include <iostream>
+#include <string>
+#include <vector>
 
-    //! pure virtual. register showinfo_t (rcg v2, monitor v1)
-    virtual
-    bool addShowInfo( const rcsc::rcg::showinfo_t& show )
-      {
-          return true;
-      }
-    //! pure virtual. register showinfo_t2 (monitor v2 only)
-    virtual
-    bool addShowInfo2( const rcsc::rcg::showinfo_t2& show )
-      {
-          return true;
-      }
-    //! pure virtual. register short_showinfo_t2 (rcg v3 only)
-    virtual
-    bool addShortShowInfo2( const rcsc::rcg::short_showinfo_t2& show2 )
-      {
-          return true;
-      }
+namespace {
 
-    //! pure virtual. register msginfo_t
-    virtual
-    bool addMsgInfo( const short board, const std::string& msg )
+/*!
+  \class PlayModePrinter
+  \brief an example of the rcg data handler.
+  It prints the play modes with the game time, and counts the show records.
+*/
+class PlayModePrinter
+    : public rcsc::rcg::Handler {
+private:
+    int M_show_count = 0; //!< the number of the show records
+
+public:
+
+    bool handleEOF() override
       {
-          return true;
-      }
-    //! pure virtual. register drawinfo_t(rcg v1:v2, monitor v1)
-    virtual
-    bool addDrawInfo( const rcsc::rcg::drawinfo_t& draw )
-      {
+          std::cout << M_show_count << " show records" << std::endl;
           return true;
       }
 
-    //! pure virtual. register playmode
-    virtual
-    bool addPlayMode( const char pmode )
+    bool handleShow( const rcsc::rcg::ShowInfoT & ) override
       {
-          std::cerr << "add playmode " << (int)pmode << std::endl;
-          return true;
-      }
-    //! pure virtual. register team_t * 2
-    virtual
-    bool addTeamInfo( const rcsc::rcg::team_t& team_l,
-                      const rcsc::rcg::team_t& team_r )
-      {
-          std::cerr << "add team info. left=" << team_l.name
-                    << " " << (int)ntohs(team_l.score)
-                    << " - "
-                    << "right=" << team_r.name
-                    << " " << (int)ntohs(team_l.score)
-                    << std::endl;
+          ++M_show_count;
           return true;
       }
 
-    //! pure virtual. register player_type_t
-    virtual
-    bool addPlayerType( const rcsc::rcg::player_type_t& ptinfo )
+    bool handleMsg( const int,
+                    const int,
+                    const std::string & ) override
       {
-          std::cerr << "add player type" << std::endl;
           return true;
       }
-    //! pure virtual. register server_params_t
-    virtual
-    bool addServerParam( const rcsc::rcg::server_params_t& sparams )
+
+    bool handleDraw( const int,
+                     const rcsc::rcg::drawinfo_t & ) override
       {
-          std::cerr << "add server param" << std::endl;
           return true;
       }
-    //! pure virtual. register player_param_t
-    virtual
-    bool addPlayerParam( const rcsc::rcg::player_params_t& pparams )
+
+    bool handlePlayMode( const int time,
+                         const rcsc::PlayMode pm ) override
       {
-          std::cerr << "add player param" << std::endl;
+          static const char * const playmode_names[] = PLAYMODE_STRINGS;
+
+          const int index = static_cast< int >( pm );
+          std::cout << time << ' ';
+          if ( 0 <= index && index < static_cast< int >( rcsc::PM_MAX ) )
+          {
+              std::cout << playmode_names[index];
+          }
+          else
+          {
+              std::cout << "(unknown play mode " << index << ')';
+          }
+          std::cout << '\n';
+          return true;
+      }
+
+    bool handleTeam( const int,
+                     const rcsc::rcg::TeamT &,
+                     const rcsc::rcg::TeamT & ) override
+      {
+          return true;
+      }
+
+    bool handleServerParam( const rcsc::rcg::ServerParamT & ) override
+      {
+          return true;
+      }
+
+    bool handlePlayerParam( const rcsc::rcg::PlayerParamT & ) override
+      {
+          return true;
+      }
+
+    bool handlePlayerType( const rcsc::rcg::PlayerTypeT & ) override
+      {
+          return true;
+      }
+
+    bool handleTeamGraphic( const char,
+                            const int,
+                            const int,
+                            const std::vector< std::string > & ) override
+      {
           return true;
       }
 };
 
+}
 
 int
-main( int argc, char** argv )
+main( int argc, char ** argv )
 {
-    if ( argc < 1 )
+    if ( argc < 2 )
     {
-        std::cerr << "Please input the name of rcg file." << std::endl;
-        return 0;
+        std::cerr << "usage: " << argv[0] << " <GameLogFile>" << std::endl;
+        return 1;
     }
 
+    // rcsc::gzifstream reads both a gzip file and a plain file.
     rcsc::gzifstream fin( argv[1] );
-
     if ( ! fin.is_open() )
     {
-        std::cerr << "Failed to open file : " << argv[1] << std::endl;
-        return 0;
+        std::cerr << argv[1] << ": failed to open" << std::endl;
+        return 1;
     }
 
-    const rcsc::rcg::ParserPtr parser = rcsc::rcg::make_parser( fin );
-
+    // create the parser for the version of the game log.
+    // the header of the game log is read from the stream.
+    const rcsc::rcg::Parser::Ptr parser = rcsc::rcg::Parser::create( fin );
     if ( ! parser )
     {
-        std::cerr << "Failed to create rcg parser." << std::endl;
-        return 0;
+        std::cerr << argv[1] << ": not a supported game log" << std::endl;
+        return 1;
     }
 
-    std::cerr << "main. used parser version=" << parser->version()
-              << ": pointer count = " << parser.use_count()
-              << std::endl;
-
-
-    AHolder h;
-    rcsc::rcg::Loader l( h );
-    parser->parse( fin, l );
+    // parse the rest of the stream.
+    PlayModePrinter printer;
+    if ( ! parser->parse( fin, printer ) )
+    {
+        std::cerr << argv[1] << ": failed to parse" << std::endl;
+        return 1;
+    }
 
     return 0;
 }

@@ -359,6 +359,7 @@ quantize( const double & value,
   \param qstep server parameter
   \return quantized distance
 
+  \verbatim
   [rcssserver/src/utility.h]
   define EPS 1.0e-10
   define Quantize(v,q)  ((rint((v)/(q)))*(q))
@@ -370,6 +371,7 @@ quantize( const double & value,
   {
   return Quantize(exp(Quantize(log(dist + EPS), qstep)), 0.1);
   }
+  \endverbatim
 */
 inline
 double

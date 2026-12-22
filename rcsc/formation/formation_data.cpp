@@ -1,7 +1,7 @@
 // -*-c++-*-
 
 /*!
-  \file sample_data.cpp
+  \file formation_data.cpp
   \brief formation sample data class Source File.
 */
 

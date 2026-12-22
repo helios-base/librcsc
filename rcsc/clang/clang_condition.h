@@ -129,7 +129,7 @@ private:
 public:
 
     /*!
-      \create object with condition value
+      \brief create object with condition value
       \param val condition value
      */
     CLangConditionBool( const bool val )

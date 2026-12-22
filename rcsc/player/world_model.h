@@ -350,9 +350,8 @@ public:
                   const Card card );
 
     /*!
-      \brief set current penalty kick taker.
-      \param order order number [0,10]
-      \param unum kick taker's uniform number
+      \brief set the order of the penalty kick takers.
+      \param unum_set the 11 different uniform numbers in the kick order
      */
     void setPenaltyKickTakerOrder( const std::vector< int > & unum_set );
 
@@ -1387,7 +1386,7 @@ public:
 
     /*!
       \brief get the new container of AbstractPlayer matched with the predicate.
-      \param cont reference to the result variable
+      \param result reference to the result variable
       \param predicate predicate object for the player condition matching.
      */
     void getPlayers( AbstractPlayerObject::Cont & result,
@@ -1424,7 +1423,7 @@ public:
     const AbstractPlayerObject * getOurGoalie() const;
 
     /*!
-      \get opponent goalie pointer
+      \brief get opponent goalie pointer
       \return if found pointer to goalie object, otherwise nullptr
      */
     const AbstractPlayerObject * getTheirGoalie() const;
@@ -1465,9 +1464,9 @@ public:
 
     /*!
       \brief get the distance from input point to the nearest teammate
+      \param point input point
       \param count_thr accuracy count threshold
-      \param with_goalie include goalie if true
-      \return distance to the matched opponent. if not found, a big value is returned.
+      \return distance to the matched teammate. if not found, a big value is returned.
      */
     double getDistTeammateNearestTo( const Vector2D & point,
                                      const int count_thr ) const
@@ -1479,8 +1478,8 @@ public:
 
     /*!
       \brief get the distance from input point to the nearest opponent
+      \param point input point
       \param count_thr accuracy count threshold
-      \param with_goalie include goalie if true
       \return distance to the matched opponent. if not found, a big value is returned.
      */
     double getDistOpponentNearestTo( const Vector2D & point,
