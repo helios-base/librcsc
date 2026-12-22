@@ -329,3 +329,37 @@ Each item has the date when the change was made.
     used by a program using librcsc. The API of `rcsc::rcg::ParserSimdJSON` is exported as before.
     Programs built with an older librcsc have to be rebuilt if they used the symbols of simdjson through librcsc (no known program does).
   - Tests: `test/check_library_contents.sh` checks both (run by the CI for both builds; see `docs/build.md`).
+- (2026-12-22) The predicates by reference, and the deprecated evaluators (`docs/plan/2026-12-21-00_maintenance.md`, Phase 3, Issue #137):
+  - The player predicates can be given by reference, so temporary objects can be given without `new`:
+    ```cpp
+    wm.getPlayers( TeammatePlayerPredicate( wm ) );
+    wm.getPlayers( result, TeammatePlayerPredicate( wm ) );
+    wm.countPlayer( AndPlayerPredicate( TeammatePlayerPredicate( wm ),
+                                        XCoordinateBackwardPlayerPredicate( 0.0 ) ) );
+    ```
+    - `rcsc::WorldModel::getPlayers()` and `countPlayer()` take `const PlayerPredicate &`.
+    - `rcsc::AndPlayerPredicate` and `OrPlayerPredicate` take two or more predicates by reference, and `NotPlayerPredicate` takes one.
+      They keep the copies made by `clone()`.
+    - The forms taking `std::shared_ptr< const PlayerPredicate >` are kept.
+  - The forms taking a predicate by raw pointer, which delete the predicate, are deprecated (`[[deprecated]]`), and will be removed in a later version.
+    They work as before, with a warning that shows the new form.
+    In helios-base and helios, 1 and 7 calls use them (helios-base/helios-base#51, helios-base/helios#856).
+  - The player evaluators (`rcsc/player/player_evaluator.h`: `rcsc::PlayerEvaluator`, its 6 derived classes, and `rcsc::PlayerEvaluatorComparator`)
+    are deprecated, and will be removed in a later version. Use a lambda instead, e.g.
+    ```cpp
+    // the minimum distance from the point (players must not be empty)
+    std::ranges::min( players | std::views::transform( [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } ) );
+    // whether a player is within 1.5 from the point
+    std::ranges::any_of( players, [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ) < 1.5; } );
+    // sort the players by the distance from the point
+    std::ranges::sort( players, {}, [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } );
+    ```
+    Including `rcsc/player/player_evaluator.h` alone does not warn, but the file will be removed. Remove the `#include` if it is not used.
+  - Removed `rcsc::AbstractPlayerObject::get_minimum_evaluation()` and `get_maximum_evaluation()`, which took an evaluator by raw pointer
+    and were used nowhere (helios-base and helios have their own functions of the same name).
+  - `rcsc::CoachWorldState` holds its players by value (`rcsc::CoachPlayerObject::List`, a `std::list` as `rcsc::PlayerObject::List`),
+    instead of the raw pointers deleted by its destructor. `allPlayers()`, `teammates()` and the others are not changed.
+  - Removed `rcsc::CoachPlayerObject::clone()`, which returned a raw pointer to be deleted by the caller and is no longer used.
+    Copy the object instead.
+  - The data members of `rcsc::CoachWorldState` changed. Programs built with an older librcsc have to be rebuilt.
+  - Tests: added `run_test_player_predicate` and `run_test_coach_world_state`.

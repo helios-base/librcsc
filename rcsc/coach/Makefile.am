@@ -42,7 +42,8 @@ CLEANFILES = *~
 if UNIT_TEST
 TESTS = \
 	run_test_coach_visual_sensor \
-	run_test_coach_agent
+	run_test_coach_agent \
+	run_test_coach_world_state
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -70,6 +71,20 @@ run_test_coach_agent_LDADD = \
 	$(top_builddir)/rcsc/clang/librcsc_clang.la \
 	$(top_builddir)/rcsc/net/librcsc_net.la \
 	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)
+
+# the players owned by rcsc::CoachWorldState (docs/plan/2026-12-21-00_maintenance.md 4.3).
+# librcsc.la is built after this directory. Link the convenience libraries used by CoachWorldState.
+run_test_coach_world_state_SOURCES = test_coach_world_state.cpp
+run_test_coach_world_state_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_coach_world_state_LDADD = \
+	librcsc_coach.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
 	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
 	$(top_builddir)/rcsc/param/librcsc_param.la \
 	$(top_builddir)/rcsc/time/librcsc_time.la \

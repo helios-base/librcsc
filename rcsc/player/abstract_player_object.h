@@ -44,7 +44,6 @@
 namespace rcsc {
 
 class AbstractPlayerObject;
-class PlayerEvaluator;
 
 /*!
   \class AbstractPlayerObject
@@ -544,22 +543,6 @@ public:
                  ? playerTypePtr()->inertiaFinalPoint( pos(), vel() )
                  : pos() );
     }
-
-    /*!
-      \brief get minimum evaluation value within the input container using evaluator
-      \param cont container of AbstractPlayerObject
-      \param evaluator evaluator object (has to be dynamically allocated)
-    */
-    static double get_minimum_evaluation( const Cont & cont,
-                                          const PlayerEvaluator * evaluator );
-
-    /*!
-      \brief get maximum evaluation value within the input container using evaluator
-      \param cont container of AbstractPlayerObject
-      \param evaluator evaluator object (has to be dynamically allocated)
-    */
-    static double get_maximum_evaluation( const Cont & cont,
-                                          const PlayerEvaluator * evaluator );
 
 };
 

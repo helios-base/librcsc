@@ -76,3 +76,29 @@ AM_CXXFLAGS = -Wall -W
 AM_LDFLAGS =
 
 CLEANFILES = *~
+
+if UNIT_TEST
+TESTS = \
+	run_test_player_predicate
+endif
+
+check_PROGRAMS = $(TESTS)
+
+# the player predicates and evaluators given by reference, and the deprecated
+# forms taking a raw pointer (docs/plan/2026-12-21-00_maintenance.md 4.3).
+# librcsc.la is built after this directory. Link the convenience libraries used by WorldModel.
+run_test_player_predicate_SOURCES = test_player_predicate.cpp
+run_test_player_predicate_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_player_predicate_LDADD = \
+	librcsc_player.la \
+	$(top_builddir)/rcsc/formation/librcsc_formation.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
+	$(top_builddir)/rcsc/clang/librcsc_clang.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)

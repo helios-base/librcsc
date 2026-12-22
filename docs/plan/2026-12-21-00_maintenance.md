@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-12-21 |
-| 最終更新日 | 2026-12-21 |
+| 最終更新日 | 2026-12-22 |
 | 対象 | `develop` (`7d3f873`) |
 | ブランチ | `feature/maintenance`。`develop` の `7d3f873` から、ユーザが GitHub で作る (D4) |
 | 計画 ID | LIB-02 |
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | 4.1.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/139 |
 | 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | 4.2.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/140 |
-| 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/141 |
+| 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | 4.3.2 (2026-12-22) | https://github.com/helios-base/librcsc/issues/141 |
 | 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、S10、S11、S12) | — | https://github.com/helios-base/librcsc/issues/142 |
 | 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、S13、S14) | — | https://github.com/helios-base/librcsc/issues/143 |
 
@@ -26,7 +26,7 @@
 - `docs/todo.md` の項目のうち、このリポジトリの中で対応でき、利用側の追従が要らないか小さいものを、あわせて対応する。対応しない項目は、残すか消すかを決めて、todo.md を整理する (§2.6)。
 - todo.md の書き方を、チェックボックスを使う形に改める (D2)。
 - 挙動を変えるのは、不具合の修正 (§4.1、§4.4 の `gzread_file()`) と、rcg のパラメータの既定値 (§4.4) に限る。
-- 公開 API は、新しい形を足し、古い形に `[[deprecated]]` を付けて残す。古い形は、利用側が追従した後に消す (§8)。
+- 公開 API は、新しい形を足し、古い形に `[[deprecated]]` を付けて残す。古い形は、利用側が追従した後に消す (§8)。(2026-12-22) どこからも使っていない `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()` は、例外として消した (D6)。
 
 ## 2. 現状 (`7d3f873`、2026-12-21 に調べた)
 
@@ -61,6 +61,7 @@
 |---|---|---|---|
 | `WorldModel::getPlayers( new ... )` | 1 | 4 | 0 |
 | `WorldModel::countPlayer( new AndPlayerPredicate( new ..., ... ) )` | 0 | 2 | 0 |
+| `new AndPlayerPredicate( new ..., ... )` を helios の `PlayerGraph::setPredicate()` に渡すもの (2026-12-22、Phase 3 で足した) | 0 | 1 | 0 |
 | `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()`、`PlayerEvaluatorComparator` | 0 | 0 | 0 |
 | `setNeckAction( new ... )` | 177 | 565 | 0 |
 | `setViewAction( new ... )` | 18 | 71 | 0 |
@@ -70,11 +71,11 @@
 | `addSayMessageParser( new ... )` | 58 | 68 | 0 |
 | `addFreeformMessageParser( new ... )` | 1 | 11 | 0 |
 
-- 述語と評価関数の呼び出しの場所: helios-base は `src/player/basic_actions/body_clear_ball2009.cpp` の 1 か所。helios は同じファイルの 1 か所と、`src/player/penalty_shootouts/bhv_savior.cpp` の 4 か所 (`getPlayers` 2、`countPlayer` と `AndPlayerPredicate` 2)、`bhv_savior_penalty_kick.cpp` の 1 か所。
+- 述語と評価関数の呼び出しの場所: helios-base は `src/player/basic_actions/body_clear_ball2009.cpp` の 1 か所。helios は同じファイルの 1 か所と、`src/player/penalty_shootouts/bhv_savior.cpp` の 4 か所 (`getPlayers` 2、`countPlayer` と `AndPlayerPredicate` 2)、`bhv_savior_penalty_kick.cpp` の 1 か所。(2026-12-22、Phase 3 で訂正) helios は、ほかに `src/player/field_analyzer.cpp` の 1 か所 (`AndPlayerPredicate`) があり、7 か所だった。`AndPlayerPredicate` と `( new` が行をまたぐため、grep で拾えていなかった。Phase 3 で helios をビルドし、`[[deprecated]]` の警告で見つけた (4.3.2)。
 - 名前が同じでも librcsc の API ではないもの:
-  - helios-base と helios の `body_clear_ball2009.cpp` の `get_minimum_evaluation()` は、無名名前空間で定義した自前の関数である (`const PlayerEvaluator *` を受け取って `delete` する)。
+  - helios-base と helios の `body_clear_ball2009.cpp` の `get_minimum_evaluation()` は、無名名前空間で定義した自前の関数である (`const PlayerEvaluator *` を受け取って `delete` する)。(2026-12-22、Phase 3 で訂正) helios の関数は、helios の HEL-01 で、すでに `const PlayerEvaluator &` を受け取る形になっていた。`const PlayerEvaluator *` を受け取るのは helios-base だけである。
   - helios-base の `PredictState::getPlayers( const PlayerPredicate * )` (`src/player/planner/predict_state.h`) は自前の API で、2 か所から呼ばれる。helios の `PredictState` (`src/player/sequence_planner/predict_state.h`) は、すでに `const PlayerPredicate &` で受け取る。
-  - helios の `PlayerGraph` は、`std::shared_ptr< const PlayerPredicate >` の形の `getPlayers()` を使う。
+  - helios の `PlayerGraph` は、`std::shared_ptr< const PlayerPredicate >` の形の `getPlayers()` を使う。(2026-12-22、Phase 3 で足した) `PlayerGraph` の `setPredicate( const PlayerPredicate * )` は、生ポインタで所有を受け取る helios 自前の API である。
 
 - ほかに、todo.md の項目 (LIB-01 の D15) の `CoachWorldState` は、選手の配列 `M_all_players` (`CoachPlayerObject::Cont`、生ポインタの配列) を `delete` で持ち、`CoachPlayerObject::clone()` は生ポインタを返す。利用側は `CoachPlayerObject::clone()` を呼んでいない。
 
@@ -125,6 +126,9 @@
 | D3 | todo.md のチェックを入れた項目は、対応した計画の計画 Issue が閉じた後に消す。CLAUDE.md に、todo.md の書き方に従うこと、計画を作るときに項目を見直して対応する項目と消す項目の案を示すこと、作業を終えたら同じコミットでチェックを入れることを書く (CLAUDE.md は Git で管理していないため、このリポジトリのコミットには入らない) | 2026-12-21 | 計画の確認時 |
 | D4 | #137 の対象は S6 の案のとおり、述語と評価関数の API と `CoachWorldState` にし、`PlayerAgent` の API は対象外にする。`example/` は S13 の案のとおり、直して CI でビルドする。ブランチは `feature/maintenance` とする | 2026-12-21 | 計画の確認時 |
 | D5 | `OnlineClient` が送り先を持つ形 (S2) を保つ。`UDPSocket` も送り先 (`M_peer_address`) を持つため、送り先を 2 か所で持つように見えるが、`rcsc/net` を boost::asio に置き換えるときに解消する。置き換えは対象外とし、`docs/todo.md` に記録する (4.1.2、§8) | 2026-12-21 | Phase 1 の確認の後 |
+| D6 | `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()` は、librcsc の中でも利用側でも使っていないため、参照の形を足さずに、生ポインタの形ごと消す (§1 の「古い形は消さない」の例外。4.3.2) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
+| D7 | `PlayerEvaluator` とその派生クラス、`PlayerEvaluatorComparator` は、名前から用途がわかりにくく、使い勝手も悪いため使われていない。この計画では `[[deprecated]]` を付けるだけにし、後の計画で、述語の生ポインタの形と一緒に消す。この計画の中で消すと、`player_evaluator.h` を読み込むだけの利用側のファイルまでコンパイルできなくなり、この計画の取り込みを利用側の追従に合わせて待たせることになるため。比較器に足した新しい形 (S7 の 2026-12-22 の変更) は取り下げる (4.3.2、§8) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
+| D8 | `CoachWorldState` は、選手をプレイヤー側の `PlayerObject` と同じく値で持つ (`CoachPlayerObject::List`)。S9 の `std::unique_ptr` で持つ形は、利点が小さく、選手を指す一覧が 2 つになるため取り下げる。使われなくなる `CoachPlayerObject::clone()` は消す (4.3.2) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -135,10 +139,10 @@
 | S3 | #135 は、ローカルの UDP のソケットで、初期化のポートと専用のポートを模したテストで確かめる。あわせて、scratchpad で rcssserver (develop) と helios-base (develop) をビルドし、同期モードの試合を変更の前と後で動かして、コーチのエラーの数を比べる | テストは CI で動かせる。実際の試合は、Issue の再現の条件に合わせる (LIB-01 の D11 と同じやり方) |
 | S4 | #136 は、最上位の `CMakeLists.txt` で `-fmacro-prefix-map` を付ける (Issue の案)。ターゲットのディレクトリの外のヘッダが展開する `__FILE__` も相対にするため、ソースの木の最上位の対応も足す (どちらが先に効くかは Phase 2 で確かめる)。公開ヘッダの 2 つは、`__FILE__ << ':' << __LINE__` を、クラスと関数の名前の固定の文字列に替える | Issue の案で、ライブラリの中の `.cpp` は直る。公開ヘッダは利用側でコンパイルされるため、ビルドの設定では直せない。メッセージはすでにクラスの名前を含む |
 | S5 | simdjson の記号は、todo.md に記録した方法 (§2.3) で隠す。Autotools では、`simdjson.cpp` を別の convenience library にして、`-fvisibility=hidden -fvisibility-inlines-hidden` を付ける。CMake では、`simdjson.cpp` のソースの属性で同じフラグを付ける | 試して効くことを確かめてある。`#pragma` で囲む包みのファイルは、標準のヘッダを囲みの中で初めて読み込むと、その宣言まで非公開になるため使わない |
-| S6 | #137 の対象は、述語と評価関数の API (§2.4 の 1 つ目) と、`CoachWorldState` の所有にする。`PlayerAgent` の `setNeckAction()` などは対象外にし、todo.md に記録する | 述語と評価関数は利用側の呼び出しが 7 か所で、追従が小さい。`PlayerAgent` の API は 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まる |
-| S7 | 述語と評価関数は、参照で受け取る形を足す: `getPlayers( const PlayerPredicate & )`・`getPlayers( Cont &, const PlayerPredicate & )`・`countPlayer( const PlayerPredicate & )`、`get_minimum_evaluation( const Cont &, const PlayerEvaluator & )`・`get_maximum_evaluation()` も同じ、`PlayerEvaluatorComparator( const PlayerEvaluator & )` (所有しない)。合成の述語は、子を `const PlayerPredicate &` で受け取り、`clone()` で写して持つ。引数の数は可変にする (variadic template を `std::derived_from` で制約し、生ポインタの形と区別する)。生ポインタの形には `[[deprecated]]` を付け、`std::shared_ptr` の形は残す | 述語と評価関数は、呼んでいる間だけ使う小さなオブジェクトで、呼ぶ側は一時オブジェクトを渡せる (`wm.getPlayers( TeammatePlayerPredicate( wm ) )`)。一時オブジェクトは式の終わりまで生きるため、`std::sort` に渡す比較器も所有しなくてよい。`std::shared_ptr` の形は所有がはっきりしている |
+| S6 | #137 の対象は、述語と評価関数の API (§2.4 の 1 つ目) と、`CoachWorldState` の所有にする。`PlayerAgent` の `setNeckAction()` などは対象外にし、todo.md に記録する | 述語と評価関数は利用側の呼び出しが 7 か所 ((2026-12-22、Phase 3 で訂正) 8 か所。§2.4) で、追従が小さい。`PlayerAgent` の API は 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まる |
+| S7 | 述語と評価関数は、参照で受け取る形を足す: `getPlayers( const PlayerPredicate & )`・`getPlayers( Cont &, const PlayerPredicate & )`・`countPlayer( const PlayerPredicate & )`、`get_minimum_evaluation( const Cont &, const PlayerEvaluator & )`・`get_maximum_evaluation()` も同じ、`PlayerEvaluatorComparator( const PlayerEvaluator & )` (所有しない)。合成の述語は、子を `const PlayerPredicate &` で受け取り、`clone()` で写して持つ。引数の数は可変にする (variadic template を `std::derived_from` で制約し、生ポインタの形と区別する)。生ポインタの形には `[[deprecated]]` を付け、`std::shared_ptr` の形は残す | 述語と評価関数は、呼んでいる間だけ使う小さなオブジェクトで、呼ぶ側は一時オブジェクトを渡せる (`wm.getPlayers( TeammatePlayerPredicate( wm ) )`)。一時オブジェクトは式の終わりまで生きるため、`std::sort` に渡す比較器も所有しなくてよい。`std::shared_ptr` の形は所有がはっきりしている。(2026-12-22、Phase 3 で変えた) `PlayerEvaluatorComparator` は、評価関数を所有しない形にすると、`PlayerEvaluatorComparator comp{ DistFromPosPlayerEvaluator( point ) };` のように名前を付けた比較器が、一時オブジェクトの消えた後に dangling になる。そこで、評価関数のクラスで受け取ってコピーして持つテンプレートのコンストラクタ (`std::derived_from` と `std::copy_constructible` で制約する) と、`PlayerEvaluator::ConstPtr` を受け取るコンストラクタにした。`PlayerEvaluator` には `clone()` がないため、コピーは具体的な型で行う (4.3.2)。(2026-12-22、Phase 3 で変えた) `get_minimum_evaluation()`・`get_maximum_evaluation()` は、参照の形を足さずに消した (D6)。(2026-12-22、Phase 3 で変えた) 評価関数は `PlayerEvaluator` ごと deprecated にしたため (D7)、比較器の新しい形は足さず、上の比較器の変更は取り下げた。S7 で新しい形を足すのは述語だけになった |
 | S8 | 利用側の追従は、helios-base と helios に Issue を作る。`[[deprecated]]` の警告が出るだけでビルドは通るため、独立した追従とし、Phase 3 の Issue に blocked by を付ける。soccerwindow2 は使っていないため、Issue を作らない | CLAUDE.md の「他のリポジトリとの関係」の、追従が独立しているとき |
-| S9 | `CoachWorldState` は、選手のオブジェクトを `std::vector< std::unique_ptr< CoachPlayerObject > >` で持ち、`CoachPlayerObject::Cont` (生ポインタの配列) は所有しない一覧として残す。`CoachPlayerObject::clone()` は `std::unique_ptr< CoachPlayerObject >` を返す | `allPlayers()` などの公開 API の型を変えない。`clone()` の戻り値の型は変わるが、利用側は呼んでいない (§2.4) |
+| S9 | `CoachWorldState` は、選手のオブジェクトを `std::vector< std::unique_ptr< CoachPlayerObject > >` で持ち、`CoachPlayerObject::Cont` (生ポインタの配列) は所有しない一覧として残す。`CoachPlayerObject::clone()` は `std::unique_ptr< CoachPlayerObject >` を返す。(2026-12-22、Phase 3 で変えた) D8 で、選手を値で持つ形 (`CoachPlayerObject::List`) にし、`clone()` は消した | `allPlayers()` などの公開 API の型を変えない。`clone()` の戻り値の型は変わるが、利用側は呼んでいない (§2.4) |
 | S10 | 同じオプションを複数受け付けるため、`ParamEntity::ValuePtr` に `std::vector< std::string > *` を足す。値は、現れるたびに後ろに足す。コマンドラインと設定ファイルの解析は、どれも `analyze()` を通るため、そのまま使える | todo.md の記録 (2026-11-28) のとおり。利用側の登録の書き方 (`( "name", "", &M_values )`) は変わらない |
 | S11 | `gzread_file()` は、開く前に `std::filesystem::is_regular_file()` (`std::error_code` を受け取る形) で通常のファイルかを確かめ、そうでなければ false を返す。読む所で出うる例外 (`std::length_error`、`std::bad_alloc`) も捕まえて false を返す | soccerwindow2 で、ディレクトリを渡すと `std::length_error` が外に出た (todo.md の記録)。大きさを求める前に断れば、ファイルシステムによる違いもなくなる |
 | S12 | rcg のパラメータの既定値は、rcssserver (develop) のソース (`serverparam.cpp`、`playerparam.cpp`、`heteroplayer.cpp` など) を正として合わせ、rcssmonitor の B-9 と食い違わないことを確かめる | 既定値の元は rcssserver である。rcssmonitor は同じ構成のパーサで、同じ値に合わせると行き来が楽になる |
@@ -244,6 +248,30 @@
 - 文書のコメント (「dynamically allocated object」など) を直す。`RELEASE_NOTES.md` に、新しい書き方の例と、古い形を後の版で消すことを書く。
 - 利用側への影響は §4.6。
 
+#### 4.3.2 実装 (2026-12-22)
+
+- `rcsc/player/world_model.h`・`.cpp`: `getPlayers( const PlayerPredicate & )`、`getPlayers( AbstractPlayerObject::Cont &, const PlayerPredicate & )`、`countPlayer( const PlayerPredicate & )` を足し、選手を調べるループをこの形だけに置いた。生ポインタの形は `std::unique_ptr< const PlayerPredicate >` で受けて (null なら空・0 を返す。今までと同じ) 参照の形を呼び、`std::shared_ptr` の形も参照の形を呼ぶ。生ポインタの形に `[[deprecated]]` を付けた。
+- `rcsc/player/abstract_player_object.h`・`.cpp`: `get_minimum_evaluation()`・`get_maximum_evaluation()` を、生ポインタの形ごと消した (D6)。初めは S7 のとおり参照の形を足したが、コミットの前にユーザが、どこからも使っていないため消すと決めた。そのために読み込んでいた `player_evaluator.h` と `<limits>`、`PlayerEvaluator` の前方宣言も外した。
+- `rcsc/player/player_evaluator.h`: `PlayerEvaluator`、派生クラス 6 つ (`AbsYDiffPlayerEvaluator`、`AbsAngleDiffPlayerEvaluator`、`XPosPlayerEvaluator`、`DistFromPosPlayerEvaluator`、`SquaredDistFromPosPlayerEvaluator`、`BallControllableDistancePlayerEvaluator`)、`PlayerEvaluatorComparator` に `[[deprecated]]` を付けた (D7)。メッセージでは、ラムダを `std::ranges::min` や `std::ranges::sort` の射影に使うよう示し、ファイルの先頭のコメントに例を書いた。互いを使うクラスの定義で警告が出ないよう、ヘッダの中は `#pragma GCC diagnostic` で `-Wdeprecated-declarations` を抑えた (`__GNUC__` のときだけ)。メッセージのマクロ `RCSC_PLAYER_EVALUATOR_DEPRECATED` は、ヘッダの終わりで `#undef` する。クラスの中身は変えていない。初めは S7 のとおり比較器に新しい形を足したが、D7 で取り下げた。
+- `rcsc/player/player_predicate.h`: `AndPlayerPredicate`・`OrPlayerPredicate` に、2 つ以上の子を `const Predicates & ...` で受け取るテンプレートのコンストラクタを足した (`2 <= sizeof...( Predicates )` と `std::derived_from< Predicates, PlayerPredicate >` で制約する。生ポインタは制約を満たさないため、生ポインタの形と区別される)。`NotPlayerPredicate` に `const PlayerPredicate &` のコンストラクタを足した。子は `clone()` で写して持つ。生ポインタのコンストラクタ (And と Or の 7 つずつ、Not の 1 つ) に `[[deprecated]]` を付けた。メッセージには新しい書き方の例を書いた。
+- `rcsc/coach/coach_player_object.h`・`.cpp`: 実体を入れる一覧の型 `using List = std::list< CoachPlayerObject >` を足した (`PlayerObject::List` と同じ形)。どこからも使わなくなった `clone()` を消した (D8)。
+- `rcsc/coach/coach_world_state.h`・`.cpp`: 選手のオブジェクトを `CoachPlayerObject::List M_player_instances` に値で持ち、`M_all_players` などは今までどおり生ポインタで参照する一覧にした (S9、D8)。前の状態の選手は、`clone()` ではなくコピー (`push_back( *pp )`) で写す。不正な背番号の選手も、今までどおり `M_all_players` に入れて `M_player_instances` が持つ。デストラクタの `delete` をなくした。`std::list` は、要素を足しても既存の要素が動かないので、生ポインタが壊れない。初めは `std::vector< std::unique_ptr< CoachPlayerObject > >` で持ち、`clone()` が `std::unique_ptr` を返す形にしたが、D8 で変えた。
+- librcsc の中では、生ポインタの形を呼んでいない (ビルドの警告 0 件)。
+- テスト:
+  - `run_test_player_predicate` (`rcsc/player/test_player_predicate.cpp`、新規): `AbstractPlayerObject` を継いだテスト用の選手で、5 つのテスト。一時オブジェクトで作った合成の述語 (2 つと 3 つの And、Or、Not、入れ子、`clone()`) が子の論理の結果になること。合成の述語が子の写しを持ち、渡した述語が壊れた後も使えること。既定の `WorldModel` で、参照と `shared_ptr` の形が述語を `delete` しないこと。生ポインタの形 (警告を抑えて呼ぶ) が今までどおり働き、受け取ったものを `delete` すること (null も含む)。
+  - `run_test_coach_world_state` (`rcsc/coach/test_coach_world_state.cpp`、新規): rcg の表示のデータから作った状態で、3 つのテスト。22 人の選手と両チーム。前の状態から写した選手が新しいデータで更新され、前の状態を壊した後も使えること。不正な背番号の選手が `allPlayers()` に残り、チームに入らないこと。
+- Phase の中で決めたこと:
+  - 比較器の作り (S7 の変更): 所有しない参照の形は、名前を付けた比較器が dangling になるため、初めは評価関数をコピーして持つ形にした。その後、ユーザが `PlayerEvaluator` ごとやめると決め (D7)、この変更は取り下げた。
+  - テストの置き場所 (§6): 新しいプログラム `run_test_player_predicate` と `run_test_coach_world_state` にした。
+  - 利用側の数の訂正 (§2.4): helios は、`field_analyzer.cpp` の `AndPlayerPredicate` を含めて 7 か所だった。helios の追従 Issue (https://github.com/helios-base/helios/issues/856 ) の本文に、その場所と、helios 自前の `PlayerGraph::setPredicate( const PlayerPredicate * )` を任意で直す項目を足した。helios 自前の `get_minimum_evaluation()` はすでに参照で受け取る形だったため、それを直す任意の項目は本文から外した (§2.4 の訂正)。
+  - `get_minimum_evaluation()`・`get_maximum_evaluation()` を消した (D6)。消した後も、利用側 3 つのビルドの結果 (警告の数と場所) は変わらなかった。
+  - `PlayerEvaluator` を deprecated にした (D7)。利用側では、helios-base と helios の `body_clear_ball2009.cpp` が使い、`player_evaluator.h` を読み込むだけのファイルが helios-base に 1 個 (`sample_field_evaluator.cpp`)、helios に 6 個 (`sequence_planner+/field_evaluator*.cpp`) ある。追従 Issue (https://github.com/helios-base/helios-base/issues/51 、https://github.com/helios-base/helios/issues/856 ) の本文に、評価関数を距離を直接求める形 (`std::ranges::any_of` など) に置き換えることと、それらの `#include` を消すことを足した。代わりの書き方の例 (`std::ranges::min` と `std::views::transform`、`std::ranges::sort` の射影) は、`.tmp/lib02-p3-evaluator-example.cpp` でコンパイルできることを確かめた。
+- コミットの前に確かめたこと (GCC 13.3、CMake 3.28。ビルドは scratchpad で行った):
+  - 生ポインタの形を 1 つずつ呼ぶ小さなファイル (`.tmp/lib02-p3-deprecated-check.cpp`) を `-fsyntax-only` でコンパイルし、`[[deprecated]]` の警告が生ポインタの形を呼んだ 9 か所 (入れ子の `new AndPlayerPredicate( new ... )` を含む) と評価関数を使った 3 か所 (`PlayerEvaluatorComparator`、`DistFromPosPlayerEvaluator`、`PlayerEvaluator`) だけに出て、新しい形 (一時オブジェクト、`shared_ptr`、3 つの子の And など) には出ないことを確かめた。`player_evaluator.h` を読み込むだけのファイルでは、警告は 0 件だった。
+  - CMake: 警告 0 件。`ctest` は 27 件すべて通った (新しいテスト 2 件を含む)。
+  - Autotools (作業ツリーの写し): コンパイラの警告は 0 件 (前からの libtool の警告 `-version-info` が 8 件)。`make check` は 23 件すべて通った。`make distcheck` (`--enable-unit-test`) が通った。新しいテストは、既存のテストと同じく convenience library を並べてリンクした。
+  - 利用側 (`.tmp/lib02-p3-downstream.sh`): soccerwindow2 (develop `e562fa5`) は警告 0 件。helios-base (develop `b83962d` を C++20 にした写し) は、`[[deprecated]]` の警告が 3 件 (述語の `body_clear_ball2009.cpp:367`、評価関数の同じファイルの `:65` と `:368`) で、ほかの 5 件は前からのもの。helios (develop `2f587073`) は、`[[deprecated]]` の警告が 11 件 (述語の 7 か所で 9 件: `body_clear_ball2009.cpp:367`、`bhv_savior.cpp` の 4 か所で 6 件、`bhv_savior_penalty_kick.cpp:2717`、`field_analyzer.cpp:1429`。評価関数の 2 件: `body_clear_ball2009.cpp:66`・`:368`) で、ほかの警告はない。3 つともビルドできた。
+
 ### 4.4 Phase 4: オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値
 
 #### 4.4.1 設計
@@ -270,7 +298,7 @@
 
 - Phase 1: 挙動の修正だけで、利用側の変更は要らない。コーチは、初期化の返事を受け取る前に `actionImpl()` を呼ばなくなる。
 - Phase 2: simdjson の記号を公開しなくなる。利用側は simdjson を直接使っていない (§2.3)。
-- Phase 3: 述語と評価関数の生ポインタの形を呼ぶ所で、`[[deprecated]]` の警告が出る (helios-base 1 か所、helios 6 か所の見込み)。ビルドは通る。`CoachPlayerObject::clone()` の戻り値の型が変わるが、利用側は呼んでいない。
+- Phase 3: 述語と評価関数の生ポインタの形を呼ぶ所で、`[[deprecated]]` の警告が出る (helios-base 1 か所、helios 6 か所の見込み。(2026-12-22、Phase 3 で確かめた) helios は 7 か所で、警告は 9 件。4.3.2)。ビルドは通る。(2026-12-22、D7) `PlayerEvaluator` を使う所でも警告が出る (helios-base と helios の `body_clear_ball2009.cpp` で 2 件ずつ)。`player_evaluator.h` を読み込むだけのファイル (helios-base 1 個、helios 6 個) では警告は出ないが、後の計画で消すと、コンパイルできなくなる。追従 Issue に、それらの `#include` を消すことを足した。`CoachPlayerObject::clone()` の戻り値の型が変わるが、利用側は呼んでいない。(2026-12-22、D8) `clone()` は消した。利用側は呼んでいない。
 - Phase 3・4: `CoachWorldState`、`OnlineClient` (Phase 1)、`ParamEntity` などの並びや、`ValuePtr` を受け取る関数の記号が変わる。LIB-01 の後の librcsc と同じく、利用側は再ビルドする前提とする。SOVERSION は 20 のまま。
 - 追従 (S8): helios-base と helios に、`[LIB-02] Follow-up: 述語と評価関数を生ポインタで渡す呼び出しの置き換え` の Issue を作った (helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 )。Phase 3 の Issue に blocked by を付けた (計画 Issue のサブ Issue にはしない)。
 
@@ -289,7 +317,7 @@
 - 既存のテスト: CTest (ユニットテスト、`install`、`installed_headers`、`find_package`、`installed_tools`)、`make check`、`make distcheck`。各 Phase で、両方のビルドを警告 0 件で通す。
 - 新しいテスト (CppUnit。CMake と Autotools の両方で作り、CI で動かす。`docs/build.md` のテストの一覧に足す):
   - `run_test_online_client` (Phase 1)。(2026-12-21、Phase 1 で足した) `run_test_coach_agent` (Phase 1。4.1.2)。
-  - Phase 3 の新しい形のテスト。`WorldModel` を組み立てずに確かめられる範囲 (合成の述語、評価関数、比較器) を、テスト用の述語と評価関数で確かめる。テストの置き場所 (新しいプログラムか、既存のものに足すか) は Phase 3 で決める。
+  - Phase 3 の新しい形のテスト。`WorldModel` を組み立てずに確かめられる範囲 (合成の述語、評価関数、比較器) を、テスト用の述語と評価関数で確かめる。テストの置き場所 (新しいプログラムか、既存のものに足すか) は Phase 3 で決める。(2026-12-22、Phase 3 で決めた) `run_test_player_predicate` (`rcsc/player`、新規) と `run_test_coach_world_state` (`rcsc/coach`、新規) にした (4.3.2)。
   - `run_test_param_map` (Phase 4)。既存の `run_test_gzread_file`・`run_test_rcg_types` に足す (Phase 4)。
 - 新しいスクリプト: `test/check_library_contents.sh` (Phase 2。CI でも動かす)。
 - 新しいテストは、変更の前のコードで動かし、直す不具合の項目だけが失敗することを確かめる (LIB-01 と同じ)。
@@ -302,7 +330,7 @@
 
 - Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`。(2026-12-21、Phase 1 で足した) `rcsc/coach/test_coach_agent.cpp` (新規)、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
 - Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`。(2026-12-21、Phase 2 で) `parser_simdjson.h` は変えなかった
-- Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト
+- Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト。(2026-12-22、Phase 3 で) テストは `rcsc/player/test_player_predicate.cpp` (新規)、`rcsc/coach/test_coach_world_state.cpp` (新規)、`rcsc/player/CMakeLists.txt`・`Makefile.am`、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
 - Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`
 - Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ
 - 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
@@ -317,6 +345,7 @@
 - §2.6 で「残す」とした todo.md の項目。
 - (2026-12-21) `rcsc/net` の boost::asio への置き換え (D5)。置き換えるときは、`OnlineClient` が送り先の endpoint を持ち、S2 の決まりを保つ。`docs/todo.md` にも記録した。
 - (2026-12-21) Clang での Phase 2 の確かめ (4.2.2)。Clang が手元にも CI にもない。`docs/todo.md` にも記録した。
+- (2026-12-22) `PlayerEvaluator` とその派生クラス、`PlayerEvaluatorComparator` を消すこと (D7)。この計画では `[[deprecated]]` を付けるだけにした。helios-base と helios が追従した後、述語の生ポインタの形と一緒に消す。`docs/todo.md` にも記録した。
 
 ## 9. 記録
 
@@ -364,3 +393,18 @@
 - CMake (警告 0 件、`ctest` 25 件)、Autotools (コンパイラの警告 0 件、`make check` 21 件、`make distcheck`)、公開する記号の比べ、soccerwindow2 のビルドと `ctest` 29 件が通った。
 
 この後: Phase 2 の CI の結果を確かめ、ユーザの確認を受ける。Phase 3 は、ユーザの確認を受けてから始める。
+
+### 2026-12-22: Phase 3 を実装した
+
+- 述語を参照で受け取る形を足し、生ポインタの形に `[[deprecated]]` を付けた。合成の述語は子を `clone()` で写して持つ (S7、4.3.2)。
+- 比較器 `PlayerEvaluatorComparator` は、所有しない参照の形にすると、名前を付けた比較器が dangling になることがわかったため、初めは評価関数をコピーして持つ形と `shared_ptr` の形にした (S7 に経緯を書き足した)。
+- コミットの前の確認で、ユーザが、名前から用途がわかりにくく使い勝手も悪い `PlayerEvaluator` をやめると決めた。この計画では `[[deprecated]]` を付けるだけにし、後の計画で述語の生ポインタの形と一緒に消す (D7)。比較器の新しい形は取り下げ、比較器のテストも外した。追従 Issue に、評価関数の置き換えと `player_evaluator.h` の `#include` を消すことを足した。
+- `CoachWorldState` の選手を `std::unique_ptr` で持ち、`CoachPlayerObject::clone()` が `std::unique_ptr` を返すようにした (S9)。
+- コミットの前の確認で、ユーザから、`M_all_players` が生ポインタで持てば足りるのではないかと問われた。`std::unique_ptr` の利点 (コンストラクタの途中の例外で漏れないこと、所有が型でわかること) は小さく、選手を指す一覧が 2 つになるため、ユーザが、プレイヤー側の `PlayerObject` と同じく値で持つ形にすると決めた。`CoachPlayerObject::List` (`std::list`) で持ち、使われなくなった `clone()` も、ユーザの判断で消した (D8)。
+- テスト `run_test_player_predicate` と `run_test_coach_world_state` を足した。
+- コミットの前の確認で、ユーザが、どこからも使っていない `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()` を消すと決めた (D6)。参照の形を足していたが、生ポインタの形ごと消した。その中で、helios 自前の `get_minimum_evaluation()` はすでに参照で受け取る形だったことがわかり、§2.4 を訂正し、helios の追従 Issue から、それを直す任意の項目を外した。
+- 利用側 3 つを新しい librcsc でビルドし、helios に、計画の作成時の数え方で漏れていた呼び出し (`field_analyzer.cpp`) を見つけた。§2.4、S6、§4.6 の数を訂正し、helios の追従 Issue の本文に足した。
+- CMake (警告 0 件、`ctest` 27 件)、Autotools (コンパイラの警告 0 件、`make check` 23 件、`make distcheck`)、`[[deprecated]]` の警告の出る場所の確かめ、利用側 3 つのビルドが通った。
+- `docs/todo.md` の、生ポインタで受け渡す公開 API と `CoachWorldState` の項目にチェックを入れた。
+
+この後: Phase 3 の CI の結果を確かめ、ユーザの確認を受ける。Phase 4 は、ユーザの確認を受けてから始める。

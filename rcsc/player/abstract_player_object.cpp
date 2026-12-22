@@ -38,9 +38,6 @@
 
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/player_type.h>
-#include <rcsc/player/player_evaluator.h>
-
-#include <limits>
 
 namespace rcsc {
 
@@ -157,54 +154,6 @@ AbstractPlayerObject::isKickable( const double buf ) const
     }
 
     return distFromBall() < M_player_type->kickableArea() - buf;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
-*/
-double
-AbstractPlayerObject::get_minimum_evaluation( const AbstractPlayerObject::Cont & cont,
-                                              const PlayerEvaluator * evaluator )
-{
-    double min_value = std::numeric_limits< double >::max();
-
-    for ( const AbstractPlayerObject * p : cont )
-    {
-        double value = (*evaluator)( *p );
-
-        if ( value < min_value )
-        {
-            min_value = value;
-        }
-    }
-
-    delete evaluator;
-    return min_value;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
-*/
-double
-AbstractPlayerObject::get_maximum_evaluation( const AbstractPlayerObject::Cont & cont,
-                                              const PlayerEvaluator * evaluator )
-{
-    double max_value = -std::numeric_limits< double >::max();
-
-    for ( const AbstractPlayerObject * p : cont )
-    {
-        double value = (*evaluator)( *p );
-
-        if ( value > max_value )
-        {
-            max_value = value;
-        }
-    }
-
-    delete evaluator;
-    return max_value;
 }
 
 }

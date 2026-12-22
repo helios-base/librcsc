@@ -3,6 +3,14 @@
 /*!
   \file player_evaluator.h
   \brief player evaluator classes
+
+  Deprecated: the classes in this file will be removed in a later version
+  (docs/plan/2026-12-21-00_maintenance.md 4.3, D7). They were used nowhere in
+  librcsc. Compute the values by a lambda instead, e.g. the minimum distance
+  (players must not be empty):
+  std::ranges::min( players | std::views::transform( [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } ) ),
+  or the players sorted by the distance:
+  std::ranges::sort( players, {}, [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } ).
 */
 
 /*
@@ -41,13 +49,25 @@
 #include <memory>
 #include <cmath>
 
+// The classes below use each other. Only the uses out of this file are warned.
+#if defined( __GNUC__ )
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+
+//! the message of [[deprecated]] for the classes in this file
+#define RCSC_PLAYER_EVALUATOR_DEPRECATED \
+    [[deprecated( "rcsc::PlayerEvaluator will be removed. Use a lambda instead, " \
+                  "e.g. as the projection of std::ranges::min or std::ranges::sort (see rcsc/player/player_evaluator.h)" )]]
+
 namespace rcsc {
 
 /*!
   \class PlayerEvaluator
   \brief abstract player evaluator function object class
+  Deprecated: it will be removed in a later version.
  */
-class PlayerEvaluator {
+class RCSC_PLAYER_EVALUATOR_DEPRECATED PlayerEvaluator {
 public:
     using Ptr = std::shared_ptr< PlayerEvaluator >;
     using ConstPtr = std::shared_ptr< const PlayerEvaluator >;
@@ -79,7 +99,7 @@ public:
   \class AbsYDiffPlayerEvaluator
   \brief evaluation by y-coodinate difference
  */
-class AbsYDiffPlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED AbsYDiffPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
@@ -111,7 +131,7 @@ public:
   \class AbsAngleDiffPlayerEvaluator
   \brief evaluation by absolute angle difference
  */
-class AbsAngleDiffPlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED AbsAngleDiffPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
@@ -148,7 +168,7 @@ public:
   \class XPosPlayerEvaluator
   \brief evaluation by x-coordinate value
  */
-class XPosPlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED XPosPlayerEvaluator
     : public PlayerEvaluator {
 public:
     /*!
@@ -166,7 +186,7 @@ public:
   \class DistFromPosPlayerEvaluator
   \brief evaluation by distance from position
  */
-class DistFromPosPlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED DistFromPosPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
@@ -196,7 +216,7 @@ public:
   \class SquaredDistFromPosPlayerEvaluator
   \brief evaluation by squared distance from position
  */
-class SquaredDistFromPosPlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED SquaredDistFromPosPlayerEvaluator
     : public PlayerEvaluator {
 private:
     //! base point
@@ -226,7 +246,7 @@ public:
   \class BallControllableDistancePlayerEvaluator
   \brief evaluation by ball controllable area
  */
-class BallControllableDistancePlayerEvaluator
+class RCSC_PLAYER_EVALUATOR_DEPRECATED BallControllableDistancePlayerEvaluator
     : public PlayerEvaluator {
 
 private:
@@ -266,7 +286,7 @@ public:
   \class PlayerEvaluatorComparator
   \brief compare evaluated values of two player objects
  */
-class PlayerEvaluatorComparator {
+class RCSC_PLAYER_EVALUATOR_DEPRECATED PlayerEvaluatorComparator {
 private:
     //! evaluator to evaluate each player
     PlayerEvaluator::ConstPtr M_evaluator;
@@ -298,5 +318,11 @@ public:
 };
 
 }
+
+#undef RCSC_PLAYER_EVALUATOR_DEPRECATED
+
+#if defined( __GNUC__ )
+#pragma GCC diagnostic pop
+#endif
 
 #endif
