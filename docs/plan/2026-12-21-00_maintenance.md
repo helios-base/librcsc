@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-12-21 |
-| 最終更新日 | 2026-12-22 |
+| 最終更新日 | 2026-12-23 |
 | 対象 | `develop` (`7d3f873`) |
 | ブランチ | `feature/maintenance`。`develop` の `7d3f873` から、ユーザが GitHub で作る (D4) |
 | 計画 ID | LIB-02 |
@@ -17,7 +17,7 @@
 | 1 | オンラインのクライアントの送り先の修正 (§4.1、D1、S1、S2、S3) | 4.1.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/139 |
 | 2 | `librcsc.so` に入るパスと公開する記号 (§4.2、D1、S4、S5) | 4.2.2 (2026-12-21) | https://github.com/helios-base/librcsc/issues/140 |
 | 3 | 所有を生ポインタで受け渡す API の置き換え (§4.3、D1、D4、S6、S7、S8、S9) | 4.3.2 (2026-12-22) | https://github.com/helios-base/librcsc/issues/141 |
-| 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、S10、S11、S12) | — | https://github.com/helios-base/librcsc/issues/142 |
+| 4 | オプションの複数の値、`gzread_file()`、rcg のパラメータの既定値 (§4.4、D1、D9、S10、S11、S12) | 4.4.2 (2026-12-23) | https://github.com/helios-base/librcsc/issues/142 |
 | 5 | 古いファイル、`example/`、doxygen の警告の整理 (§4.5、D1、D4、S13、S14) | — | https://github.com/helios-base/librcsc/issues/143 |
 
 ## 1. 目的と方針
@@ -82,7 +82,7 @@
 ### 2.5 rcg のパラメータの既定値
 
 - `rcsc::rcg::ServerParamT`・`PlayerParamT`・`PlayerTypeT` (`rcsc/rcg/types.cpp`) のメンバ初期化子を、rcssmonitor (develop `0431964`) の `rcss/rcg/types.cpp` と比べた。rcssmonitor は B-9 で、既定値を asio 版の rcssserver 19.0.0 に合わせている。
-- 値が違うのは、`ServerParamT` 31 (`back_dash_rate`、`stamina_max`、`player_speed_max`、`game_log_version` など)、`PlayerParamT` 8 (`extra_stamina_delta_max`、`new_dash_power_rate_delta_max` など)、`PlayerTypeT` 4 (`dash_power_rate` 0.06 は 0.006 の誤り、`team_far_length` など)。rcssmonitor の記録では 33・8・4 で、式で書いた値など、この比べ方で拾えていないものがあるおそれがある。
+- 値が違うのは、`ServerParamT` 31 (`back_dash_rate`、`stamina_max`、`player_speed_max`、`game_log_version` など)、`PlayerParamT` 8 (`extra_stamina_delta_max`、`new_dash_power_rate_delta_max` など)、`PlayerTypeT` 4 (`dash_power_rate` 0.06 は 0.006 の誤り、`team_far_length` など)。rcssmonitor の記録では 33・8・4 で、式で書いた値など、この比べ方で拾えていないものがあるおそれがある。(2026-12-23、Phase 4 で確かめた) rcssserver (develop `9029fb5`、19.0.0 の後) と比べると、`ServerParamT` は 33 だった。`max_catch_angle`・`min_catch_angle` は、librcsc と rcssmonitor がどちらも 180・-180 で、rcssserver が 90・-90 のため、rcssmonitor と比べる方法では拾えなかった (4.4.2)。
 - TCP・WebSocket のパラメータ (#121) と `PlayerTypeT` のノイズの値の書き出し (#122) は、librcsc ではすでに対応している。
 - 既定値が効くのは、ログにそのパラメータがないときだけである。
 
@@ -129,6 +129,7 @@
 | D6 | `AbstractPlayerObject::get_minimum_evaluation()`・`get_maximum_evaluation()` は、librcsc の中でも利用側でも使っていないため、参照の形を足さずに、生ポインタの形ごと消す (§1 の「古い形は消さない」の例外。4.3.2) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
 | D7 | `PlayerEvaluator` とその派生クラス、`PlayerEvaluatorComparator` は、名前から用途がわかりにくく、使い勝手も悪いため使われていない。この計画では `[[deprecated]]` を付けるだけにし、後の計画で、述語の生ポインタの形と一緒に消す。この計画の中で消すと、`player_evaluator.h` を読み込むだけの利用側のファイルまでコンパイルできなくなり、この計画の取り込みを利用側の追従に合わせて待たせることになるため。比較器に足した新しい形 (S7 の 2026-12-22 の変更) は取り下げる (4.3.2、§8) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
 | D8 | `CoachWorldState` は、選手をプレイヤー側の `PlayerObject` と同じく値で持つ (`CoachPlayerObject::List`)。S9 の `std::unique_ptr` で持つ形は、利点が小さく、選手を指す一覧が 2 つになるため取り下げる。使われなくなる `CoachPlayerObject::clone()` は消す (4.3.2) | 2026-12-22 | Phase 3 の実装の後、コミットの前 |
+| D9 | `std::vector< std::string >` のオプションは、値が現れるたびに後ろに足す。登録の前に入れておいた既定の値は消さずに残す。値を出力するとき (`printValues()`、`printHelp()`) は、カンマで区切って 1 つにする (S10、4.4.2) | 2026-12-23 | Phase 4 の初め |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -152,7 +153,7 @@
 ### 3.3 Phase の初めに決めること
 
 - Phase 1: 実際の試合の本数と条件。Issue #135 では 11 本で 22 のコーチのうち 7 つに起きたため、変更の前と後で 10 本ずつを目安にする。(2026-12-21 に決めた) 試合は前半だけの 200 サイクル (`server::half_time=20`) にし、変更の前で 10 本、後で 30 本動かした。変更の前の発生率が 10% と低かったため、後の本数を増やした (4.1.2)。
-- Phase 4: `std::vector< std::string >` のオプションに既定の値があるとき、最初に値が現れたら既定の値を消すか、後ろに足すか。値を出力するとき (`printValue()`) の区切り。
+- Phase 4: `std::vector< std::string >` のオプションに既定の値があるとき、最初に値が現れたら既定の値を消すか、後ろに足すか。値を出力するとき (`printValue()`) の区切り。(2026-12-23 に決めた) 既定の値を残して後ろに足し、出力はカンマで区切る (D9)。
 - Phase 5: ビルドに入らない古いファイル (§4.5) を消すか、`obsolete/` に移すか。
 
 ## 4. 設計
@@ -285,6 +286,81 @@
   - 既存の `run_test_rcg_types` に足す: 合わせた既定値。
 - `RELEASE_NOTES.md` に項目を足す。
 
+#### 4.4.2 実装 (2026-12-23)
+
+- `rcsc/param/param_map.h`・`.cpp` (S10、D9): `ParamEntity::ValuePtr` に `std::vector< std::string > *` を足した。`IsSwitch` は false (値を取るオプション)、`ValueParser` は `push_back()` で後ろに足し、`PointerCheck` は null かを確かめ、`ValuePrinter` は値をカンマで区切って書く。登録の書き方は、ほかの型と同じ (`add()( "file", "f", &files, "..." )`)。コマンドラインと設定ファイルは、どちらも `ParamEntity::analyze()` を通るため、両方で渡すと読んだ順に足される。`std::string` などのほかの型は、今までどおり後の値で上書きする。
+- `rcsc/gz/gzread_file.cpp`・`.h` (S11): 前の本体を無名の名前空間の `read_regular_file()` にし、`gzread_file()` は次の順で確かめるようにした。
+  - `data` が null なら false を返す。
+  - `std::filesystem::status()` (`std::error_code` を受け取る形) が失敗するか、パスがなければ、今までと同じ「failed to open」を出して false を返す。
+  - 通常のファイルでなければ (`std::filesystem::is_regular_file()`)、「not a regular file」を出し、`data` を変えずに false を返す。大きさを求める前に断るので、ファイルシステムによる違いはなくなる。
+  - 読む所で `std::exception` が出たら、メッセージを出し、`data` を空にして false を返す。
+  - シンボリックリンクは、`status()` がリンク先を見るため、今までどおり読める。
+  - ヘッダの文書に、通常のファイルでないときに false を返すことと、例外を出さないことを書いた。
+- `rcsc/rcg/types.cpp` (S12): 次の 45 の既定値を、rcssserver (develop `9029fb5`) に合わせた。`PlayerTypeT` は、rcssserver の `HeteroPlayer::setDefault()` が使う値 (サーバのパラメータと、`team_far_length` はフィールドの対角線の長さ) に合わせた。
+
+| 構造体 | パラメータ | 前の値 | 新しい値 |
+|---|---|---|---|
+| `ServerParamT` | `player_speed_max` | 1.2 | 1.05 |
+| `ServerParamT` | `stamina_max` | 4000.0 | 8000.0 |
+| `ServerParamT` | `drop_ball_time` | 200 | 100 |
+| `ServerParamT` | `synch_micro_sleep` | 1 | 0 |
+| `ServerParamT` | `landmark_file` | (空) | `~/.rcssserver-landmark.xml` |
+| `ServerParamT` | `game_log_version` | 4 | 6 |
+| `ServerParamT` | `text_log_dir` | `.` | `./` |
+| `ServerParamT` | `game_log_dir` | `.` | `./` |
+| `ServerParamT` | `log_date_format` | `%Y%m%d%H%M-` | `%Y%m%d%H%M%S-` |
+| `ServerParamT` | `tackle_back_dist` | 0.5 | 0.0 |
+| `ServerParamT` | `tackle_width` | 1.0 | 1.25 |
+| `ServerParamT` | `keepaway_log_dir` | `.` | `./` |
+| `ServerParamT` | `pen_before_setup_wait` | 30 | 10 |
+| `ServerParamT` | `pen_setup_wait` | 100 | 70 |
+| `ServerParamT` | `pen_ready_wait` | 50 | 10 |
+| `ServerParamT` | `pen_taken_wait` | 200 | 150 |
+| `ServerParamT` | `pen_max_extra_kicks` | 10 | 5 |
+| `ServerParamT` | `max_back_tackle_power` | 50.0 | 0.0 |
+| `ServerParamT` | `player_speed_max_min` | 0.8 | 0.75 |
+| `ServerParamT` | `extra_stamina` | 0.0 | 50.0 |
+| `ServerParamT` | `synch_see_offset` | 30 | 0 |
+| `ServerParamT` | `extra_half_time` | 300 | 100 |
+| `ServerParamT` | `stamina_capacity` | -1.0 | 130600.0 |
+| `ServerParamT` | `max_dash_angle` | 0.0 | 180.0 |
+| `ServerParamT` | `min_dash_angle` | 0.0 | -180.0 |
+| `ServerParamT` | `dash_angle_step` | 90.0 | 1.0 |
+| `ServerParamT` | `side_dash_rate` | 0.25 | 0.4 |
+| `ServerParamT` | `back_dash_rate` | 0.5 | 0.7 |
+| `ServerParamT` | `min_dash_power` | -100.0 | 0.0 |
+| `ServerParamT` | `tackle_rand_factor` | 1.0 | 2.0 |
+| `ServerParamT` | `golden_goal` | true | false |
+| `ServerParamT` | `max_catch_angle` | 180.0 | 90.0 |
+| `ServerParamT` | `min_catch_angle` | -180.0 | -90.0 |
+| `PlayerParamT` | `player_decay_delta_min` | -0.05 | -0.1 |
+| `PlayerParamT` | `extra_stamina_delta_max` | 100.0 | 50.0 |
+| `PlayerParamT` | `effort_max_delta_factor` | -0.002 | -0.004 |
+| `PlayerParamT` | `effort_min_delta_factor` | -0.002 | -0.004 |
+| `PlayerParamT` | `new_dash_power_rate_delta_min` | -0.0005 | -0.0012 |
+| `PlayerParamT` | `new_dash_power_rate_delta_max` | 0.0015 | 0.0008 |
+| `PlayerParamT` | `catchable_area_l_stretch_min` | 0.0 | 1.0 |
+| `PlayerParamT` | `catchable_area_l_stretch_max` | 0.0 | 1.3 |
+| `PlayerTypeT` | `player_speed_max` | 1.2 | 1.05 |
+| `PlayerTypeT` | `dash_power_rate` | 0.06 | 0.006 |
+| `PlayerTypeT` | `extra_stamina` | 0.0 | 50.0 |
+| `PlayerTypeT` | `team_far_length` | 60.0 | 125.095963164 |
+
+- テスト:
+  - `run_test_param_map` (`rcsc/param/test_param_map.cpp`、新規): 4 つのテスト。`argc`・`argv` から、同じオプションを長い名前、短い名前、`--file=c.rcg` の形で渡すと、その順に並び、ほかの型 (`std::string`、`int`、`double`、`bool`、スイッチ) と位置の引数も今までどおり読めること。`std::string` のオプションを 2 回渡すと、後の値で上書きされること。既定の値が残ること (D9)。設定ファイルとコマンドラインの値が、読んだ順に並ぶこと。`printValues()` と `printHelp()` がカンマで区切って書くこと (D9)。`--name=value` を名前と値に分けるのは `argc`・`argv` を受け取る `CmdLineParser` のコンストラクタだけ (前からの動き) のため、そのテストは `argc`・`argv` で書いた。
+  - `run_test_gzread_file` に 2 つ足した (9 つになった): ディレクトリを渡すと、例外を出さずに false を返し、`data` が変わらないこと (`testDirectory`)。シンボリックリンクを通して読めること (`testSymbolicLink`)。
+  - `run_test_rcg_types` に `testDefaultValues` を足した (4 つになった): 上の 45 の値。
+- Phase の中で決めたこと:
+  - オプションの既定の値と出力の区切り (§3.3): ユーザが、既定の値を残して後ろに足し、出力はカンマで区切ると決めた (D9)。
+  - 既定値の正 (S12): rcssserver (develop `9029fb5`、19.0.0 の後) のソースから読んだ値を正とし、比べるスクリプト `.tmp/lib02-p4-param-defaults.py` で、librcsc、rcssmonitor (develop `0431964`)、rcssserver の 3 つを並べた。計画の作成時に rcssmonitor と比べた 31 に、`max_catch_angle`・`min_catch_angle` の 2 つを加えた 33 になった (§2.5 の訂正)。rcssmonitor のこの 2 つは 180・-180 のままで、rcssserver と違う。rcssmonitor は別のリポジトリのため、ここでは直さない。
+  - `rcsc::ServerParam` (`rcsc/common`) は、すでに rcssserver と同じ値 (`max_catch_angle` 90 なども) だったため、変えていない。
+- コミットの前に確かめたこと (GCC 13.3、CMake 3.28。ビルドは scratchpad で行った):
+  - 新しい `test_gzread_file.cpp` を、変更の前の librcsc (Phase 3 の時点でインストールしたもの) にリンクして動かした (`.tmp/lib02-p4-gzread-before.sh`)。9 つのうち `testDirectory` だけが失敗した (ext4 で `std::bad_alloc` が外に出た)。`testDefaultValues` も、変更の前の値では失敗した。`run_test_param_map` は、変更の前のコードではコンパイルできない (新しい型を使うため)。
+  - 比べるスクリプトで、変更の後の librcsc の値が rcssserver とすべて同じになったことを確かめた (残る違いは、rcssserver のソースの定数の名前と、対角線の長さの桁数だけ)。rcssmonitor との違いは `max_catch_angle`・`min_catch_angle` だけになった。
+  - CMake: 警告 0 件。`ctest` は 28 件すべて通った (新しいテスト 1 件を含む)。
+  - Autotools (作業ツリーの写し): コンパイラの警告は 0 件 (前からの libtool の警告 `-version-info` が 8 件)。`make check` は 24 件すべて通った。`make distcheck` (`--enable-unit-test`) が通った。
+  - 利用側 3 つ (soccerwindow2、helios-base、helios の develop) は、`ParamEntity` と `ValuePtr` を直接使っていない (`git grep` で確かめた)。オプションの登録の書き方は変わらないため、ビルドは確かめていない。
+
 ### 4.5 Phase 5: 古いファイル、`example/`、doxygen の警告の整理
 
 #### 4.5.1 設計
@@ -299,6 +375,7 @@
 - Phase 1: 挙動の修正だけで、利用側の変更は要らない。コーチは、初期化の返事を受け取る前に `actionImpl()` を呼ばなくなる。
 - Phase 2: simdjson の記号を公開しなくなる。利用側は simdjson を直接使っていない (§2.3)。
 - Phase 3: 述語と評価関数の生ポインタの形を呼ぶ所で、`[[deprecated]]` の警告が出る (helios-base 1 か所、helios 6 か所の見込み。(2026-12-22、Phase 3 で確かめた) helios は 7 か所で、警告は 9 件。4.3.2)。ビルドは通る。(2026-12-22、D7) `PlayerEvaluator` を使う所でも警告が出る (helios-base と helios の `body_clear_ball2009.cpp` で 2 件ずつ)。`player_evaluator.h` を読み込むだけのファイル (helios-base 1 個、helios 6 個) では警告は出ないが、後の計画で消すと、コンパイルできなくなる。追従 Issue に、それらの `#include` を消すことを足した。`CoachPlayerObject::clone()` の戻り値の型が変わるが、利用側は呼んでいない。(2026-12-22、D8) `clone()` は消した。利用側は呼んでいない。
+- Phase 4: (2026-12-23、Phase 4 で確かめた) 利用側 3 つは `ParamEntity` と `ValuePtr` を直接使っておらず、オプションの登録の書き方も変わらない。ログにないパラメータの既定値が rcssserver の値に変わる (4.4.2)。soccerwindow2 の `docs/todo.md` (soccerwindow2 の D18) にある、`--export-range` の繰り返しを受けるために librcsc の `ValuePtr` に型を足す案は、この Phase で使えるようになった。
 - Phase 3・4: `CoachWorldState`、`OnlineClient` (Phase 1)、`ParamEntity` などの並びや、`ValuePtr` を受け取る関数の記号が変わる。LIB-01 の後の librcsc と同じく、利用側は再ビルドする前提とする。SOVERSION は 20 のまま。
 - 追従 (S8): helios-base と helios に、`[LIB-02] Follow-up: 述語と評価関数を生ポインタで渡す呼び出しの置き換え` の Issue を作った (helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 )。Phase 3 の Issue に blocked by を付けた (計画 Issue のサブ Issue にはしない)。
 
@@ -331,7 +408,7 @@
 - Phase 1: `rcsc/coach/coach_agent.cpp`、`rcsc/common/online_client.h`・`.cpp`、`rcsc/common/test_online_client.cpp` (新規)、`rcsc/common/CMakeLists.txt`・`Makefile.am`。(2026-12-21、Phase 1 で足した) `rcsc/coach/test_coach_agent.cpp` (新規)、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
 - Phase 2: `CMakeLists.txt`、`rcsc/player/free_message.h`、`rcsc/common/free_message_parser.h`、`rcsc/rcg/parser_simdjson.cpp`・`parser_simdjson.h`、`rcsc/rcg/CMakeLists.txt`・`Makefile.am`、`test/check_library_contents.sh` (新規)、`.github/workflows/build.yml`。(2026-12-21、Phase 2 で) `parser_simdjson.h` は変えなかった
 - Phase 3: `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/player_evaluator.h`、`rcsc/player/player_predicate.h`、`rcsc/coach/coach_world_state.h`・`.cpp`、`rcsc/coach/coach_player_object.h`・`.cpp`、テスト。(2026-12-22、Phase 3 で) テストは `rcsc/player/test_player_predicate.cpp` (新規)、`rcsc/coach/test_coach_world_state.cpp` (新規)、`rcsc/player/CMakeLists.txt`・`Makefile.am`、`rcsc/coach/CMakeLists.txt`・`Makefile.am`
-- Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`
+- Phase 4: `rcsc/param/param_map.h`・`.cpp`、`rcsc/param/test_param_map.cpp` (新規)、`rcsc/param/CMakeLists.txt`・`Makefile.am`、`rcsc/gz/gzread_file.cpp`・`test_gzread_file.cpp`、`rcsc/rcg/types.cpp`・`test_types.cpp`。(2026-12-23、Phase 4 で) ほかに `rcsc/gz/gzread_file.h` (文書のコメント)
 - Phase 5: 古いファイル (§4.5)、`rcsc/geom/Makefile.am`、`example/*`、`example/CMakeLists.txt` (新規)、`CMakeLists.txt`、`.github/workflows/build.yml`、`Doxyfile.in`、文書のコメントを直すヘッダ
 - 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
 
@@ -408,3 +485,14 @@
 - `docs/todo.md` の、生ポインタで受け渡す公開 API と `CoachWorldState` の項目にチェックを入れた。
 
 この後: Phase 3 の CI の結果を確かめ、ユーザの確認を受ける。Phase 4 は、ユーザの確認を受けてから始める。
+
+### 2026-12-23: Phase 4 を実装した
+
+- Phase 4 の初めに、ユーザが、`std::vector< std::string >` のオプションでは既定の値を残して後ろに足し、出力はカンマで区切ると決めた (D9、§3.3)。
+- `ParamEntity::ValuePtr` に `std::vector< std::string > *` を足し、同じオプションを何度でも受け付けるようにした (S10、4.4.2)。テスト `run_test_param_map` を足した。
+- `gzread_file()` が、通常のファイルでないものを読む前に断り、読む所の例外を捕まえて false を返すようにした (S11)。テストを先に書き、変更の前の librcsc では `testDirectory` だけが失敗することを確かめた (ext4 で `std::bad_alloc`)。
+- rcg のパラメータの既定値を、rcssserver (develop `9029fb5`) のソースと比べて 45 の値を合わせた (S12)。rcssmonitor と比べた計画の作成時の数 (31) に、librcsc と rcssmonitor が同じく違っていた `max_catch_angle`・`min_catch_angle` が加わった (§2.5 の訂正)。
+- CMake (警告 0 件、`ctest` 28 件)、Autotools (コンパイラの警告 0 件、`make check` 24 件、`make distcheck`) が通った。
+- `docs/todo.md` の、同じオプションを複数受け付ける項目、パラメータの既定値の項目、`gzread_file()` の項目にチェックを入れた。
+
+この後: Phase 4 の CI の結果を確かめ、ユーザの確認を受ける。Phase 5 は、ユーザの確認を受けてから始める。Phase 5 の初めに、古いファイルを消すか `obsolete/` に移すかを決める (§3.3)。

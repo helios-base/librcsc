@@ -14,8 +14,9 @@
 
 ## 同じオプションを複数受け付ける
 
-- [ ] (2026-11-28) ValuePtr に std::vector<std::string>* を足し、analyze() で値を足していく形にする。
+- [x] (2026-11-28) ValuePtr に std::vector<std::string>* を足し、analyze() で値を足していく形にする。
   - (2026-12-21) `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で対応する。(S10、§4.4)
+  - (2026-12-23) 対応した: `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で、同じオプションを何度でも受け付け、値を後ろに足していく形にした。表示はカンマで区切って 1 つにする。(S10、D9、4.4.2)
 
 ## RCG パーサの高速化 (`docs/plan/2026-11-24-02_rcg-parser-speedup.md`)
 
@@ -36,14 +37,16 @@
 - [ ] (2026-11-24) ライブ受信 (`ParserSimdJSON::parseData()`、`ParserV4::parseLine()`) の速さ。1 パケットずつの解析で、今は問題にならないため見送った。(§8)
 - [ ] (2026-11-24) `rcsc::gzifstream` 自体の速さ (8192 バイトのバッファなど)。(§8)
 - [ ] (2026-11-24) v1〜v3 (バイナリ) のパーサの速さ。(§8)
-- [ ] (2026-11-24) パラメータの既定値を rcssserver に合わせる見直し (rcssmonitor の PR #65 の B-9)。(§8)
+- [x] (2026-11-24) パラメータの既定値を rcssserver に合わせる見直し (rcssmonitor の PR #65 の B-9)。(§8)
   - (2026-12-21) `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で対応する。rcssmonitor (develop `0431964`) と比べ、`ServerParamT` 31、`PlayerParamT` 8、`PlayerTypeT` 4 の値が違った。(S12、§2.5、§4.4)
+  - (2026-12-23) 対応した: `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で、`rcsc::rcg` の `ServerParamT` 33、`PlayerParamT` 8、`PlayerTypeT` 4 の既定値を rcssserver (develop `9029fb5`) に合わせた。(S12、4.4.2)
 - [ ] (2026-11-24) `example/` の修正。古いライブラリ名や、ないヘッダ (`rcsc/rcg/factory.h` など) を使っていて、ビルドできない。(§8。`docs/plan/2026-11-21_boost-cmake-maintenance.md` にも記録がある)
   - (2026-12-21) `docs/plan/2026-12-21-00_maintenance.md` の Phase 5 で対応する。(S13、§4.5)
 - [ ] (2026-11-25) simdjson の On-Demand の対象の CPU を選ぶ手段 (CMake・configure のオプション) は、測って差がなかったため設けなかった。JSON の解析がさらに速くなり、SIMD が効く部分の割合が増えたら、測り直す。(S14、§4.2.2)
 - [ ] (2026-11-25) JSON の show のボールの高さ (`ball.z`) と鉛直方向の速さ (`ball.vz`) を読むこと。rcssmonitor は、計画中の 2.5 次元のシミュレータのために `BallT` に `z_`・`vz_` を足して読んでいるが、今のサーバもログもその値を書かず、キーの名前も仮のため見送った。サーバの形式が決まったら、`rcsc::rcg::BallT` に足し、読み込みと書き出し (`serializer_json` など) を直す。今は知らないキーとして飛ばす。(D9、§4.6)
-- [ ] (2026-11-26) `rcsc::gzread_file()` が、通常のファイルでないもの (ディレクトリなど) を拒むようにする。`read_raw()` は `seekg( 0, end )` と `tellg()` で大きさを求めて `std::string::resize()` するため、ext4 のディレクトリでは `tellg()` がとても大きな値を返し、`std::length_error` が `gzread_file()` の外に出る (tmpfs では `tellg()` が -1 になり、false を返す)。soccerwindow2 の PR #99 の CI (テスト `rcg_loading`) で見つかり、soccerwindow2 では `gzread_file()` を try/catch で囲んで守った (soccerwindow2 の `docs/plan/2026-11-25-00_rcg-load-in-memory.md` D14)。直すときは、`stat()` (または `std::filesystem::is_regular_file()`) で通常のファイルかを確かめる、`tellg()` の値を確かめる、例外を捕まえて false を返す、などを考え、`run_test_gzread_file` にディレクトリの場合を加える。(S16、§4.3)
+- [x] (2026-11-26) `rcsc::gzread_file()` が、通常のファイルでないもの (ディレクトリなど) を拒むようにする。`read_raw()` は `seekg( 0, end )` と `tellg()` で大きさを求めて `std::string::resize()` するため、ext4 のディレクトリでは `tellg()` がとても大きな値を返し、`std::length_error` が `gzread_file()` の外に出る (tmpfs では `tellg()` が -1 になり、false を返す)。soccerwindow2 の PR #99 の CI (テスト `rcg_loading`) で見つかり、soccerwindow2 では `gzread_file()` を try/catch で囲んで守った (soccerwindow2 の `docs/plan/2026-11-25-00_rcg-load-in-memory.md` D14)。直すときは、`stat()` (または `std::filesystem::is_regular_file()`) で通常のファイルかを確かめる、`tellg()` の値を確かめる、例外を捕まえて false を返す、などを考え、`run_test_gzread_file` にディレクトリの場合を加える。(S16、§4.3)
   - (2026-12-21) `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で対応する。(S11、§4.4)
+  - (2026-12-23) 対応した: `docs/plan/2026-12-21-00_maintenance.md` の Phase 4 で、`std::filesystem::status()` で通常のファイルかを確かめ、読み込みの例外を捕まえて false を返すようにした。`run_test_gzread_file` にディレクトリとシンボリックリンクの場合を加えた。(S11、4.4.2)
 
 ## C++20 への移行 (`docs/plan/2026-12-16-00_cxx20-migration.md`)
 

@@ -131,8 +131,12 @@ private:
 class ParamEntity {
 public:
 
-    //! value pointer type
-    using ValuePtr = std::variant< int*, size_t*, double*, bool*, NegateBool, BoolSwitch, NegateSwitch, std::string* >;
+    //! value pointer type.
+    //! std::vector< std::string > * accepts the option more than once: each value is
+    //! appended, and the values already in the vector are kept.
+    //! (docs/plan/2026-12-21-00_maintenance.md 4.4, S10, D9)
+    using ValuePtr = std::variant< int*, size_t*, double*, bool*, NegateBool, BoolSwitch, NegateSwitch, std::string*,
+                                   std::vector< std::string >* >;
 
     //! ParamEntity smart pointer type
     using Ptr = std::shared_ptr< ParamEntity >;

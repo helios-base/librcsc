@@ -363,3 +363,20 @@ Each item has the date when the change was made.
     Copy the object instead.
   - The data members of `rcsc::CoachWorldState` changed. Programs built with an older librcsc have to be rebuilt.
   - Tests: added `run_test_player_predicate` and `run_test_coach_world_state`.
+- (2026-12-23) The options, `gzread_file()`, and the default values of the rcg parameters (`docs/plan/2026-12-21-00_maintenance.md`, Phase 4):
+  - `rcsc::ParamMap` accepts an option of `std::vector< std::string >`, which may be given more than once.
+    Each value is appended in the order of appearance (from the config files and the command line), and the values already in the vector are kept:
+    ```cpp
+    std::vector< std::string > files;
+    param_map.add()( "file", "f", &files, "the files (more than once)" );
+    // --file a.rcg -f b.rcg --file=c.rcg  ->  { "a.rcg", "b.rcg", "c.rcg" }
+    ```
+    `printHelp()` and `printValues()` print the values separated by commas.
+    The type `rcsc::ParamEntity::ValuePtr` (a `std::variant`) has the new alternative. Programs built with an older librcsc have to be rebuilt.
+  - `rcsc::gzread_file()` returns false for a path that is not a regular file (e.g. a directory), and no longer throws an exception.
+    For a directory, the size got by `seekg()` and `tellg()` was huge on ext4, and `std::length_error` or `std::bad_alloc` was thrown.
+  - The default values of `rcsc::rcg::ServerParamT`, `PlayerParamT` and `PlayerTypeT`, used when a game log does not have the parameter,
+    are those of rcssserver 19 (33 of `ServerParamT`, 8 of `PlayerParamT` and 4 of `PlayerTypeT`;
+    e.g. `player_speed_max` 1.05, `stamina_max` 8000, `back_dash_rate` 0.7, `max_catch_angle` 90, and `dash_power_rate` 0.006 of the default player type,
+    which was 0.06 by mistake). `rcsc::ServerParam` already had these values.
+  - Tests: added `run_test_param_map`, and the tests of a directory to `run_test_gzread_file` and of the default values to `run_test_rcg_types`.

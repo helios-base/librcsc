@@ -41,8 +41,9 @@ namespace rcsc {
   \param path the path of the file
   \param data the destination. Its contents are replaced by the contents of the file.
   \retval true if the file is read
-  \retval false if the file cannot be opened or read, or if it is a gzip file and librcsc is built without zlib
-  (and libdeflate)
+  \retval false if the file cannot be opened or read, if it is not a regular file (e.g. a directory),
+  or if it is a gzip file and librcsc is built without zlib (and libdeflate).
+  No exception is thrown.
 
   A gzip file is decompressed with libdeflate if librcsc is built with it (a few times faster than zlib),
   and otherwise with zlib.

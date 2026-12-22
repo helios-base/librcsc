@@ -36,9 +36,12 @@
 #include "gzread_file.h"
 
 #include <algorithm>
+#include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <system_error>
 
 #ifdef HAVE_LIBZ
 #include <zlib.h>
@@ -255,21 +258,13 @@ read_gzip( const std::string & path,
 }
 #endif
 
-}
-
-/*-------------------------------------------------------------------*/
 /*!
-
+  \brief read the regular file
 */
 bool
-gzread_file( const std::string & path,
-             std::string * data )
+read_regular_file( const std::string & path,
+                   std::string * data )
 {
-    if ( ! data )
-    {
-        return false;
-    }
-
     std::ifstream fin( path, std::ios_base::in | std::ios_base::binary );
     if ( ! fin )
     {
@@ -321,6 +316,53 @@ gzread_file( const std::string & path,
     data->clear();
     return false;
 #endif
+}
+
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+bool
+gzread_file( const std::string & path,
+             std::string * data )
+{
+    if ( ! data )
+    {
+        return false;
+    }
+
+    // Only a regular file (or a symbolic link to it) is read. The size of a
+    // directory got by seekg() and tellg() is huge on some file systems (e.g.
+    // ext4), and resize() threw std::length_error out of this function.
+    // (docs/plan/2026-12-21-00_maintenance.md 4.4, S11)
+    std::error_code ec;
+    const std::filesystem::file_status status = std::filesystem::status( path, ec );
+    if ( ec
+         || ! std::filesystem::exists( status ) )
+    {
+        std::cerr << "(rcsc::gzread_file) failed to open " << path << std::endl;
+        return false;
+    }
+
+    if ( ! std::filesystem::is_regular_file( status ) )
+    {
+        std::cerr << "(rcsc::gzread_file) not a regular file: " << path << std::endl;
+        return false;
+    }
+
+    // e.g. std::bad_alloc for a huge file
+    try
+    {
+        return read_regular_file( path, data );
+    }
+    catch ( std::exception & e )
+    {
+        std::cerr << "(rcsc::gzread_file) failed to read " << path << ": " << e.what() << std::endl;
+        data->clear();
+        return false;
+    }
 }
 
 }

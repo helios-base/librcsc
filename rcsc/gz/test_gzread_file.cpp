@@ -135,6 +135,8 @@ class GZReadFileTest
     CPPUNIT_TEST( testPlainFile );
     CPPUNIT_TEST( testEmptyFile );
     CPPUNIT_TEST( testMissingFile );
+    CPPUNIT_TEST( testDirectory );
+    CPPUNIT_TEST( testSymbolicLink );
 #ifdef HAVE_LIBZ
     CPPUNIT_TEST( testGzipLargerThanChunk );
     CPPUNIT_TEST( testGzipMembers );
@@ -151,6 +153,8 @@ protected:
     void testPlainFile();
     void testEmptyFile();
     void testMissingFile();
+    void testDirectory();
+    void testSymbolicLink();
 #ifdef HAVE_LIBZ
     void testGzipLargerThanChunk();
     void testGzipMembers();
@@ -201,6 +205,44 @@ GZReadFileTest::testMissingFile()
     std::string data;
     CPPUNIT_ASSERT( ! rcsc::gzread_file( file.path(), &data ) );
     CPPUNIT_ASSERT( ! rcsc::gzread_file( file.path(), nullptr ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a directory is not read, and no exception is thrown.
+  The size of a directory by seekg() and tellg() was huge on ext4, and
+  std::length_error was thrown. (docs/plan/2026-12-21-00_maintenance.md 4.4, S11)
+*/
+void
+GZReadFileTest::testDirectory()
+{
+    TempFile dir( "directory" );
+    CPPUNIT_ASSERT( std::filesystem::create_directory( dir.path() ) );
+
+    std::string data = "unchanged";
+    bool result = true;
+    CPPUNIT_ASSERT_NO_THROW( result = rcsc::gzread_file( dir.path(), &data ) );
+    CPPUNIT_ASSERT( ! result );
+    CPPUNIT_ASSERT_EQUAL( std::string( "unchanged" ), data );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief a symbolic link to a regular file is read as the file
+*/
+void
+GZReadFileTest::testSymbolicLink()
+{
+    const std::string text = make_text( 1000, 3 );
+    TempFile file( "target.rcg" );
+    write_raw( file.path(), text );
+
+    TempFile link( "link.rcg" );
+    std::filesystem::create_symlink( file.path(), link.path() );
+
+    std::string data;
+    CPPUNIT_ASSERT( rcsc::gzread_file( link.path(), &data ) );
+    CPPUNIT_ASSERT( text == data );
 }
 
 #ifdef HAVE_LIBZ

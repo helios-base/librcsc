@@ -21,3 +21,13 @@ install(FILES
   rcss_param_parser.h
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rcsc/param
   )
+
+# unit tests (CppUnit): the same program as "make check" of the Autotools build
+if(LIBRCSC_UNIT_TESTS)
+  # the options of rcsc::ParamMap, e.g. the same option given more than once
+  # (docs/plan/2026-12-21-00_maintenance.md 4.4)
+  add_executable(run_test_param_map test_param_map.cpp)
+  target_link_libraries(run_test_param_map PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_param_map COMMAND run_test_param_map)
+  librcsc_set_unit_test_environment(run_test_param_map)
+endif()
