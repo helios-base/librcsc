@@ -167,9 +167,8 @@ public:
                  const GameTime & current );
 
     /*!
-      \brief set kick taker's uniform number
-      \param order order number [0,10]
-      \param unum uniform number
+      \brief set the order of the kick takers
+      \param unum_set the 11 different uniform numbers in the kick order
      */
     void setKickTakerOrder( const std::vector< int > & unum_set );
 

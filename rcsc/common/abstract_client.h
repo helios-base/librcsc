@@ -119,7 +119,7 @@ public:
     /*!
       \brief send raw string to the server
       \param msg message to be sent
-      \return result of ::sendto()
+      \return result of \::sendto()
      */
     virtual
     int sendMessage( const char * msg ) = 0;
@@ -249,6 +249,8 @@ protected:
     /*!
       \brief just call agent->handleTimeout()
       \param agent pointer to the agent instance.
+      \param timeout_count count of timeout without sensory message.
+      \param waited_msec elapsed milli seconds since last sensory message.
      */
     void handleTimeout( SoccerAgent * agent,
                         const int timeout_count,

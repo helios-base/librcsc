@@ -46,9 +46,9 @@ namespace rcsc {
 namespace detail {
 
 /*!
-  \brief read a line as std::getline() does, and remove '\r' at its end
+  \brief read a line as std::getline() does, and remove '\\r' at its end
   \param is the input stream
-  \param line the variable to store the line, without '\n' and '\r' at its end
+  \param line the variable to store the line, without '\\n' and '\\r' at its end
   \return true if a line is read. false at the end of the stream or on an error
 */
 inline

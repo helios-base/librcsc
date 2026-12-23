@@ -69,10 +69,10 @@ public:
       \brief localize and matching seen players
       \param self agent information
       \param see visual sensor data
-      \param localization localization algorithm
+      \param localize localization algorithm
       \param old_teammate existing teammate object list
-      \param old_opponent existing opponent object list
-      \param old_opponent existing unknown player object list
+      \param old_opponents existing opponent object list
+      \param old_unknown_players existing unknown player object list
      */
     virtual
     bool localizePlayers( const SelfObject & self,

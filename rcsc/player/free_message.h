@@ -93,7 +93,10 @@ public:
           if ( static_cast< int >( to.length() + 1 + LEN )
                > ServerParam::i().playerSayMsgSize() )
           {
-              std::cerr << __FILE__ << ':' << __LINE__
+              // not __FILE__, which would be the path of the installed header
+              // in the programs using librcsc
+              // (docs/plan/2026-12-21-00_maintenance.md 4.2, S4)
+              std::cerr << "(FreeMessage::toString)"
                         << " FreeMessage: over the capacity. message="
                         << M_message << ". current size = "
                         << to.length()
@@ -103,7 +106,7 @@ public:
 
           if ( M_message.length() != LEN )
           {
-              std::cerr << __FILE__ << ':' << __LINE__
+              std::cerr << "(FreeMessage::toString)"
                         << " Illegal message length. message="
                         << M_message << " must be length " << LEN
                         << std::endl;

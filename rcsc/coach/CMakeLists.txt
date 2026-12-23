@@ -39,4 +39,17 @@ if(LIBRCSC_UNIT_TESTS)
   target_link_libraries(run_test_coach_visual_sensor PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
   add_test(NAME run_test_coach_visual_sensor COMMAND run_test_coach_visual_sensor)
   librcsc_set_unit_test_environment(run_test_coach_visual_sensor)
+
+  # the decision timing of rcsc::CoachAgent before the reply to the init command
+  # (a UDP socket on 127.0.0.1 acts as the server)
+  add_executable(run_test_coach_agent test_coach_agent.cpp)
+  target_link_libraries(run_test_coach_agent PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_coach_agent COMMAND run_test_coach_agent)
+  librcsc_set_unit_test_environment(run_test_coach_agent)
+
+  # the players owned by rcsc::CoachWorldState (docs/plan/2026-12-21-00_maintenance.md 4.3)
+  add_executable(run_test_coach_world_state test_coach_world_state.cpp)
+  target_link_libraries(run_test_coach_world_state PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_coach_world_state COMMAND run_test_coach_world_state)
+  librcsc_set_unit_test_environment(run_test_coach_world_state)
 endif()

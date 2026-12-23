@@ -57,6 +57,8 @@ public:
     /*!
       \brief write header
       \param os reference to the output stream
+      \param server_version server version string
+      \param timestamp time stamp string
       \return reference to the output stream
     */
     std::ostream & serializeBegin( std::ostream & os,

@@ -197,31 +197,39 @@ gzfilebuf *
 gzfilebuf::close() noexcept
 {
 #ifdef HAVE_LIBZ
-    if ( this->is_open() )
+    // is_open() is true only if M_impl and M_impl->file_ are not null.
+    if ( ! this->is_open() )
     {
-        flushBuf();
-        destroyInternalBuffer();
-        //std::cerr << "close gzip file" << std::endl;
-        if ( ! M_impl )
-        {
-            //std::cerr << "impl is null" << std::endl;
-            return nullptr;
-        }
-        //std::cerr << "impl exist" << std::endl;
-        if ( M_impl->file_ == nullptr )
-        {
-            //std::cerr << "file pointer is null" << std::endl;
-            return nullptr;
-        }
-        //std::cerr << "file pointer exist" << std::endl;
-        // TODO: checking close status...
-        gzclose( M_impl->file_ );
-        M_impl->file_ = nullptr;
-        M_impl->open_mode_ = static_cast< std::ios_base::openmode >( 0 );
-        //std::cerr << "finish close gzip file" << std::endl;
+        return nullptr;
     }
-#endif
+
+    bool ok = true;
+
+    // write the data left in the buffer.
+    // flushBuf() returns false also if no buffer has been made, so the buffer is checked first.
+    if ( ( M_impl->open_mode_ & std::ios_base::out )
+         && pptr()
+         && ! flushBuf() )
+    {
+        ok = false;
+    }
+    destroyInternalBuffer();
+
+    // gzclose() returns Z_OK on success, and e.g. Z_ERRNO on an error of the file operation.
+    if ( gzclose( M_impl->file_ ) != Z_OK )
+    {
+        ok = false;
+    }
+    M_impl->file_ = nullptr;
+    M_impl->open_mode_ = static_cast< std::ios_base::openmode >( 0 );
+
+    // As std::basic_filebuf::close(), this is returned on success, so that
+    // gzifstream::close() and gzofstream::close() set the failbit only on failure.
+    // (docs/plan/2026-12-21-00_maintenance.md 4.5.2, D12)
+    return ( ok ? this : nullptr );
+#else
     return nullptr;
+#endif
 }
 
 /*-------------------------------------------------------------------*/

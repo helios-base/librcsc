@@ -110,6 +110,7 @@ Configure options (`cmake -S . -B build -D<option>=<value>`):
 | `BUILD_TESTING` | `ON` | build the tests (see [Running the tests](#running-the-tests)) |
 | `CMAKE_PREFIX_PATH` | | the directories where the dependencies (e.g. Boost) are searched, if they are not in the standard locations |
 | `ENABLE_LIBDEFLATE` | `ON` | use libdeflate to decompress gzip files, if it is found. `OFF` uses only zlib |
+| `LIBRCSC_BUILD_EXAMPLES` | `OFF` | build the example programs (see [Example programs](#example-programs)) |
 
 The configure output shows the main settings:
 
@@ -118,6 +119,7 @@ The configure output shows the main settings:
 --   BUILD_TYPE=Release
 --   INSTALL_PREFIX=/home/user/.local
 --   BUILD_TESTING=ON (unit tests: ON)
+--   LIBRCSC_BUILD_EXAMPLES=OFF
 --   libdeflate: /usr/lib/x86_64-linux-gnu/libdeflate.so (gzip files are decompressed with libdeflate)
 ```
 
@@ -182,15 +184,21 @@ The tests of the CMake build are:
 |---|---|
 | `run_test_vector_2d`, `run_test_matrix_2d`, `run_test_segment_2d`, `run_test_triangle_2d`, `run_test_rect_2d`, `run_test_polygon_2d`, `run_test_voronoi_diagram`, `run_test_convex_hull`, `rundom_convex_hull` | the unit tests of `rcsc/geom` (CppUnit) |
 | `test_clang_parser` | the unit test of `rcsc/clang` (CppUnit) |
-| `run_test_rcg_types` | the unit test of the data types of `rcsc/rcg` (e.g. the output of `rcsc::rcg::PlayerTypeT`) (CppUnit) |
+| `run_test_rcg_types` | the unit test of the data types of `rcsc/rcg` (e.g. the output of `rcsc::rcg::PlayerTypeT`, and the default values of the parameters) (CppUnit) |
 | `run_test_rcg_parser` | the unit test of the rcg parsers of `rcsc/rcg`, on the first records of real game logs in `rcsc/rcg/test_data` (CppUnit) |
 | `run_test_rcg_line_parser` | the unit test of parsing the lines of a game log in parallel in `rcsc/rcg` (CppUnit) |
 | `run_test_rcg_byteorder` | the unit test of the byte order of the binary game logs (v1-v3) in `rcsc/rcg`: the conversion functions of `rcsc/rcg/detail/byteorder.h` (not installed), and the conversions of `rcsc/rcg/util.h` on bytes written by hand (CppUnit) |
 | `run_test_game_time` | the unit test of the comparison operators of `rcsc::GameTime` (`rcsc/game_time.h`) in `rcsc/time` (CppUnit) |
-| `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, and truncated gzip files) (CppUnit) |
+| `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, truncated gzip files, and a directory) (CppUnit) |
+| `run_test_gzfstream` | the unit test of `rcsc::gzofstream` and `rcsc::gzifstream` in `rcsc/gz` (e.g. the result of `close()`) (CppUnit) |
+| `run_test_param_map` | the unit test of the options of `rcsc::ParamMap` in `rcsc/param` (e.g. the same option given more than once) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
+| `run_test_online_client` | the unit test of the destination of the messages of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the initial port and the dedicated port of the server (CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
+| `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
+| `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects), and the deprecated forms taking a raw pointer (CppUnit) |
+| `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc` |
@@ -229,6 +237,20 @@ test/check_config_macros.sh . build/config.h             # CMake
 test/check_config_macros.sh . config.h                   # Autotools, after ./configure
 test/check_config_macros.sh . build/config.h config.h    # both
 ```
+
+To check what `librcsc.so` contains (the CI runs it for both builds), give the library and the source directory after building librcsc.
+It fails if the library exports a symbol of the bundled simdjson (`nm -D`),
+or if a stripped copy of it contains the path of the source directory (`__FILE__` must not be an absolute path; see the note below):
+
+```
+test/check_library_contents.sh build/rcsc/librcsc.so .    # CMake
+test/check_library_contents.sh rcsc/.libs/librcsc.so .    # Autotools, after make
+```
+
+`__FILE__` in librcsc is the path from the directory of each library (e.g. `convex_hull.cpp`) in both builds.
+The CMake build gives `-fmacro-prefix-map` (GCC 8 or later, Clang 10 or later) for it,
+so that `librcsc.so` and the tools do not contain the path of the machine where they were built.
+The debug information (`-g`) still has the absolute paths, so a debugger finds the sources.
 
 The Autotools build runs the same unit tests by `make check`, if it is configured with `--enable-unit-test`
 (see [Building with Autotools](#building-with-autotools)).
@@ -288,7 +310,7 @@ Configure options:
 | `--enable-unit-test` | build the unit tests for `make check` (CppUnit is needed) |
 | `--without-libdeflate` | do not use libdeflate to decompress gzip files (default: use it if it is found). `--with-libdeflate` makes it an error if libdeflate is not found |
 | `--enable-debug` | define `DEBUG` in the preprocessor |
-| `--enable-example` | build the example programs in `example/` (they cannot be built at the moment) |
+| `--enable-example` | build the example programs in `example/` (see [Example programs](#example-programs)) |
 
 Other targets:
 
@@ -372,6 +394,22 @@ make doc                               # Autotools: generated in doc
 - Without Doxygen, the `doc` target fails with a message.
 - The API documents are not generated by the normal build. `make clean-doc` removes them in the Autotools build;
   in the CMake build, remove `build/doc`.
+- The bundled simdjson (`rcsc/rcg/simdjson`) is not documented (`EXCLUDE` of `Doxyfile.in`).
+  Doxygen 1.9.8 warns only about the members without documents (`is not documented`, about 1300),
+  the output language (Japanese), and the size of an include graph.
+
+## Example programs
+
+`example/` has small programs that use librcsc. They are not installed.
+They are built with `-DLIBRCSC_BUILD_EXAMPLES=ON` (CMake, in `build/example`) or `--enable-example` (Autotools, in `example`).
+
+| Program | Description |
+|---|---|
+| `test_result_writer <GameLogFile>` | reads a game log into memory by `rcsc::gzread_file()`, parses it by `rcsc::rcg::Parser`, and prints the result of the game (an example of `rcsc::rcg::Handler`) |
+| `test_loader <GameLogFile>` | reads a game log through `rcsc::gzifstream`, and prints the play modes and the number of the show records |
+| `test_gzofstream <OutputFile>` | writes lines to a gzip file by `rcsc::gzofstream` |
+| `test_gzifstream <InputFile>` | prints the lines of a gzip file (or a plain file) read by `rcsc::gzifstream` |
+| `test_param [options]` | reads the options by `rcsc::ParamMap` from `test.conf` and `test.ini` in the current directory (if they exist; see `example/`) and the command line, and prints them |
 
 ## Notes
 

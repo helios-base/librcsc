@@ -77,7 +77,7 @@ public:
 
     /*!
       \brief get position for the current focus point
-      \param unum player number
+      \param num player number
       \param focus_point current focus point, usually ball position.
      */
     virtual

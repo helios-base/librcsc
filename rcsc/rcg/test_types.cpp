@@ -40,6 +40,7 @@
 #include <regex>
 #include <map>
 #include <string>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -128,6 +129,7 @@ class RcgTypesTest
     CPPUNIT_TEST( testPlayerTypeNoiseRate );
     CPPUNIT_TEST( testPlayerTypeAllParams );
     CPPUNIT_TEST( testIntegerTypes );
+    CPPUNIT_TEST( testDefaultValues );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -138,6 +140,7 @@ protected:
     void testPlayerTypeNoiseRate();
     void testPlayerTypeAllParams();
     void testIntegerTypes();
+    void testDefaultValues();
 };
 
 // regist test
@@ -257,6 +260,75 @@ RcgTypesTest::testIntegerTypes()
     CPPUNIT_ASSERT( ( std::is_same_v< Int32, std::int32_t > ) );
     CPPUNIT_ASSERT( ( std::is_same_v< UInt32, std::uint32_t > ) );
     CPPUNIT_ASSERT( ! std::numeric_limits< UInt32 >::is_signed );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief the default values of the parameters are those of rcssserver
+  (develop 9029fb5: ServerParam::setDefaults(), PlayerParam::setDefaults(),
+  HeteroPlayer::setDefault()). They are used when a game log does not have the
+  parameter. Only the values that were different before are checked.
+  (docs/plan/2026-12-21-00_maintenance.md 4.4, S12)
+*/
+void
+RcgTypesTest::testDefaultValues()
+{
+    using namespace rcsc::rcg;
+    const double eps = 1.0e-9;
+
+    const ServerParamT sp;
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.7, sp.back_dash_rate_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0, sp.dash_angle_step_, eps );
+    CPPUNIT_ASSERT_EQUAL( 100, sp.drop_ball_time_ );
+    CPPUNIT_ASSERT_EQUAL( 100, sp.extra_half_time_ );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 50.0, sp.extra_stamina_, eps );
+    CPPUNIT_ASSERT_EQUAL( std::string( "./" ), sp.game_log_dir_ );
+    CPPUNIT_ASSERT_EQUAL( 6, sp.game_log_version_ );
+    CPPUNIT_ASSERT( ! sp.golden_goal_ );
+    CPPUNIT_ASSERT_EQUAL( std::string( "./" ), sp.keepaway_log_dir_ );
+    CPPUNIT_ASSERT_EQUAL( std::string( "~/.rcssserver-landmark.xml" ), sp.landmark_file_ );
+    CPPUNIT_ASSERT_EQUAL( std::string( "%Y%m%d%H%M%S-" ), sp.log_date_format_ );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, sp.max_back_tackle_power_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 90.0, sp.max_catch_angle_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 180.0, sp.max_dash_angle_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -90.0, sp.min_catch_angle_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -180.0, sp.min_dash_angle_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, sp.min_dash_power_, eps );
+    CPPUNIT_ASSERT_EQUAL( 10, sp.pen_before_setup_wait_ );
+    CPPUNIT_ASSERT_EQUAL( 5, sp.pen_max_extra_kicks_ );
+    CPPUNIT_ASSERT_EQUAL( 10, sp.pen_ready_wait_ );
+    CPPUNIT_ASSERT_EQUAL( 70, sp.pen_setup_wait_ );
+    CPPUNIT_ASSERT_EQUAL( 150, sp.pen_taken_wait_ );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.05, sp.player_speed_max_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.75, sp.player_speed_max_min_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.4, sp.side_dash_rate_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 130600.0, sp.stamina_capacity_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 8000.0, sp.stamina_max_, eps );
+    CPPUNIT_ASSERT_EQUAL( 0, sp.synch_micro_sleep_ );
+    CPPUNIT_ASSERT_EQUAL( 0, sp.synch_see_offset_ );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, sp.tackle_back_dist_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 2.0, sp.tackle_rand_factor_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.25, sp.tackle_width_, eps );
+    CPPUNIT_ASSERT_EQUAL( std::string( "./" ), sp.text_log_dir_ );
+
+    const PlayerParamT pp;
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.3, pp.catchable_area_l_stretch_max_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0, pp.catchable_area_l_stretch_min_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -0.004, pp.effort_max_delta_factor_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -0.004, pp.effort_min_delta_factor_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 50.0, pp.extra_stamina_delta_max_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0008, pp.new_dash_power_rate_delta_max_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -0.0012, pp.new_dash_power_rate_delta_min_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( -0.1, pp.player_decay_delta_min_, eps );
+
+    // the default player type is made from the default values of ServerParam
+    const PlayerTypeT pt;
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( sp.dash_power_rate_, pt.dash_power_rate_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( sp.extra_stamina_, pt.extra_stamina_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( sp.player_speed_max_, pt.player_speed_max_, eps );
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.006, pt.dash_power_rate_, eps );
+    // the diagonal of the pitch (105 x 68)
+    CPPUNIT_ASSERT_DOUBLES_EQUAL( std::hypot( 105.0, 68.0 ), pt.team_far_length_, 1.0e-6 );
 }
 
 /*-------------------------------------------------------------------*/

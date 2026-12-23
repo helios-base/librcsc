@@ -82,12 +82,12 @@ ROUND( const double & val,
 */
 struct LineT {
     Segment2D line_; //!< line segment data
-    std::string color_; //!< color name or #RGB
+    std::string color_; //!< color name or \#RGB
 
     /*!
       \brief construct with values
       \param l line segment
-      \param color color name or #RGB
+      \param color color name or \#RGB
     */
     LineT( const Segment2D & l,
            const char * color )
@@ -102,12 +102,12 @@ struct LineT {
 */
 struct TriangleT {
     Triangle2D triangle_; //!< triangle data
-    std::string color_; //!< color name or #RGB
+    std::string color_; //!< color name or \#RGB
 
     /*!
       \brief construct with values
       \param t triangle
-      \param color color name or #RGB
+      \param color color name or \#RGB
     */
     TriangleT( const Triangle2D & t,
                const char * color )
@@ -122,12 +122,12 @@ struct TriangleT {
 */
 struct RectangleT {
     Rect2D rect_; //!< rectangle data
-    std::string color_; //!< color name or #RGB
+    std::string color_; //!< color name or \#RGB
 
     /*!
       \brief construct with values
       \param r rectangle
-      \param color color name or #RGB
+      \param color color name or \#RGB
     */
     RectangleT( const Rect2D & r,
                 const char * color )
@@ -142,12 +142,12 @@ struct RectangleT {
 */
 struct CircleT {
     Circle2D circle_; //!< circle data
-    std::string color_; //!< color name or #RGB
+    std::string color_; //!< color name or \#RGB
 
     /*!
       \brief construct with values
       \param c circle
-      \param color color name or #RGB
+      \param color color name or \#RGB
     */
     CircleT( const Circle2D & c,
              const char * color )

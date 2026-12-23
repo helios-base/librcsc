@@ -104,7 +104,7 @@ public:
       \brief receive datagram packet from the connected remote host.
       \param buf buffer to receive data
       \param len maximum length of the buffer array
-      \param addr the source host address is set to this variable
+      \param from the source host address is set to this variable
       \retval 0 error occured and errno is EWOULDBLOCK
       \retval -1 error occured
       \return the length of received data.

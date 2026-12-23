@@ -139,7 +139,7 @@ public:
 /*!
   \brief stream operator.
   \param os reference to the output stream.
-  \param unum unum set object.
+  \param unums unum set object.
   \return reference to the output stream.
  */
 inline

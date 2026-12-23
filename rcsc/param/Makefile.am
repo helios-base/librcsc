@@ -50,4 +50,20 @@ AM_LDFLAGS =
 
 CLEANFILES = *~
 
+if UNIT_TEST
+TESTS = \
+	run_test_param_map
+endif
+
+check_PROGRAMS = $(TESTS)
+
+# the options of rcsc::ParamMap, e.g. the same option given more than once
+# (docs/plan/2026-12-21-00_maintenance.md 4.4).
+# librcsc.la is built after this directory. Link the convenience library of this directory.
+run_test_param_map_SOURCES = test_param_map.cpp
+run_test_param_map_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_param_map_LDADD = \
+	librcsc_param.la \
+	$(CPPUNIT_LIBS)
+
 #EXTRA_DIST =

@@ -1,7 +1,7 @@
 // -*-c++-*-
 
 /*!
-  \file role_tye.cpp
+  \file role_type.cpp
   \brief role type information class Source File.
 */
 

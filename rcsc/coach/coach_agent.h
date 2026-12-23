@@ -201,7 +201,7 @@ public:
 
     /*!
       \brief remove the registered say message if exist
-      \param header message header character
+      \param type message type
       \return true if removed
      */
     bool removeFreeformMessage( const std::string & type );

@@ -2,11 +2,21 @@
 
 AUTOMAKE_OPTIONS = subdir-objects
 
-noinst_LTLIBRARIES = librcsc_rcg.la
+noinst_LTLIBRARIES = librcsc_rcg.la librcsc_rcg_simdjson.la
 #lib_LTLIBRARIES = librcsc_rcg.la
 
+# The bundled simdjson is compiled with the hidden visibility, so that
+# librcsc.so does not export its symbols. Automake cannot give flags to one
+# source file of a library, so it is a convenience library of its own, added to
+# librcsc_rcg.la. parser_simdjson.cpp includes simdjson.h in the hidden
+# visibility. (docs/plan/2026-12-21-00_maintenance.md 4.2, S5)
+librcsc_rcg_simdjson_la_SOURCES = \
+	simdjson/simdjson.cpp
+librcsc_rcg_simdjson_la_CXXFLAGS = $(AM_CXXFLAGS) -fvisibility=hidden -fvisibility-inlines-hidden
+
+librcsc_rcg_la_LIBADD = librcsc_rcg_simdjson.la
+
 librcsc_rcg_la_SOURCES = \
-	simdjson/simdjson.cpp \
 	handler.cpp \
 	line_parser.cpp \
 	parser.cpp \

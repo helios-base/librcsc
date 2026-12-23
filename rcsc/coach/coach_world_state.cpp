@@ -120,83 +120,78 @@ CoachWorldState::CoachWorldState( const CoachVisualSensor & see_global,
     //
     for ( const CoachPlayerObject & vp : see_global.players() )
     {
-        CoachPlayerObject * p = nullptr;
+        const CoachPlayerObject * pp = ( prev_state
+                                         ? prev_state->getPlayer( vp.side(), vp.unum() )
+                                         : nullptr );
 
-        if ( prev_state )
+        // a copy of the previous player, or a new player.
+        // M_player_instances holds it, including the one with an illegal number below.
+        if ( pp )
         {
-            const CoachPlayerObject * pp = prev_state->getPlayer( vp.side(), vp.unum() );
-
-            if ( pp )
-            {
-                p = pp->clone();
-                p->update( vp );
-            }
+            M_player_instances.push_back( *pp );
+        }
+        else
+        {
+            M_player_instances.emplace_back();
         }
 
-        if ( ! p )
+        CoachPlayerObject * p = &M_player_instances.back();
+        p->update( vp );
+        M_all_players.push_back( p );
+
+        if ( p->unum() < 1 || 11 < p->unum() )
         {
-            p = new CoachPlayerObject();
-            p->update( vp );
-        }
-
-        if ( p )
-        {
-            M_all_players.push_back( p );
-
-            if ( p->unum() < 1 || 11 < p->unum() )
-            {
-                std::cerr << __FILE__ << ' ' << __LINE__
-                          << ": illegal uniform number: "
-                          << p->side() << ' ' << p->unum() << std::endl;
-                dlog.addText( Logger::WORLD,
-                              __FILE__":(CoachWorldState) illegal unum (%c %d) type=%d",
-                              side_char( p->side() ), p->unum(), p->type() );
-                continue;
-            }
-
-            if ( p->side() == NEUTRAL )
-            {
-                std::cerr << __FILE__ << ' ' << __LINE__
-                          << ": illegal team side id: "
-                          << p->side() << ' ' << p->unum() << std::endl;
-                dlog.addText( Logger::WORLD,
-                              __FILE__":(CoachWorldState) illegal side (%c %d) type=%d",
-                              side_char( p->side() ), p->unum(), p->type() );
-                continue;
-            }
-
-            if ( our_side == NEUTRAL ) // trainer or analyzer
-            {
-                if ( p->side() == LEFT )
-                {
-                    M_teammates.push_back( p );
-                    M_teammate_array[p->unum() - 1] = p;
-                }
-                else
-                {
-                    M_opponents.push_back( p );
-                    M_opponent_array[p->unum() - 1] = p;
-                }
-            }
-            else // coach
-            {
-                if ( p->side() != our_side )
-                {
-                    M_opponents.push_back( p );
-                    M_opponent_array[p->unum() - 1] = p;
-                }
-                else
-                {
-                    M_teammates.push_back( p );
-                    M_teammate_array[p->unum() - 1] = p;
-                }
-            }
-#ifdef DEBUG_PRINT
+            std::cerr << __FILE__ << ' ' << __LINE__
+                      << ": illegal uniform number: "
+                      << p->side() << ' ' << p->unum() << std::endl;
             dlog.addText( Logger::WORLD,
-                          __FILE__":(CoachWorldState) created player (%c %d) type=%d",
+                          __FILE__":(CoachWorldState) illegal unum (%c %d) type=%d",
                           side_char( p->side() ), p->unum(), p->type() );
-#endif
+            continue;
         }
+
+        if ( p->side() == NEUTRAL )
+        {
+            std::cerr << __FILE__ << ' ' << __LINE__
+                      << ": illegal team side id: "
+                      << p->side() << ' ' << p->unum() << std::endl;
+            dlog.addText( Logger::WORLD,
+                          __FILE__":(CoachWorldState) illegal side (%c %d) type=%d",
+                          side_char( p->side() ), p->unum(), p->type() );
+            continue;
+        }
+
+        if ( our_side == NEUTRAL ) // trainer or analyzer
+        {
+            if ( p->side() == LEFT )
+            {
+                M_teammates.push_back( p );
+                M_teammate_array[p->unum() - 1] = p;
+            }
+            else
+            {
+                M_opponents.push_back( p );
+                M_opponent_array[p->unum() - 1] = p;
+            }
+        }
+        else // coach
+        {
+            if ( p->side() != our_side )
+            {
+                M_opponents.push_back( p );
+                M_opponent_array[p->unum() - 1] = p;
+            }
+            else
+            {
+                M_teammates.push_back( p );
+                M_teammate_array[p->unum() - 1] = p;
+            }
+        }
+#ifdef DEBUG_PRINT
+        dlog.addText( Logger::WORLD,
+                      __FILE__":(CoachWorldState) created player (%c %d) type=%d",
+                      side_char( p->side() ), p->unum(), p->type() );
+#endif
     }
 
     if ( our_side == RIGHT )
@@ -253,54 +248,49 @@ CoachWorldState::CoachWorldState( const rcg::DispInfoT & disp,
 
     for ( size_t i = 0; i < 22; ++i )
     {
-        CoachPlayerObject * p = nullptr;
+        const CoachPlayerObject * pp = ( prev_state
+                                         ? prev_state->getPlayer( disp.show_.player_[i].side(),
+                                                                  disp.show_.player_[i].unum_ )
+                                         : nullptr );
 
-        if ( prev_state )
+        // a copy of the previous player, or a new player.
+        // M_player_instances holds it, including the one with an illegal number below.
+        if ( pp )
         {
-            const CoachPlayerObject * pp = prev_state->getPlayer( disp.show_.player_[i].side(),
-                                                                  disp.show_.player_[i].unum_ );
-            if ( pp )
-            {
-                p = pp->clone();
-                p->update( disp.show_.player_[i] );
-            }
+            M_player_instances.push_back( *pp );
+        }
+        else
+        {
+            M_player_instances.emplace_back();
         }
 
-        if ( ! p )
+        CoachPlayerObject * p = &M_player_instances.back();
+        p->update( disp.show_.player_[i] );
+        M_all_players.push_back( p );
+
+        if ( p->unum() < 1 || 11 < p->unum() )
         {
-            p = new CoachPlayerObject();
-            p->update( disp.show_.player_[i] );
+            std::cerr << __FILE__ << ' ' << __LINE__
+                      << ": illegal uniform number: " << i << ' '
+                      << p->side() << ' ' << p->unum() << std::endl;
+            continue;
         }
 
-        if ( p )
+        if ( p->side() == LEFT )
         {
-            M_all_players.push_back( p );
-
-            if ( p->unum() < 1 || 11 < p->unum() )
-            {
-                std::cerr << __FILE__ << ' ' << __LINE__
-                          << ": illegal uniform number: " << i << ' '
-                          << p->side() << ' ' << p->unum() << std::endl;
-                continue;
-            }
-
-            if ( p->side() == LEFT )
-            {
-                M_teammates.push_back( p );
-                M_teammate_array[p->unum() - 1] = p;
-            }
-            else if ( p->side() == RIGHT )
-            {
-                M_opponents.push_back( p );
-                M_opponent_array[p->unum() - 1] = p;
-            }
-            else
-            {
-                std::cerr << __FILE__ << ' ' << __LINE__
-                          << ": illegal side id: " << i << ' '
-                          << p->side() << ' ' << p->unum() << std::endl;
-            }
-
+            M_teammates.push_back( p );
+            M_teammate_array[p->unum() - 1] = p;
+        }
+        else if ( p->side() == RIGHT )
+        {
+            M_opponents.push_back( p );
+            M_opponent_array[p->unum() - 1] = p;
+        }
+        else
+        {
+            std::cerr << __FILE__ << ' ' << __LINE__
+                      << ": illegal side id: " << i << ' '
+                      << p->side() << ' ' << p->unum() << std::endl;
         }
     }
 
@@ -315,19 +305,7 @@ CoachWorldState::CoachWorldState( const rcg::DispInfoT & disp,
  */
 CoachWorldState::~CoachWorldState()
 {
-    M_teammates.clear();
-    M_opponents.clear();
-
-    std::fill( M_teammate_array, M_teammate_array + 11, nullptr );
-    std::fill( M_opponent_array, M_opponent_array + 11, nullptr );
-
-    for ( const CoachPlayerObject * & p : M_all_players )
-    {
-        delete p;
-        p = nullptr;
-    }
-
-    M_all_players.clear();
+    // M_player_instances holds the players by value.
 }
 
 /*-------------------------------------------------------------------*/

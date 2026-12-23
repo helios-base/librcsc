@@ -72,18 +72,6 @@ CoachPlayerObject::CoachPlayerObject()
 /*!
 
 */
-CoachPlayerObject *
-CoachPlayerObject::clone() const
-{
-    CoachPlayerObject * p = new CoachPlayerObject();
-    *p = *this;
-    return p;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
-*/
 void
 CoachPlayerObject::setPlayerType( const int type )
 {

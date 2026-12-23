@@ -31,50 +31,19 @@
 
 #include "result_writer.h"
 
-#include <rcsc/rcg/util.h>
-
-#include <cstring>
 #include <iostream>
 
 /*-------------------------------------------------------------------*/
 /*!
 
 */
-ResultWriter::ResultWriter()
-    : M_left_team_name("")
-    , M_right_team_name("")
-    , M_left_score( 0 )
-    , M_right_score( 0 )
-{
-
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
-*/
 bool
-ResultWriter::handleTeamInfo( const rcsc::rcg::team_t& team_left,
-                              const rcsc::rcg::team_t& team_right )
+ResultWriter::handleTeam( const int,
+                          const rcsc::rcg::TeamT & team_l,
+                          const rcsc::rcg::TeamT & team_r )
 {
-    if ( M_left_team_name.empty() )
-    {
-        char buf[18];
-        std::memset( buf, '\0', 18 );
-        std::strncpy( buf, team_left.name, 16 );
-        M_left_team_name = buf;
-    }
-    if ( M_right_team_name.empty() )
-    {
-        char buf[18];
-        std::memset( buf, '\0', 18 );
-        std::strncpy( buf, team_right.name, 16 );
-        M_right_team_name = buf;
-    }
-
-    M_left_score = rcsc::rcg::nstohi( team_left.score );
-    M_right_score = rcsc::rcg::nstohi( team_right.score );
-
+    M_team_l = team_l;
+    M_team_r = team_r;
     return true;
 }
 
@@ -85,9 +54,9 @@ ResultWriter::handleTeamInfo( const rcsc::rcg::team_t& team_left,
 bool
 ResultWriter::handleEOF()
 {
-    std::cout << M_left_team_name << ": " << M_left_score
+    std::cout << M_team_l.name() << ' ' << M_team_l.score()
               << " - "
-              << M_right_score << " :" << M_right_team_name
+              << M_team_r.score() << ' ' << M_team_r.name()
               << std::endl;
     return true;
 }

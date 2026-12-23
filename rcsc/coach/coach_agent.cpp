@@ -715,12 +715,23 @@ CoachAgent::handleTimeout( const int timeout_count,
             M_client->setServerAlive( false );
             return;
         }
+    }
 
+    // Before the reply to the init command, the coach does not know its side, and
+    // its commands would go to the initial port of the server, which rejects them.
+    // Only the server down is checked above.
+    // (docs/plan/2026-12-21-00_maintenance.md 4.1, S1)
+    if ( world().ourSide() == NEUTRAL )
+    {
+        return;
+    }
+
+    if ( waited_msec > config().serverWaitSeconds() * 1000 )
+    {
         //std::cout << config().teamName() << ": coach requests server response..."
         //<< std::endl;
         doCheckBall();
     }
-
 
     if ( M_impl->last_decision_time_ != M_impl->current_time_ )
     {

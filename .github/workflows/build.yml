@@ -52,10 +52,11 @@ jobs:
           pkg-config --modversion libdeflate || echo "libdeflate: not installed"
 
       # CMake: use cmake-helper.sh, which prints the cmake commands
+      # The example programs are also built (docs/plan/2026-12-21-00_maintenance.md 4.5, S13)
       - name: Build (CMake)
         if: matrix.build == 'cmake'
         env:
-          CMAKE_ARGS: -DCMAKE_INSTALL_PREFIX=${{ runner.temp }}/install
+          CMAKE_ARGS: -DCMAKE_INSTALL_PREFIX=${{ runner.temp }}/install -DLIBRCSC_BUILD_EXAMPLES=ON
         run: ./cmake-helper.sh build
 
       # C++20 without the GNU extensions (-std=c++20), also with a compiler
@@ -74,6 +75,12 @@ jobs:
         if: matrix.build == 'cmake'
         run: test/check_config_macros.sh . build/config.h
 
+      # librcsc.so exports no symbol of the bundled simdjson, and has no path of
+      # the source tree (__FILE__) (docs/plan/2026-12-21-00_maintenance.md 4.2)
+      - name: Check the contents of librcsc.so (CMake)
+        if: matrix.build == 'cmake'
+        run: test/check_library_contents.sh build/rcsc/librcsc.so .
+
       # the unit tests and the tests of the installation (installed_headers, find_package, installed_tools)
       - name: Test (CMake)
         if: matrix.build == 'cmake'
@@ -89,11 +96,12 @@ jobs:
         run: ./cmake-helper.sh install
 
       # Autotools
+      # The example programs are also built (docs/plan/2026-12-21-00_maintenance.md 4.5, S13)
       - name: Configure (Autotools)
         if: matrix.build == 'autotools'
         run: |
           ./bootstrap
-          ./configure --prefix="$RUNNER_TEMP/install" --enable-unit-test
+          ./configure --prefix="$RUNNER_TEMP/install" --enable-unit-test --enable-example
 
       # C++20 without the GNU extensions (-std=c++20)
       # (docs/plan/2026-12-16-00_cxx20-migration.md S2, S12)
@@ -110,6 +118,12 @@ jobs:
       - name: Build (Autotools)
         if: matrix.build == 'autotools'
         run: make -j"$(nproc)"
+
+      # librcsc.so exports no symbol of the bundled simdjson, and has no path of
+      # the source tree (__FILE__) (docs/plan/2026-12-21-00_maintenance.md 4.2)
+      - name: Check the contents of librcsc.so (Autotools)
+        if: matrix.build == 'autotools'
+        run: test/check_library_contents.sh rcsc/.libs/librcsc.so .
 
       - name: Test (Autotools)
         if: matrix.build == 'autotools'
@@ -131,7 +145,7 @@ jobs:
 
       - name: Check the source tarball (Autotools)
         if: matrix.build == 'autotools'
-        run: make distcheck -j"$(nproc)" DISTCHECK_CONFIGURE_FLAGS="--enable-unit-test"
+        run: make distcheck -j"$(nproc)" DISTCHECK_CONFIGURE_FLAGS="--enable-unit-test --enable-example"
 
       # The lists are compared by the "compare" job.
       - name: Save the list of the installed files

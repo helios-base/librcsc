@@ -51,7 +51,7 @@ enum SideID {
 };
 
 /*!
-  \breif get side information character
+  \brief get side information character
   \return 'l', 'r' or 'n'
  */
 inline
@@ -62,7 +62,7 @@ side_char( SideID s )
 }
 
 /*!
-  \breif get side information string
+  \brief get side information string
   \return "left", "right" or "neutral"
  */
 inline

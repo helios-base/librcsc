@@ -1,7 +1,7 @@
 // -*-c++-*-
 
 /*!
-  \file basic_client.cpp
+  \file offline_client.cpp
   \brief standard soccer client class Source File.
 */
 

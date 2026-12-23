@@ -113,7 +113,6 @@ public:
       \param wm const reference to the instance of world model
       \param player const reference to the player object
       \param goalie goalie mode or not
-      \param max_cycle max predict cycle. estimation loop is limited to this value.
       \return predicted cycle value
     */
     int simulate( const WorldModel & wm,

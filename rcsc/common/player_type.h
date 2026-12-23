@@ -152,7 +152,8 @@ public:
 
     /*!
       \brief create new player type with randomly generated parameters, same as server's algorithm
-      \param seed random seed
+      \param id player type id
+      \param delta function object that returns a random value in the range given by two arguments (min, max)
      */
     template< typename DeltaFunc >
     PlayerType( const int id,

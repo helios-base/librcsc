@@ -5632,22 +5632,25 @@ WorldModel::getPointCount( const Vector2D & point,
 
  */
 AbstractPlayerObject::Cont
-WorldModel::getPlayers( const PlayerPredicate * predicate ) const
+WorldModel::getPlayers( const PlayerPredicate & predicate ) const
 {
     AbstractPlayerObject::Cont rval;
-
-    if ( ! predicate ) return rval;
-
-    for( const AbstractPlayerObject * p : allPlayers() )
-    {
-        if ( (*predicate)( *p ) )
-        {
-            rval.push_back( p );
-        }
-    }
-
-    delete predicate;
+    getPlayers( rval, predicate );
     return rval;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+AbstractPlayerObject::Cont
+WorldModel::getPlayers( const PlayerPredicate * predicate ) const
+{
+    // the predicate is owned and deleted here
+    const std::unique_ptr< const PlayerPredicate > owner( predicate );
+    if ( ! owner ) return AbstractPlayerObject::Cont();
+
+    return getPlayers( *owner );
 }
 
 /*-------------------------------------------------------------------*/
@@ -5657,19 +5660,26 @@ WorldModel::getPlayers( const PlayerPredicate * predicate ) const
 AbstractPlayerObject::Cont
 WorldModel::getPlayers( std::shared_ptr< const PlayerPredicate > predicate ) const
 {
-    AbstractPlayerObject::Cont rval;
+    if ( ! predicate ) return AbstractPlayerObject::Cont();
 
-    if ( ! predicate ) return rval;
+    return getPlayers( *predicate );
+}
 
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
+                        const PlayerPredicate & predicate ) const
+{
     for ( const AbstractPlayerObject * p : allPlayers() )
     {
-        if ( (*predicate)( *p ) )
+        if ( predicate( *p ) )
         {
-            rval.push_back( p );
+            cont.push_back( p );
         }
     }
-
-    return rval;
 }
 
 /*-------------------------------------------------------------------*/
@@ -5680,17 +5690,11 @@ void
 WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
                         const PlayerPredicate * predicate ) const
 {
-    if ( ! predicate ) return;
+    // the predicate is owned and deleted here
+    const std::unique_ptr< const PlayerPredicate > owner( predicate );
+    if ( ! owner ) return;
 
-    for ( const AbstractPlayerObject * p : allPlayers() )
-    {
-        if ( (*predicate)( *p ) )
-        {
-            cont.push_back( p );
-        }
-    }
-
-    delete predicate;
+    getPlayers( cont, *owner );
 }
 
 
@@ -5704,13 +5708,27 @@ WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
 {
     if ( ! predicate ) return;
 
+    getPlayers( cont, *predicate );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+size_t
+WorldModel::countPlayer( const PlayerPredicate & predicate ) const
+{
+    size_t count = 0;
+
     for ( const AbstractPlayerObject * p : allPlayers() )
     {
-        if ( (*predicate)( *p ) )
+        if ( predicate( *p ) )
         {
-            cont.push_back( p );
+            ++count;
         }
     }
+
+    return count;
 }
 
 /*-------------------------------------------------------------------*/
@@ -5720,20 +5738,11 @@ WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
 size_t
 WorldModel::countPlayer( const PlayerPredicate * predicate ) const
 {
-    size_t count = 0;
+    // the predicate is owned and deleted here
+    const std::unique_ptr< const PlayerPredicate > owner( predicate );
+    if ( ! owner ) return 0;
 
-    if ( ! predicate ) return count;
-
-    for ( const AbstractPlayerObject * p : allPlayers() )
-    {
-        if ( (*predicate)( *p ) )
-        {
-            ++count;
-        }
-    }
-
-    delete predicate;
-    return count;
+    return countPlayer( *owner );
 }
 
 /*-------------------------------------------------------------------*/
@@ -5743,19 +5752,9 @@ WorldModel::countPlayer( const PlayerPredicate * predicate ) const
 size_t
 WorldModel::countPlayer( std::shared_ptr< const PlayerPredicate > predicate ) const
 {
-    size_t count = 0;
+    if ( ! predicate ) return 0;
 
-    if ( ! predicate ) return count;
-
-    for ( const AbstractPlayerObject * p : allPlayers() )
-    {
-        if ( (*predicate)( *p ) )
-        {
-            ++count;
-        }
-    }
-
-    return count;
+    return countPlayer( *predicate );
 }
 
 /*-------------------------------------------------------------------*/

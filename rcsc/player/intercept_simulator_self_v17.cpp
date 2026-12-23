@@ -1,7 +1,7 @@
 // -*-c++-*-
 
 /*!
-  \file intercept_simulator_selv_v17.cpp
+  \file intercept_simulator_self_v17.cpp
   \brief intercept simulator for self
 */
 

@@ -109,7 +109,7 @@ public:
 
     /*!
       \brief estimate the ball reach point
-      \param step calculated step
+      \param cycle calculated step
       \return estimated ball position
     */
     Vector2D inertiaPoint( const int cycle ) const;

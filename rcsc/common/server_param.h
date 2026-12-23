@@ -760,8 +760,8 @@ public:
     void convertTo( rcg::server_params_t & to ) const;
 
     /*!
-      \brief convert from the data type in the rcg parser library.
-      \param from monitor protocol data structure
+      \brief convert to the data type in the rcg parser library.
+      \param to monitor protocol data structure
      */
     void convertTo( rcg::ServerParamT & to ) const;
 

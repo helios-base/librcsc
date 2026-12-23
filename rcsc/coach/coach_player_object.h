@@ -37,6 +37,7 @@
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/types.h>
 
+#include <list>
 #include <vector>
 #include <iostream>
 
@@ -54,6 +55,9 @@ struct PlayerT;
 */
 class CoachPlayerObject {
 public:
+
+    //! container type of the instances (the elements do not move, as PlayerObject::List)
+    using List = std::list< CoachPlayerObject >;
 
     //! container type of const CoachPlayerObject*
     using Cont = std::vector< const CoachPlayerObject * >;
@@ -95,12 +99,6 @@ public:
       \brief inititialize all value with 0 or invalid values
     */
     CoachPlayerObject();
-
-    /*!
-      \brief create clone object
-      \return new object pointer
-     */
-    CoachPlayerObject * clone() const;
 
     /*!
       \brief check if this player is valid or not.

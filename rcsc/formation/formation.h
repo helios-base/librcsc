@@ -150,7 +150,7 @@ public:
     /*!
       \brief get paired position number
       \param num target position number
-      \retrun position number
+      \return position number
     */
     int pairedNumber( const int num ) const
     {

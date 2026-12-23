@@ -1,44 +1,44 @@
+// -*-c++-*-
+
+/*!
+  \file gzofstream_main.cpp
+  \brief an example of rcsc::gzofstream: write lines to a gzip file.
+
+  usage: test_gzofstream <OutputFile>
+*/
 
 #include <rcsc/gz/gzfstream.h>
 
-int
-main( int argc, char** argv )
-{
-    rcsc::gzofstream zout( "out.gz" );
+#include <iostream>
 
-    if ( ! zout.is_open() )
+int
+main( int argc, char ** argv )
+{
+    if ( argc < 2 )
     {
-        std::cerr << "failed to open " << std::endl;
+        std::cerr << "usage: " << argv[0] << " <OutputFile>" << std::endl;
+        return 1;
     }
 
-    std::cerr << "start to write" << std::endl;
-    std::string write_line = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\n";
+    rcsc::gzofstream zout( argv[1] );
+    if ( ! zout.is_open() )
+    {
+        std::cerr << argv[1] << ": failed to open" << std::endl;
+        return 1;
+    }
 
     for ( int i = 0; i < 8000; ++i )
     {
-        zout << i << ":" << write_line;
+        zout << i << ": 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\n";
     }
 
-    if ( zout.good() )
-    {
-        std::cerr << "--- good" << std::endl;
-    }
+    // close() flushes the compressed data. the failbit is set if it fails.
+    zout.close();
     if ( zout.fail() )
     {
-        std::cerr << "--- fail" << std::endl;
-    }
-    if ( zout.bad() )
-    {
-        std::cerr << "--- bad" << std::endl;
-    }
-    if ( zout.eof() )
-    {
-        std::cerr << "--- eof" << std::endl;
+        std::cerr << argv[1] << ": failed to write" << std::endl;
+        return 1;
     }
 
-    std::cerr << "close file" << std::endl;
-    zout.close();
-
-    std::cerr << "end program" << std::endl;
     return 0;
 }

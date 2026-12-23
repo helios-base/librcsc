@@ -831,9 +831,10 @@ public:
 };
 
 /*!
-  \brief get the intersected rectangle of this rectangle and the other rectangle.
+  \brief get the intersected rectangle of two rectangles.
   If no intersection between rectangles, empty rectangle is returned.
-  \param other other rectangle
+  \param lhs left hand side rectangle
+  \param rhs right hand side rectangle
   \return new rectangle instance.
 */
 inline
@@ -846,8 +847,9 @@ operator&( const rcsc::Rect2D & lhs,
 }
 
 /*!
-  \brief get the united rectangle of this rectangle and the other rectangle.
-  \param other other rectangle
+  \brief get the united rectangle of two rectangles.
+  \param lhs left hand side rectangle
+  \param rhs right hand side rectangle
   \return new rectangle instance.
 */
 inline

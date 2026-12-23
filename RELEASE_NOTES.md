@@ -307,3 +307,92 @@ Each item has the date when the change was made.
   - Fixed `#ifdef HAVE_CONFIG` (for `HAVE_CONFIG_H`) in 11 files of `rcsc/geom`, which did not include `config.h`.
   - Tests: `test/check_config_macros.sh` checks that `config.h` defines the `HAVE_` macros used by the sources
     (run by the CI for both builds; see `docs/build.md`).
+- (2026-12-21) The destination of the online clients (`docs/plan/2026-12-21-00_maintenance.md`, Phase 1, Issue #135):
+  - Fixed the online coach that sometimes sent its first commands (e.g. the tiles of the team graphic) to the initial port of rcssserver,
+    which rejected all of them by `(error only_init_allowed_on_init_port)`.
+    The coach decided its action by the timeout before the reply to the init command arrived.
+    `rcsc::CoachAgent` no longer decides its action or sends `check_ball` by the timeout before the reply to the init command;
+    it still gives up the server after `server_wait_seconds`.
+  - `rcsc::OnlineClient` (the players, the coach and the trainer) no longer changes the destination of its messages back to the initial port
+    when it receives a message from there (such as the error above). It sends the messages to the initial port given to `connectTo()`
+    until a message arrives from the port dedicated to the client, and to that port after that.
+  - The data members of `rcsc::OnlineClient` changed. Programs built with an older librcsc have to be rebuilt.
+  - Tests: added `run_test_online_client` and `run_test_coach_agent`, which use UDP sockets on 127.0.0.1 as the server.
+- (2026-12-21) The paths and the symbols in `librcsc.so` (`docs/plan/2026-12-21-00_maintenance.md`, Phase 2, Issue #136):
+  - `librcsc.so` built by CMake no longer contains the absolute path of the source tree (e.g. the home directory of the machine where it was built).
+    `__FILE__`, used in the debug logs, is now the path from the directory of each library (e.g. `convex_hull.cpp`), as in the Autotools build,
+    by `-fmacro-prefix-map` (GCC 8 or later, Clang 10 or later). The debug information keeps the absolute paths.
+    The debug log lines of the CMake build are shorter and the same as those of the Autotools build.
+  - The installed headers `rcsc/player/free_message.h` and `rcsc/common/free_message_parser.h` no longer use `__FILE__`,
+    which put the path of the installed header into the programs using librcsc. Their error messages start with the class and function names instead.
+  - `librcsc.so` no longer exports the symbols of the bundled simdjson (about 170 symbols), which could collide with another version of simdjson
+    used by a program using librcsc. The API of `rcsc::rcg::ParserSimdJSON` is exported as before.
+    Programs built with an older librcsc have to be rebuilt if they used the symbols of simdjson through librcsc (no known program does).
+  - Tests: `test/check_library_contents.sh` checks both (run by the CI for both builds; see `docs/build.md`).
+- (2026-12-22) The predicates by reference, and the deprecated evaluators (`docs/plan/2026-12-21-00_maintenance.md`, Phase 3, Issue #137):
+  - The player predicates can be given by reference, so temporary objects can be given without `new`:
+    ```cpp
+    wm.getPlayers( TeammatePlayerPredicate( wm ) );
+    wm.getPlayers( result, TeammatePlayerPredicate( wm ) );
+    wm.countPlayer( AndPlayerPredicate( TeammatePlayerPredicate( wm ),
+                                        XCoordinateBackwardPlayerPredicate( 0.0 ) ) );
+    ```
+    - `rcsc::WorldModel::getPlayers()` and `countPlayer()` take `const PlayerPredicate &`.
+    - `rcsc::AndPlayerPredicate` and `OrPlayerPredicate` take two or more predicates by reference, and `NotPlayerPredicate` takes one.
+      They keep the copies made by `clone()`.
+    - The forms taking `std::shared_ptr< const PlayerPredicate >` are kept.
+  - The forms taking a predicate by raw pointer, which delete the predicate, are deprecated (`[[deprecated]]`), and will be removed in a later version.
+    They work as before, with a warning that shows the new form.
+    In helios-base and helios, 1 and 7 calls use them (helios-base/helios-base#51, helios-base/helios#856).
+  - The player evaluators (`rcsc/player/player_evaluator.h`: `rcsc::PlayerEvaluator`, its 6 derived classes, and `rcsc::PlayerEvaluatorComparator`)
+    are deprecated, and will be removed in a later version. Use a lambda instead, e.g.
+    ```cpp
+    // the minimum distance from the point (players must not be empty)
+    std::ranges::min( players | std::views::transform( [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } ) );
+    // whether a player is within 1.5 from the point
+    std::ranges::any_of( players, [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ) < 1.5; } );
+    // sort the players by the distance from the point
+    std::ranges::sort( players, {}, [&]( const AbstractPlayerObject * p ) { return p->pos().dist( point ); } );
+    ```
+    Including `rcsc/player/player_evaluator.h` alone does not warn, but the file will be removed. Remove the `#include` if it is not used.
+  - Removed `rcsc::AbstractPlayerObject::get_minimum_evaluation()` and `get_maximum_evaluation()`, which took an evaluator by raw pointer
+    and were used nowhere (helios-base and helios have their own functions of the same name).
+  - `rcsc::CoachWorldState` holds its players by value (`rcsc::CoachPlayerObject::List`, a `std::list` as `rcsc::PlayerObject::List`),
+    instead of the raw pointers deleted by its destructor. `allPlayers()`, `teammates()` and the others are not changed.
+  - Removed `rcsc::CoachPlayerObject::clone()`, which returned a raw pointer to be deleted by the caller and is no longer used.
+    Copy the object instead.
+  - The data members of `rcsc::CoachWorldState` changed. Programs built with an older librcsc have to be rebuilt.
+  - Tests: added `run_test_player_predicate` and `run_test_coach_world_state`.
+- (2026-12-23) The options, `gzread_file()`, and the default values of the rcg parameters (`docs/plan/2026-12-21-00_maintenance.md`, Phase 4):
+  - `rcsc::ParamMap` accepts an option of `std::vector< std::string >`, which may be given more than once.
+    Each value is appended in the order of appearance (from the config files and the command line), and the values already in the vector are kept:
+    ```cpp
+    std::vector< std::string > files;
+    param_map.add()( "file", "f", &files, "the files (more than once)" );
+    // --file a.rcg -f b.rcg --file=c.rcg  ->  { "a.rcg", "b.rcg", "c.rcg" }
+    ```
+    `printHelp()` and `printValues()` print the values separated by commas.
+    The type `rcsc::ParamEntity::ValuePtr` (a `std::variant`) has the new alternative. Programs built with an older librcsc have to be rebuilt.
+  - `rcsc::gzread_file()` returns false for a path that is not a regular file (e.g. a directory), and no longer throws an exception.
+    For a directory, the size got by `seekg()` and `tellg()` was huge on ext4, and `std::length_error` or `std::bad_alloc` was thrown.
+  - The default values of `rcsc::rcg::ServerParamT`, `PlayerParamT` and `PlayerTypeT`, used when a game log does not have the parameter,
+    are those of rcssserver 19 (33 of `ServerParamT`, 8 of `PlayerParamT` and 4 of `PlayerTypeT`;
+    e.g. `player_speed_max` 1.05, `stamina_max` 8000, `back_dash_rate` 0.7, `max_catch_angle` 90, and `dash_power_rate` 0.006 of the default player type,
+    which was 0.06 by mistake). `rcsc::ServerParam` already had these values.
+  - Tests: added `run_test_param_map`, and the tests of a directory to `run_test_gzread_file` and of the default values to `run_test_rcg_types`.
+- (2026-12-23) The old files, the example programs, `close()` of the gzip streams, and the API documents (`docs/plan/2026-12-21-00_maintenance.md`, Phase 5):
+  - Removed the old files that were not built nor installed: `rcsc/coach/clang_manager.*`, `cycle_data.*`, `player_change_state.*`, `soccer_adviser.h`,
+    `rcsc/common/soccer_condition.*`, `rcsc/geom/segment_intersection.*`, `test_qhull_delaunay.cpp`, `test_qhull_voronoi.cpp`,
+    `rcsc/player/action_types.h`, `ball_state.*`, and `rcsc/rcsc.h`.
+    `rcsc/player/intercept_simulator_self_v7.*` and `intercept_simulator_self_v13.*` were moved to `obsolete/` for reference (not built).
+  - The example programs in `example/` are rewritten for the current API (`rcsc::rcg::Parser`, `rcsc::rcg::Handler`, `rcsc::gzread_file()`,
+    the gzip streams and `rcsc::ParamMap`), and built by `-DLIBRCSC_BUILD_EXAMPLES=ON` (CMake) or `--enable-example` (Autotools).
+    The CI builds them. See "Example programs" in `docs/build.md`.
+  - `rcsc::gzfilebuf::close()` returns `this` on success, as `std::basic_filebuf::close()`.
+    It returned `nullptr` always, so `rcsc::gzofstream::close()` and `rcsc::gzifstream::close()` set the failbit even on success.
+    Now the failbit is set only if writing the buffer or closing the file fails, or if the stream is not opened.
+  - The API documents (Doxygen) no longer include the bundled simdjson, and the mistakes in the documents
+    (e.g. unknown commands, wrong parameter names, and the protocol formats taken as HTML tags) are fixed.
+    The obsolete tags are removed from `Doxyfile.in`. The warnings of Doxygen 1.9.8 decreased from 2571 to 1325
+    (the members without documents, and two about the settings).
+  - Tests: added `run_test_gzfstream`.

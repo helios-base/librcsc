@@ -72,7 +72,10 @@ private:
     GameMode M_game_mode; //!< playmode of this state
 
     CoachBallObject M_ball; //!< ball instance
-    CoachPlayerObject::Cont M_all_players; //!< all players (instance)
+    //! the player instances, held by value as PlayerObject in WorldModel. The other containers refer to them.
+    //! (docs/plan/2026-12-21-00_maintenance.md 4.3, S9)
+    CoachPlayerObject::List M_player_instances;
+    CoachPlayerObject::Cont M_all_players; //!< all players (reference to M_player_instances)
     CoachPlayerObject::Cont M_teammates; //!< teammate players (reference). if trainer, this container holds left side players.
     CoachPlayerObject::Cont M_opponents; //!< opponent players (reference). if trainer, this container holds right side players.
 

@@ -108,6 +108,11 @@ struct IsSwitch {
           return false;
       }
 
+    bool operator()( std::vector< std::string > * )
+      {
+          return false;
+      }
+
 };
 
 /*-------------------------------------------------------------------*/
@@ -180,6 +185,12 @@ struct ValueParser {
           *ptr = value_str;
       }
 
+    // each value is appended (D9)
+    void operator()( std::vector< std::string > * ptr )
+      {
+          ptr->push_back( value_str );
+      }
+
 };
 
 /*-------------------------------------------------------------------*/
@@ -221,6 +232,11 @@ struct PointerCheck {
       }
 
     bool operator()( std::string * ptr )
+      {
+          return ptr;
+      }
+
+    bool operator()( std::vector< std::string > * ptr )
       {
           return ptr;
       }
@@ -273,6 +289,19 @@ struct ValuePrinter {
     void operator()( std::string * ptr )
       {
           os_ << *ptr;
+      }
+
+    // the values separated by commas, e.g. "a,b,c" (D9)
+    void operator()( std::vector< std::string > * ptr )
+      {
+          for ( size_t i = 0; i < ptr->size(); ++i )
+          {
+              if ( 0 < i )
+              {
+                  os_ << ',';
+              }
+              os_ << ( *ptr )[i];
+          }
       }
 };
 
