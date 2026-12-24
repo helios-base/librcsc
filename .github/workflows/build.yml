@@ -143,6 +143,13 @@ jobs:
         if: matrix.build == 'autotools'
         run: ./cmake-helper.sh check-tools "$RUNNER_TEMP/install"
 
+      # the installed files report the version in VERSION.txt (rcsc/version.h,
+      # the library, librcsc-config, and pkg-config). For CMake, the tests check it.
+      # (docs/plan/2026-12-24-00_version-check.md S11)
+      - name: Check the version of the installed librcsc (Autotools)
+        if: matrix.build == 'autotools'
+        run: ./cmake-helper.sh check-version "$RUNNER_TEMP/install"
+
       - name: Check the source tarball (Autotools)
         if: matrix.build == 'autotools'
         run: make distcheck -j"$(nproc)" DISTCHECK_CONFIGURE_FLAGS="--enable-unit-test --enable-example"

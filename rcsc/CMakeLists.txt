@@ -37,10 +37,12 @@ add_library(rcsc SHARED
   $<TARGET_OBJECTS:rcsc_trainer>
   )
 
-# the include directory of the public headers (the top source directory in
-# the build tree, PREFIX/include in the installation), and C++20, which the
-# public headers require
+# the include directories of the public headers (the top build directory for the
+# generated rcsc/version.h, and the top source directory, in the build tree;
+# PREFIX/include in the installation), and C++20, which the public headers require.
+# The build directory is searched first (see rcsc_build_settings).
 target_include_directories(rcsc PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}>
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   )
@@ -76,8 +78,9 @@ install(TARGETS rcsc
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   )
 
-# install header files
+# install header files (version.h is generated in the build directory)
 install(FILES
+  ${PROJECT_BINARY_DIR}/rcsc/version.h
   types.h
   geom.h
   gz.h
@@ -89,6 +92,5 @@ install(FILES
   random.h
   soccer_math.h
   timer.h
-  version.h
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rcsc
   )

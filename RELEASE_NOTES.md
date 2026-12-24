@@ -396,3 +396,21 @@ Each item has the date when the change was made.
     The obsolete tags are removed from `Doxyfile.in`. The warnings of Doxygen 1.9.8 decreased from 2571 to 1325
     (the members without documents, and two about the settings).
   - Tests: added `run_test_gzfstream`.
+- (2026-12-25) The version of librcsc is a date, and the programs using librcsc can check it when they are built
+  (`docs/plan/2026-12-24-00_version-check.md`, Phase 1):
+  - The version is changed from the year (`2026`) to the date `YYYY.MM.DD` (e.g. `2026.12.25`).
+    `rcsc::version()`, `librcsc-config --version`, pkg-config, and the CMake package have this version.
+    It is newer than `2026`, so the existing requests such as `find_package(librcsc 2026 CONFIG)` are still satisfied.
+  - `rcsc/version.h` defines `RCSC_VERSION_NUMBER` (the integer `YYYYMMDD`) and `RCSC_VERSION_STRING` (`"YYYY.MM.DD"`):
+    ```cpp
+    #include <rcsc/version.h>
+    #if RCSC_VERSION_NUMBER < 20261225
+    #error "librcsc 2026.12.25 or later is required"
+    #endif
+    ```
+    The older librcsc without the macros is also rejected by this check.
+    See "Checking the version" in `docs/build.md` for `configure.ac`, CMake, and pkg-config.
+  - The version is written only in `VERSION.txt`, which both builds read. `rcsc/version.h` is generated from `rcsc/version.h.in`
+    in the build directory. The names and the functions in the header file are not changed, and neither are the ABI and SOVERSION.
+  - Tests: added `installed_version` (`./cmake-helper.sh check-version PREFIX` for librcsc installed anywhere),
+    and the check of the requested version to `find_package`.

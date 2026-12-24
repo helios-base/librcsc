@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-12-24 |
-| 最終更新日 | 2026-12-24 |
+| 最終更新日 | 2026-12-25 |
 | 対象 | `develop` (`3ff0661`) |
 | ブランチ | `feature/version-check`。`develop` の `3ff0661` から、ユーザが GitHub で作る |
 | 計画 ID | LIB-03 |
@@ -14,14 +14,14 @@
 
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
-| 1 | 版の番号の仕組み: `VERSION`、ヘッダのマクロ、ビルドの設定 (§4.1、D1、D2、D4、S1〜S5、S9、S11) | — | https://github.com/helios-base/librcsc/issues/146 |
+| 1 | 版の番号の仕組み: `VERSION.txt`、ヘッダのマクロ、ビルドの設定 (§4.1、D1、D2、D4、D7、S1〜S5、S9、S11) | 4.1.2 (2026-12-25) | https://github.com/helios-base/librcsc/issues/146 |
 | 2 | 版を上げる道具と CI の検査 (§4.2、D3、D5、S6、S7、S8、S9、S11) | — | https://github.com/helios-base/librcsc/issues/147 |
 
 ## 1. 目的と方針
 
 - 利用側 (soccerwindow2、helios-base、helios など) が、ビルドのときに librcsc の版を機械的に確かめられるようにする。「ある取り込みの後の librcsc でなければビルドできない」ときに、わかりにくいコンパイルのエラーではなく、必要な版を示すメッセージで止められるようにする (D1)。
-- 正式なリリースはしないので、版は日付にする (D2)。ライブラリを変える PR ごとに版を上げる (D3)。版は `VERSION` ファイルの 1 か所に書き、ほかはすべてそこから作る (D4)。
-- 版を確かめる主な手段は、インストールするヘッダ `rcsc/version.h` のマクロにする。CMake の `find_package()` の版の指定と、pkg-config の版も、同じ `VERSION` から作る。
+- 正式なリリースはしないので、版は日付にする (D2)。ライブラリを変える PR ごとに版を上げる (D3)。版は `VERSION.txt` ファイルの 1 か所に書き、ほかはすべてそこから作る (D4)。
+- 版を確かめる主な手段は、インストールするヘッダ `rcsc/version.h` のマクロにする。CMake の `find_package()` の版の指定と、pkg-config の版も、同じ `VERSION.txt` から作る。
 - 版を上げる作業は、日付を選んでリリースノートの見出しを直すスクリプトで行い、上げ忘れと版の後退を CI で検出する (S6、S7)。
 - 既存の利用側は、変更なしでビルドできるようにする。
 
@@ -79,9 +79,10 @@
 | D1 | 利用側が librcsc の版を機械的に確かめられる仕組みを入れる。ある取り込みの後の版でなければビルドできないことを、利用側が知れるようにする | 2026-12-24 | 計画の依頼 |
 | D2 | 版は日付にする | 2026-12-24 | 計画の前の相談 |
 | D3 | ライブラリを変える PR ごとに版を上げる | 2026-12-24 | 計画の前の相談 |
-| D4 | 版は `VERSION` ファイルの 1 か所に書く | 2026-12-24 | 計画の前の相談 |
+| D4 | 版は `VERSION` ファイルの 1 か所に書く (ファイルの名前は D7 で `VERSION.txt` に変えた) | 2026-12-24 | 計画の前の相談 |
 | D5 | 版を上げる方式は S6・S7 の案のとおり、スクリプト (`bump-version.sh`) と CI の検査にする。同じ日に 2 つ目の版を上げるときは、翌日の日付にする。`RELEASE_NOTES.md` は S8 の案のとおり、版ごとの見出しにし、今の `## Unreleased` の項目を、この計画で上げる最初の版の見出しの下に置く | 2026-12-24 | 計画の確認時 |
 | D6 | `docs/todo.md` は §2.4 の案のとおり、LIB-02 でチェックを入れた 9 個の項目を消し、§8 の SOVERSION の項目を足す。追従 Issue は S10 の案のとおり、soccerwindow2、helios-base、helios に作る。ブランチは `feature/version-check` とする | 2026-12-24 | 計画の確認時 |
+| D7 | 版を書くファイルの名前を、`VERSION` から `VERSION.txt` に変える。大文字と小文字を区別しないファイルシステムで、C++20 の標準のヘッダ `<version>` と衝突するため (§4.1.2) | 2026-12-25 | Phase 1 のコミットの前 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -89,15 +90,15 @@
 |---|---|---|
 | S1 | 版の書式は、ゼロ埋めした `YYYY.MM.DD` (例: `2026.12.24`、`2027.01.05`) にする。整数の版は、点を取り除いた `YYYYMMDD` (例: `20270105`) にする | 文字列の順と版の順が一致し、整数の版を文字列の操作だけで作れる。月と日を算術で扱わないので、`08`・`09` を 8 進数として誤る問題 (シェルの算術、C の整数リテラル) が起きない。2026-12-24 に確かめた: CMake の `project(VERSION 2026.01.05)` は `01` をそのまま残し、`VERSION_GREATER` は数として比べる (`2026.12.24` は `2026` より新しく、`2027.1.5` は `2026.12.24` より新しい)。pkg-config の `--atleast-version=2026.12.24` は、`2026` を古いと判定し、`2026.12.24` を通す。今の `2026` より新しいと判定されるので、既存の `find_package(librcsc 2026)` などの要求も満たされる |
 | S2 | インストールする `rcsc/version.h` に、整数のマクロ `RCSC_VERSION_NUMBER` (`YYYYMMDD`) と文字列のマクロ `RCSC_VERSION_STRING` (`"YYYY.MM.DD"`) を置く。年・月・日を別々のマクロにはしない | `#if RCSC_VERSION_NUMBER < 20261224` の 1 つの比較で確かめられる。Autotools でも CMake でも同じヘッダがインストールされ、実際にコンパイルに使うヘッダそのものを確かめるので、pkg-config などが別のインストールを見つけるずれも起きない。マクロのない古い librcsc では、未定義のマクロが `#if` で 0 になり、古い版と判定される |
-| S3 | `rcsc/version.h` を `rcsc/version.h.in` にし、configure と CMake が `rcsc/version.h` を作る。CMake はビルドのディレクトリに作り、インクルードのパスでソースの木より先に置く。Autotools は `AC_CONFIG_FILES` で作り、`nodist_` のヘッダとしてインストールする。ソースの木で configure したときにできる `rcsc/version.h` は Git で無視する | 版を `VERSION` の 1 か所に置くため (D4)。ソースの木に Autotools が作った古い `rcsc/version.h` があっても、CMake のビルドが自分の作ったものを使うようにする (`config.h` と同じやり方。`CMakeLists.txt` の `rcsc_build_settings`)。Automake の `DEFAULT_INCLUDES` は `-I$(top_builddir)` を `-I$(top_srcdir)` より先に置くので、VPATH のビルド (`make distcheck`) でも作ったものが使われる |
-| S4 | configure は `AC_INIT` で `m4_esyscmd_s([cat VERSION])` を使い、`VERSION` を変えたら configure を作り直すよう `CONFIGURE_DEPENDENCIES` に入れる。CMake は `project()` の前に `file(STRINGS)` で読み、`CMAKE_CONFIGURE_DEPENDS` に入れる。どちらも書式 (S1) を確かめ、誤っていればエラーで止める。`VERSION` は配布の tarball に入れる | 両方のビルドが同じファイルを読む。書式の誤りは、ビルドの初めに見つける |
-| S5 | `rcsc::version()` と `copyright()` は `RCSC_VERSION_STRING` を使う。`librcsc.pc`、`librcsc-config`、`librcscConfigVersion.cmake` (`AnyNewerVersion` のまま)、`librcsc.spec.in`、`Doxyfile.in` は、今のまま `VERSION` の値で置き換わる。実行時に整数の版を返す関数は足さない。SOVERSION は変えない | ヘッダとライブラリの版が、作りの上で一致する。インストールしたヘッダとライブラリが食い違っていないかは、利用側が `rcsc::version()` と `RCSC_VERSION_STRING` を比べれば確かめられる。関数を足さなければ、ABI は変わらない |
-| S6 | 版を上げるスクリプト `bump-version.sh` を最上位に置く。次を行い、コミットはしない: (1) その日の日付 (手元の時刻。`--date` で指定もできる) を新しい版の候補にする。(2) 候補が `develop` の版 (`git show origin/develop:VERSION`。`--base` で指定もできる) 以下なら、`develop` の版の翌日にする。(3) `VERSION` を書き換える。(4) `RELEASE_NOTES.md` の見出し `## Unreleased`、またはこのブランチで前に上げた版の見出しを、新しい版の見出しにする。`git fetch` は含めず、スクリプトを使う前に行う | 日付の選び方と書式を間違えない。完全に自動にする方法は採らない: GitHub Actions が取り込みの後に版を上げるコミットを足す方法は、取り込んだコミット自身が古い版のままになり、`develop` に余分なコミットが入り、`GITHUB_TOKEN` のプッシュでは CI が動かない。Actions が PR のブランチに版を上げるコミットを足す方法は、手元のブランチと食い違う。git の履歴から版を作る方法は、`.git` のない tarball では使えず、D4 とも合わない。同じ日に 2 つ目の版を上げるときは、翌日の日付にして、版が必ず増えるようにする |
-| S7 | CI の `build.yml` に、版を確かめる job を足す。pull_request と、`master`・`develop` への push で動かし、workflow_dispatch では動かさない。比べる元 (BASE) は、pull_request では checkout した取り込みのコミットの 1 つ目の親、push では push の前のコミットにする。検査は `test/check_version_bump.sh BASE` で行い、次のときに失敗する: `VERSION` が S1 の書式でないか、ありえない日付のとき。BASE の版より小さいとき。ライブラリのファイル (下) が変わったのに、版が BASE の版のままのとき。版を上げたのに `RELEASE_NOTES.md` に `## Unreleased` が残っているとき。BASE に `VERSION` がなければ、版の比較はしない。ライブラリのファイルは、`rcsc/` の下のファイルのうち、テストのソース (`test_*.cpp`、`*_test.cpp`)、テストのデータ (`test/`・`test_data/` の中)、ビルドの設定 (`Makefile.am`、`CMakeLists.txt`) を除くものと、インストールする設定のひな形 (`librcsc.pc.in`、`librcsc-config.in`、`cmake/librcscConfig.cmake.in`) とする (Phase 2 の初めに確かめて決める。§3.3) | 上げ忘れと版の後退を、取り込みの前に検出する。作業中の Phase は workflow_dispatch で CI を動かすので、まだ版を上げていない作業ブランチで失敗しないようにする。2 つの PR が同じ日付に上げると、`VERSION` の変更が同じになって Git の衝突にならず、両方の PR の検査を通りうる。`develop` への push でも検査すれば、その場合も取り込みの後に検出できる。テストだけ、またはビルドの設定だけを変える PR では、版を上げなくてよいようにする |
+| S3 | `rcsc/version.h` を `rcsc/version.h.in` にし、configure と CMake が `rcsc/version.h` を作る。CMake はビルドのディレクトリに作り、インクルードのパスでソースの木より先に置く。Autotools は `AC_CONFIG_FILES` で作り、`nodist_` のヘッダとしてインストールする。ソースの木で configure したときにできる `rcsc/version.h` は Git で無視する | 版を `VERSION.txt` の 1 か所に置くため (D4)。ソースの木に Autotools が作った古い `rcsc/version.h` があっても、CMake のビルドが自分の作ったものを使うようにする (`config.h` と同じやり方。`CMakeLists.txt` の `rcsc_build_settings`)。Automake の `DEFAULT_INCLUDES` は `-I$(top_builddir)` を `-I$(top_srcdir)` より先に置くので、VPATH のビルド (`make distcheck`) でも作ったものが使われる |
+| S4 | configure は `AC_INIT` で `m4_esyscmd_s([cat VERSION.txt])` を使い、`VERSION.txt` を変えたら configure を作り直すよう `CONFIGURE_DEPENDENCIES` に入れる。CMake は `project()` の前に `file(STRINGS)` で読み、`CMAKE_CONFIGURE_DEPENDS` に入れる。どちらも書式 (S1) を確かめ、誤っていればエラーで止める。`VERSION.txt` は配布の tarball に入れる。**2026-12-25 に変更 (Phase 1)**: configure は `m4_esyscmd_s` ではなく `m4_normalize(m4_include([VERSION.txt]))` で読む。`CONFIGURE_DEPENDENCIES` は使わない。CMake は `file(READ)` で読む | 両方のビルドが同じファイルを読む。書式の誤りは、ビルドの初めに見つける。変更の理由: `m4_esyscmd_s` では、`VERSION.txt` だけを変えた後の `make` が、`CONFIGURE_DEPENDENCIES` に入れても、autom4te のキャッシュから古い版の configure を作った。`m4_include` は、Autoconf と Automake が依存するファイルとして扱うので、configure が新しい版で作り直され、`VERSION.txt` が tarball にも自動で入る。`file(READ)` は、2 行以上書いた誤りも見つけられる |
+| S5 | `rcsc::version()` と `copyright()` は `RCSC_VERSION_STRING` を使う。`librcsc.pc`、`librcsc-config`、`librcscConfigVersion.cmake` (`AnyNewerVersion` のまま)、`librcsc.spec.in`、`Doxyfile.in` は、今のまま `@VERSION@` などの置き換えで、`VERSION.txt` の版になる。実行時に整数の版を返す関数は足さない。SOVERSION は変えない | ヘッダとライブラリの版が、作りの上で一致する。インストールしたヘッダとライブラリが食い違っていないかは、利用側が `rcsc::version()` と `RCSC_VERSION_STRING` を比べれば確かめられる。関数を足さなければ、ABI は変わらない |
+| S6 | 版を上げるスクリプト `bump-version.sh` を最上位に置く。次を行い、コミットはしない: (1) その日の日付 (手元の時刻。`--date` で指定もできる) を新しい版の候補にする。(2) 候補が `develop` の版 (`git show origin/develop:VERSION.txt`。`--base` で指定もできる) 以下なら、`develop` の版の翌日にする。(3) `VERSION.txt` を書き換える。(4) `RELEASE_NOTES.md` の見出し `## Unreleased`、またはこのブランチで前に上げた版の見出しを、新しい版の見出しにする。`git fetch` は含めず、スクリプトを使う前に行う | 日付の選び方と書式を間違えない。完全に自動にする方法は採らない: GitHub Actions が取り込みの後に版を上げるコミットを足す方法は、取り込んだコミット自身が古い版のままになり、`develop` に余分なコミットが入り、`GITHUB_TOKEN` のプッシュでは CI が動かない。Actions が PR のブランチに版を上げるコミットを足す方法は、手元のブランチと食い違う。git の履歴から版を作る方法は、`.git` のない tarball では使えず、D4 とも合わない。同じ日に 2 つ目の版を上げるときは、翌日の日付にして、版が必ず増えるようにする |
+| S7 | CI の `build.yml` に、版を確かめる job を足す。pull_request と、`master`・`develop` への push で動かし、workflow_dispatch では動かさない。比べる元 (BASE) は、pull_request では checkout した取り込みのコミットの 1 つ目の親、push では push の前のコミットにする。検査は `test/check_version_bump.sh BASE` で行い、次のときに失敗する: `VERSION.txt` が S1 の書式でないか、ありえない日付のとき。BASE の版より小さいとき。ライブラリのファイル (下) が変わったのに、版が BASE の版のままのとき。版を上げたのに `RELEASE_NOTES.md` に `## Unreleased` が残っているとき。BASE に `VERSION.txt` がなければ、版の比較はしない。ライブラリのファイルは、`rcsc/` の下のファイルのうち、テストのソース (`test_*.cpp`、`*_test.cpp`)、テストのデータ (`test/`・`test_data/` の中)、ビルドの設定 (`Makefile.am`、`CMakeLists.txt`) を除くものと、インストールする設定のひな形 (`librcsc.pc.in`、`librcsc-config.in`、`cmake/librcscConfig.cmake.in`) とする (Phase 2 の初めに確かめて決める。§3.3) | 上げ忘れと版の後退を、取り込みの前に検出する。作業中の Phase は workflow_dispatch で CI を動かすので、まだ版を上げていない作業ブランチで失敗しないようにする。2 つの PR が同じ日付に上げると、`VERSION.txt` の変更が同じになって Git の衝突にならず、両方の PR の検査を通りうる。`develop` への push でも検査すれば、その場合も取り込みの後に検出できる。テストだけ、またはビルドの設定だけを変える PR では、版を上げなくてよいようにする |
 | S8 | `RELEASE_NOTES.md` は、版ごとの見出し (`## 2026.12.24` など。新しい版を上に) にする。作業中の項目は `## Unreleased` に足し、版を上げるときに S6 のスクリプトが見出しを版にする。今の `## Unreleased` の項目 (2026-11-21 からの変更) は、この計画で上げる最初の版の見出しの下に置く。冒頭の説明に、版の付け方と確かめ方を書く | 利用側が「この機能は、どの版から使えるか」を引ける。版 `2026` は日付の版と区別できないので、それまでの変更は、確かめられる最初の版に含める |
 | S9 | 文書: `docs/build.md` の「Using librcsc in other programs」に、版の確かめ方 (C++ の `#if`、`configure.ac`、CMake の `find_package()`、pkg-config) を書く (Phase 1)。版の付け方と上げ方 (いつ上げるか、`bump-version.sh`、CI の検査) は、新しい `docs/versioning.md` に書く (Phase 2)。どちらも英語で書く | 利用側の使い方と、メンテナの作業を分ける。既存の文書 (`docs/build.md`、`RELEASE_NOTES.md`) と同じく英語にする |
 | S10 | 利用側の追従は、soccerwindow2、helios-base、helios に Issue を作る。内容は、Autotools と CMake で librcsc の版を確かめ、この計画を取り込んだときの版以降を求めること。soccerwindow2 と helios は、`cmake/FindLibrcsc.cmake` がヘッダから版を読み、`find_package()` の版の指定に応えるようにする。今の利用側はそのままビルドできるので、独立した追従とし、Phase 1 の Issue に blocked by を付ける (計画 Issue のサブ Issue にはしない) | CLAUDE.md の「他のリポジトリとの関係」の、追従が独立しているとき。3 つとも LIB-01・LIB-02 の後の librcsc を前提にしているので (§2.3)、確かめる意味がある |
-| S11 | テスト: インストールした librcsc の版を確かめる `test/check_installed_version.sh PREFIX SRCDIR` を足す。`VERSION` の値が、ヘッダのマクロ (小さなプログラムをコンパイルして動かす)、`rcsc::version()`、`librcsc-config --version`、pkg-config の版 (pkg-config があるとき) と一致することを確かめる。`./cmake-helper.sh check-version PREFIX` で呼べるようにし、CTest の `installed_version` と、Autotools の CI で使う。`find_package` のテストでは、今の版を指定して見つかること、翌年の版を指定すると見つからないこと、マクロと `rcsc::version()` が一致することを確かめる。Phase 2 のスクリプトは、一時の Git のリポジトリで動かす `test/test_version_scripts.sh` (CTest の `version_scripts`) で確かめる | 既存の `check-headers`・`check-tools` と同じく、CMake と Autotools のインストールを同じスクリプトで確かめる。スクリプトは、Git の履歴を作って、通る場合と失敗する場合を手元と CI で確かめる |
+| S11 | テスト: インストールした librcsc の版を確かめる `test/check_installed_version.sh PREFIX SRCDIR` を足す。`VERSION.txt` の値が、ヘッダのマクロ (小さなプログラムをコンパイルして動かす)、`rcsc::version()`、`librcsc-config --version`、pkg-config の版 (pkg-config があるとき) と一致することを確かめる。`./cmake-helper.sh check-version PREFIX` で呼べるようにし、CTest の `installed_version` と、Autotools の CI で使う。`find_package` のテストでは、今の版を指定して見つかること、翌年の版を指定すると見つからないこと、マクロと `rcsc::version()` が一致することを確かめる。Phase 2 のスクリプトは、一時の Git のリポジトリで動かす `test/test_version_scripts.sh` (CTest の `version_scripts`) で確かめる | 既存の `check-headers`・`check-tools` と同じく、CMake と Autotools のインストールを同じスクリプトで確かめる。スクリプトは、Git の履歴を作って、通る場合と失敗する場合を手元と CI で確かめる |
 
 ### 3.3 Phase の初めに決めること
 
@@ -110,10 +111,10 @@
 
 #### 4.1.1 設計
 
-- `VERSION` (新規): 1 行で `YYYY.MM.DD` を書く (S1)。Phase 1 では Phase 1 の日付にする。この計画で取り込む版は、Phase 2 で `bump-version.sh` が決める。
-- `configure.ac`: `AC_INIT([librcsc], m4_esyscmd_s([cat VERSION]), ...)` にし、版の注意書きを消す。`PACKAGE_VERSION` の書式を確かめ、点を取り除いた `RCSC_VERSION_NUMBER` を `AC_SUBST` する。`AC_CONFIG_FILES` に `rcsc/version.h` を足す (S3、S4)。
-- `Makefile.am` (最上位): `VERSION` を `EXTRA_DIST` と `CONFIGURE_DEPENDENCIES` に足す。
-- `CMakeLists.txt`: `project()` の前に `VERSION` を読んで書式を確かめ、`project(librcsc VERSION ...)` に渡す。`CMAKE_CONFIGURE_DEPENDS` に `VERSION` を足す。`RCSC_VERSION_NUMBER` を作り、`rcsc/version.h.in` から `${PROJECT_BINARY_DIR}/rcsc/version.h` を作る。版の注意書きと、`write_basic_package_version_file()` の説明 (年の版) を直す。
+- `VERSION.txt` (新規): 1 行で `YYYY.MM.DD` を書く (S1)。Phase 1 では Phase 1 の日付にする。この計画で取り込む版は、Phase 2 で `bump-version.sh` が決める。
+- `configure.ac`: `AC_INIT([librcsc], m4_esyscmd_s([cat VERSION.txt]), ...)` にし (実装では `m4_include` に変えた。S4)、版の注意書きを消す。`PACKAGE_VERSION` の書式を確かめ、点を取り除いた `RCSC_VERSION_NUMBER` を `AC_SUBST` する。`AC_CONFIG_FILES` に `rcsc/version.h` を足す (S3、S4)。
+- `Makefile.am` (最上位): `VERSION.txt` を `EXTRA_DIST` と `CONFIGURE_DEPENDENCIES` に足す (実装では、`m4_include` にしたので要らなくなった。S4)。
+- `CMakeLists.txt`: `project()` の前に `VERSION.txt` を読んで書式を確かめ、`project(librcsc VERSION ...)` に渡す。`CMAKE_CONFIGURE_DEPENDS` に `VERSION.txt` を足す。`RCSC_VERSION_NUMBER` を作り、`rcsc/version.h.in` から `${PROJECT_BINARY_DIR}/rcsc/version.h` を作る。版の注意書きと、`write_basic_package_version_file()` の説明 (年の版) を直す。
 - `rcsc/version.h` → `rcsc/version.h.in`: `RCSC_VERSION_NUMBER` と `RCSC_VERSION_STRING` を足す (S2)。`MAX_PROTOCOL_VERSION` と関数の宣言は今のまま。
 - `rcsc/Makefile.am`: `version.h` を `librcscinclude_HEADERS` から `nodist_librcscinclude_HEADERS` に移す。
 - `rcsc/CMakeLists.txt`: `rcsc` の `BUILD_INTERFACE` のインクルードのパスで、`${PROJECT_BINARY_DIR}` を `${PROJECT_SOURCE_DIR}` より先に置く。`version.h` は、ビルドのディレクトリに作ったものをインストールする。
@@ -122,9 +123,29 @@
 - テスト (S11): `test/check_installed_version.sh` (新規)、`cmake-helper.sh` の `check-version`、CTest の `installed_version`、`test/find_package/` の版の確かめ。CI の Autotools の job で `./cmake-helper.sh check-version` を動かす。
 - 文書 (S9): `docs/build.md` に版の確かめ方を書き、年の版の説明を直す。`RELEASE_NOTES.md` に項目を足す。
 
-#### 4.1.2 実装
+#### 4.1.2 実装 (2026-12-25)
 
-(Phase 1 の実装の後に書く)
+設計 (§4.1.1) のとおりに実装した。`VERSION.txt` は `2026.12.25` にした。設計から変えたことと、実装で決めたことは次のとおり。
+
+- 版を書くファイルの名前は、`VERSION` ではなく `VERSION.txt` にした (D7)。インクルードのパスにあるディレクトリに `version` という名前のファイルがあると、C++20 の標準のヘッダ `<version>` の代わりに読まれ、コンパイルのエラーになる (手元の GCC で確かめた)。ソースの最上位はインクルードのパスに入っているので、大文字と小文字を区別しないファイルシステム (macOS の既定など) では、`VERSION` が同じ問題を起こす。Linux では起きない。macOS では確かめていない。
+- `configure.ac` は `m4_normalize(m4_include([VERSION.txt]))` で版を読む (S4 の変更)。`VERSION.txt` は `make dist` に自動で入り、`VERSION.txt` を変えると `make` が configure を作り直すので、最上位の `Makefile.am` は変えなかった。
+- 書式は、月が 01〜12、日が 01〜31 であることまで確かめる。月ごとの日数 (2 月 30 日など) は確かめない。Phase 2 の `check_version_bump.sh` が、ありえない日付を見つける (S7)。
+- `cmake-config.h.in` から、使わなくなった `VERSION` のマクロを消した。`rcsc::version()` は `rcsc/version.h` の `RCSC_VERSION_STRING` を使う (S5)。
+- `Doxyfile.in` は、ビルドのディレクトリの `rcsc/version.h` を `INPUT` に、ビルドのディレクトリを `INCLUDE_PATH` に足した。`rcsc/version.h.in` は Doxygen の対象にならず、そのままでは `version.h` が API の文書から消えるため。
+- `test/check_installed_version.sh` は、S11 の内容に加えて、`rcsc::copyright()` に版が入っていることと、`#if RCSC_VERSION_NUMBER < N` が今の版を通し、次の版を求めると止めることを確かめる。
+- `find_package` のテストは、今の版と `2026` を指定して見つかること、翌年の版を指定すると見つからないことを確かめる。
+- `docs/build.md` の「Checking the version」には、S9 の 4 つの方法に加えて、CMake でヘッダから版を読む方法 (Autotools でインストールした librcsc には `librcscConfig.cmake` がないため) と、実行時に `rcsc::version()` を比べる方法を書いた。
+
+コミットの前に、手元 (GCC 13.3、CMake 3.28.3、Autoconf 2.71、Automake 1.16.5) で確かめたこと:
+
+- CMake: 警告 0 件。CTest は 30 個すべて通った (`installed_version` を含む)。`uninstall` は、作った `rcsc/version.h` を含むすべてのファイルを消す。
+- Autotools: コンパイラの警告は 0 件 (libtool の `-version-info` についての警告 8 件は、この変更の前からあるもの)。`make check` は 25 個すべて通った。`check-headers`、`check-tools`、`check-version`、`make distcheck` が通った。tarball `librcsc-2026.12.25.tar.gz` には `VERSION.txt` と `rcsc/version.h.in` が入り、`rcsc/version.h` は入らない。
+- CMake と Autotools のインストールしたファイルの一覧は同じで (`librcscConfig.cmake` などの CMake だけのファイルを除く)、`rcsc/version.h` の内容も同じである。
+- 誤った書式 (`2026`、`2027.1.5`、`2026.13.01`、`2026.12.32`、`2026-12-25`、空、2 行) では、cmake も configure も止まる (空のときは autoconf で止まる)。
+- `VERSION.txt` を `2027.01.05` に変えると、`cmake --build` と `make` のどちらも設定をやり直し、`rcsc/version.h`、`librcsc.pc`、ライブラリの版が新しくなる。CMake で `rcsc/util` と `rcsc/common` をビルドして調べると、再コンパイルされたのは、`version.h` を読む `version.cpp` と `soccer_agent.cpp` だけだった (ライブラリで `version.h` を読むソースは、ほかに `coach_agent.cpp`、`player_agent.cpp`、`trainer_agent.cpp` の 3 個)。
+- ソースの木に古い `rcsc/version.h` があっても、CMake のビルドは自分の作ったものを使う。
+- `docs/build.md` に書いた方法は、`3ff0661` の librcsc をすべて拒み、新しい librcsc をすべて通す (Autotools でインストールしたものに `find_package(CONFIG)` が使えないことを除く)。
+- 利用側: soccerwindow2 (`08338cb`) と helios (`1571f183`) の develop は、変更なしで、警告 0 件でビルドできた。helios-base の develop (`b83962d`) は C++17 でビルドするため、変更の前の librcsc (`3ff0661`) でも後でも、librcsc のヘッダ (`std::numbers` など) でエラーになる。この計画の変更とは関係ない。写しを C++20 に変えると、変更の前の librcsc でも後でもビルドでき、警告の数 (8 件) も同じだった。
 
 ### 4.2 Phase 2: 版を上げる道具と CI の検査
 
@@ -151,7 +172,7 @@
 
 | # | 作業 | 完了条件 |
 |---|---|---|
-| 1 | 版の番号の仕組み (§4.1) | CMake と Autotools の両方で、`VERSION` の版が、インストールした `rcsc/version.h` のマクロ、`rcsc::version()`、`librcsc-config --version`、pkg-config に出る。CMake では `find_package()` の版の指定が効く。`VERSION` の書式が誤っていると、configure と cmake が止まる。`make distcheck` を含むすべてのテストが、手元と CI で通る |
+| 1 | 版の番号の仕組み (§4.1) | CMake と Autotools の両方で、`VERSION.txt` の版が、インストールした `rcsc/version.h` のマクロ、`rcsc::version()`、`librcsc-config --version`、pkg-config に出る。CMake では `find_package()` の版の指定が効く。`VERSION.txt` の書式が誤っていると、configure と cmake が止まる。`make distcheck` を含むすべてのテストが、手元と CI で通る |
 | 2 | 版を上げる道具と CI の検査 (§4.2) | `version_scripts` のテストが通る。取り込み済みの履歴に `check_version_bump.sh` を当てた結果が、§3.3 で決めた範囲と合う。`bump-version.sh` でこの計画の版を上げ、`RELEASE_NOTES.md` の見出しを版にした。すべてのテストが、手元と CI で通る |
 
 ## 6. テスト
@@ -163,16 +184,16 @@
   - `test/test_version_scripts.sh` (Phase 2): CTest の `version_scripts`。
 - CI の版の job (Phase 2): この計画の PR で初めて動く。PR の CI の結果は計画 Issue に記録する。
 - 手元の確かめ:
-  - `VERSION` の書式を誤らせて、configure と cmake が止まること (Phase 1)。
-  - `VERSION` を変えた後の `make` と `cmake --build` で、configure・cmake がやり直され、`rcsc/version.h` が作り直されること (Phase 1)。
+  - `VERSION.txt` の書式を誤らせて、configure と cmake が止まること (Phase 1)。
+  - `VERSION.txt` を変えた後の `make` と `cmake --build` で、configure・cmake がやり直され、`rcsc/version.h` が作り直されること (Phase 1)。
   - ソースの木で configure した後に CMake でビルドしても、CMake の作った `rcsc/version.h` が使われること (Phase 1)。
   - 利用側のビルド (Phase 1): soccerwindow2、helios-base、helios を scratchpad に写し、一時の prefix にインストールした librcsc でビルドできること。元のクローンは変えない。
   - 取り込み済みの履歴への `check_version_bump.sh` の当てはめ (Phase 2)。
 
 ## 7. 変更するファイル (見込み)
 
-- Phase 1: `VERSION` (新規)、`configure.ac`、`Makefile.am`、`CMakeLists.txt`、`rcsc/version.h` → `rcsc/version.h.in`、`rcsc/Makefile.am`、`rcsc/CMakeLists.txt`、`rcsc/util/version.cpp`、`.gitignore`、`cmake-helper.sh`、`test/check_installed_version.sh` (新規)、`test/CMakeLists.txt`、`test/find_package/CMakeLists.txt`・`main.cpp`、`.github/workflows/build.yml`
-- Phase 2: `bump-version.sh` (新規)、`test/check_version_bump.sh` (新規)、`test/test_version_scripts.sh` (新規)、`test/CMakeLists.txt`、`.github/workflows/build.yml`、`docs/versioning.md` (新規)、`VERSION`
+- Phase 1: `VERSION.txt` (新規)、`configure.ac`、`CMakeLists.txt`、`cmake-config.h.in`、`Doxyfile.in`、`rcsc/version.h` → `rcsc/version.h.in`、`rcsc/Makefile.am`、`rcsc/CMakeLists.txt`、`rcsc/util/version.cpp`、`.gitignore`、`cmake-helper.sh`、`test/check_installed_version.sh` (新規)、`test/CMakeLists.txt`、`test/find_package/CMakeLists.txt`・`main.cpp`、`.github/workflows/build.yml`
+- Phase 2: `bump-version.sh` (新規)、`test/check_version_bump.sh` (新規)、`test/test_version_scripts.sh` (新規)、`test/CMakeLists.txt`、`.github/workflows/build.yml`、`docs/versioning.md` (新規)、`VERSION.txt`
 - 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
 
 ## 8. 対象外
@@ -202,3 +223,13 @@
 - 計画 Issue、Phase 1・2 のサブ Issue、soccerwindow2・helios-base・helios の追従 Issue を作り、Project に追加した。冒頭の表と「Phase と Issue」の表、§4.3 に書いた。追従 Issue は、Phase 1 の Issue に blocked by を付けた (S10)。
 
 この後: Phase 1 を、ユーザの確認を受けてから始める。
+
+### 2026-12-25: Phase 1 を実装した
+
+- ユーザが Phase 1 の開始を指示した。`VERSION.txt` から、CMake と Autotools の両方で `rcsc/version.h` の版のマクロを作るようにした (§4.1.2)。
+- S4 の `m4_esyscmd_s` は、`VERSION.txt` を変えた後に古い版の configure を作ることがわかったので、`m4_include` に変えた (S4)。最上位の `Makefile.am` の変更は要らなくなった。
+- 両方のビルド、すべてのテスト、`make distcheck`、書式の誤り、`VERSION.txt` を変えた後のビルド、利用側の 3 つのリポジトリのビルドを、手元で確かめた (§4.1.2)。helios-base の develop は、変更の前の librcsc でもビルドできない (C++17 のため)。
+- 版を書くファイルの名前を `VERSION.txt` に変えることを、ユーザが決めた (D7)。この計画書の設計の章にある名前も直した。名前を変えた後に、両方のビルドとすべてのテスト、書式の誤りと `VERSION.txt` を変えた後のビルドの確かめを、もう一度行った。利用側の 3 つのリポジトリのビルドは、インストールするファイルが説明のコメントのほかは変わらないので、名前を変える前の結果である。
+- `docs/build.md` に版の確かめ方を書き、`RELEASE_NOTES.md` に項目を足した。
+
+この後: Phase 2 (版を上げる道具と CI の検査) を、ユーザの確認を受けてから始める。

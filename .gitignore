@@ -24,6 +24,7 @@ Makefile.in
 /librcsc.pc
 /librcsc.spec
 /librcscenv
+/rcsc/version.h
 .deps/
 .libs/
 .dirstamp
