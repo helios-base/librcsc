@@ -7,12 +7,32 @@
 # Optional variables:
 #   EXPECTED_LIBRCSC_DIR  the directory where librcscConfig.cmake must be found
 #                         (to check that no other installation is used)
-#   EXPECTED_VERSION      the version that the library must report
+#   EXPECTED_VERSION      the version that the library must report. The requests
+#                         of this version and older ones must be satisfied, and
+#                         that of a newer one must not.
 
 cmake_minimum_required(VERSION 3.16)
 project(librcsc_find_package_test LANGUAGES CXX)
 
-find_package(librcsc CONFIG REQUIRED)
+if(EXPECTED_VERSION)
+  # The version is YYYYMMDD.NN. A later version of the day and that of a later date
+  # are not found. (date + 1 may not be a date in the calendar, but it is newer.)
+  string(REGEX MATCH "^[0-9]+" date "${EXPECTED_VERSION}")
+  math(EXPR next_date "${date} + 1")
+  foreach(newer IN ITEMS ${date}.99 ${next_date} ${next_date}.01)
+    find_package(librcsc ${newer} CONFIG QUIET)
+    if(librcsc_FOUND)
+      message(FATAL_ERROR
+        "librcsc ${librcsc_VERSION} must not satisfy the request of ${newer}")
+    endif()
+  endforeach()
+  # Only the date can be given. The version was only the year (2026) before it
+  # became a date.
+  find_package(librcsc ${date} CONFIG REQUIRED)
+  find_package(librcsc 2026 CONFIG REQUIRED)
+endif()
+
+find_package(librcsc ${EXPECTED_VERSION} CONFIG REQUIRED)
 message(STATUS "Found librcsc ${librcsc_VERSION}: ${librcsc_DIR}")
 
 if(EXPECTED_LIBRCSC_DIR)
@@ -26,7 +46,9 @@ endif()
 add_executable(find_package_test main.cpp)
 target_link_libraries(find_package_test PRIVATE librcsc::rcsc)
 if(EXPECTED_VERSION)
+  string(REPLACE "." "" expected_version_number "${EXPECTED_VERSION}")
   target_compile_definitions(find_package_test PRIVATE
     LIBRCSC_EXPECTED_VERSION="${EXPECTED_VERSION}"
+    LIBRCSC_EXPECTED_VERSION_NUMBER=${expected_version_number}
     )
 endif()

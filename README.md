@@ -69,7 +69,8 @@ find_package(librcsc CONFIG REQUIRED)
 target_link_libraries(your_program PRIVATE librcsc::rcsc)
 ```
 
-See [docs/build.md](docs/build.md#using-librcsc-in-other-programs) for pkg-config, `librcsc-config`, and `LD_LIBRARY_PATH`.
+See [docs/build.md](docs/build.md#using-librcsc-in-other-programs) for pkg-config, `librcsc-config`, `LD_LIBRARY_PATH`,
+and how to check that librcsc is new enough for your program.
 
 ## References
 

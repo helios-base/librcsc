@@ -15,6 +15,14 @@ static_assert( 202002L <= __cplusplus,
 #include <cstring>
 #include <iostream>
 
+// the version of the header files
+// (docs/plan/2026-12-24-00_version-check.md S2, S11)
+#ifdef LIBRCSC_EXPECTED_VERSION_NUMBER
+#if RCSC_VERSION_NUMBER != LIBRCSC_EXPECTED_VERSION_NUMBER
+#error "unexpected RCSC_VERSION_NUMBER"
+#endif
+#endif
+
 int
 main()
 {
@@ -24,6 +32,14 @@ main()
     std::cout << "librcsc " << rcsc::version()
               << " time=" << wm.time()
               << " |(3,4)|=" << v.r() << std::endl;
+
+    // the header files and the library are those of the same version
+    if ( std::strcmp( rcsc::version(), RCSC_VERSION_STRING ) != 0 )
+    {
+        std::cerr << "the version of the library " << rcsc::version()
+                  << " differs from that of the header files " << RCSC_VERSION_STRING << std::endl;
+        return 1;
+    }
 
 #ifdef LIBRCSC_EXPECTED_VERSION
     if ( std::strcmp( rcsc::version(), LIBRCSC_EXPECTED_VERSION ) != 0 )

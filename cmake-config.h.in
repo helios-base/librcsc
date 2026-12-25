@@ -1,8 +1,6 @@
 
 #define PACKAGE_NAME "librcsc"
 
-#define VERSION "@librcsc_VERSION@"
-
 #cmakedefine HAVE_LIBZ
 #cmakedefine HAVE_LIBDEFLATE
 

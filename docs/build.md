@@ -74,6 +74,7 @@ All the commands:
 | `uninstall` | remove the files installed from the build directory | `cmake --build build --target uninstall` |
 | `check-headers PREFIX` | check that each header file installed in `PREFIX` can be compiled alone (also for librcsc installed by Autotools) | `cmake -S test/installed_headers -B build/check-headers -DLIBRCSC_PREFIX=PREFIX` and `cmake --build build/check-headers` |
 | `check-tools PREFIX` | check that the tools installed in `PREFIX` run without `LD_LIBRARY_PATH` (also for librcsc installed by Autotools) | `cmake -DPREFIX=PREFIX -P test/CheckInstalledTools.cmake` |
+| `check-version PREFIX` | check that the version of librcsc installed in `PREFIX` is the one in `VERSION.txt` (also for librcsc installed by Autotools) | (none; it runs `test/check_installed_version.sh PREFIX .`) |
 | `doc` | configure (if needed) and generate the API documents in `build/doc` (see [Generating the API documents](#generating-the-api-documents)) | `cmake --build build --target doc` |
 | `clean` | remove the build directory | `rm -rf build` |
 | `help` | show the usage | |
@@ -201,8 +202,10 @@ The tests of the CMake build are:
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
-| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc` |
+| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found |
 | `installed_tools` | the installed tools run without `LD_LIBRARY_PATH` and use librcsc in the same installation (the recorded library path) |
+| `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config |
+| `version_scripts` | `bump-version.sh` and `test/check_version_bump.sh`, which raise and check the version (see [versioning.md](versioning.md)), in a temporary git repository (skipped without git) |
 
 - The unit tests need CppUnit, which is found by pkg-config.
   Without CppUnit, they are not built (the configure output shows `unit tests: OFF`), and the other tests are run.
@@ -216,6 +219,7 @@ To check librcsc installed anywhere (e.g. by Autotools), run:
 ```
 ./cmake-helper.sh check-headers ~/.local    # each header file can be compiled alone
 ./cmake-helper.sh check-tools ~/.local      # the tools run without LD_LIBRARY_PATH
+./cmake-helper.sh check-version ~/.local    # the version is the one in VERSION.txt
 ```
 
 To check that librcsc is compiled with C++20 without the GNU extensions (the last `-std=` option is `-std=c++20`),
@@ -317,7 +321,7 @@ Other targets:
 - `make check`: run the unit tests (with `--enable-unit-test`)
 - `make uninstall`: uninstall
 - `make doc`: generate the API documents (see [Generating the API documents](#generating-the-api-documents))
-- `make dist` / `make distcheck`: create / check the source tarball (`librcsc-2026.tar.gz`).
+- `make dist` / `make distcheck`: create / check the source tarball (e.g. `librcsc-20261225.01.tar.gz`).
   The tarball does not contain the files of the CMake build.
 
 ## Using librcsc in other programs
@@ -339,8 +343,8 @@ target_link_libraries(your_program PRIVATE librcsc::rcsc)
   (the standard of your target becomes C++20 or later; whether the GNU extensions are used follows your project).
 - CMake searches `PREFIX` when `PREFIX/bin` is in `PATH` (e.g. `~/.local/bin` on Ubuntu).
   Otherwise, give the installation directory by `-DCMAKE_PREFIX_PATH=PREFIX` (e.g. `-DCMAKE_PREFIX_PATH=$HOME/.local`).
-- A version can be requested, e.g. `find_package(librcsc 2024 CONFIG)`. A newer version of librcsc is accepted
-  (the version is the year, e.g. 2026).
+- A version can be requested, e.g. `find_package(librcsc 20261225.01 CONFIG)`. A newer version of librcsc is accepted
+  (see [Checking the version](#checking-the-version)).
 - The variables `librcsc_FOUND`, `librcsc_VERSION`, and `librcsc_DIR` are set.
 
 ### pkg-config
@@ -359,6 +363,82 @@ It prints `-I$HOME/.local/include -L$HOME/.local/lib -lrcsc -lz -lm`.
 librcsc-config --cflags --libs
 librcsc-config --version
 ```
+
+### Checking the version
+
+The version of librcsc is `YYYYMMDD.NN`: a date, and the number of the version in the day (from `01`).
+For example, `20261225.02` is the second version of 2026-12-25.
+If your program needs a change made in some version of librcsc, check the version when your program is built,
+so that an older librcsc is reported by a clear message instead of compile errors.
+The changes of each version are written in [RELEASE_NOTES.md](../RELEASE_NOTES.md),
+and [versioning.md](versioning.md) describes how the version is decided.
+
+The installed header file `rcsc/version.h` defines the version by two macros:
+
+| Macro | Value |
+|---|---|
+| `RCSC_VERSION_NUMBER` | the integer `YYYYMMDDNN` to compare in `#if`, e.g. `2026122501` |
+| `RCSC_VERSION_STRING` | the string `"YYYYMMDD.NN"`, e.g. `"20261225.01"` |
+
+An old librcsc, whose version is only the year (e.g. `2026`), does not define them.
+`#if` takes an undefined macro as 0, so the check below also rejects such a librcsc.
+
+Write the required version in the same format. In another format, the check may accept a librcsc that is too old:
+
+- In `#if`, always write the 10 digits (e.g. `2026122501`), not only the date (`20261225`).
+- In CMake and pkg-config, write `20261225.01`, or only the date `20261225`, which means the first version of the day or later.
+  Do not separate the year, the month, and the day (`2026.12.25`).
+
+In the source code (this works with any build system, and checks the header files that are really used):
+
+```cpp
+#include <rcsc/version.h>
+#if RCSC_VERSION_NUMBER < 2026122501
+#error "librcsc 20261225.01 or later is required"
+#endif
+```
+
+In `configure.ac`, after `AC_LANG([C++])` and after the include directory of librcsc is added to `CPPFLAGS`:
+
+```
+AC_MSG_CHECKING([for librcsc 20261225.01 or later])
+AC_COMPILE_IFELSE(
+  [AC_LANG_SOURCE([[#include <rcsc/version.h>
+#if RCSC_VERSION_NUMBER < 2026122501
+#error "librcsc is too old"
+#endif]])],
+  [AC_MSG_RESULT([yes])],
+  [AC_MSG_RESULT([no])
+   AC_MSG_ERROR([librcsc 20261225.01 or later is required])])
+```
+
+In CMake, with the package configuration files of librcsc:
+
+```
+find_package(librcsc 20261225.01 CONFIG REQUIRED)
+```
+
+The Autotools build of librcsc does not install the package configuration files.
+To accept also such a librcsc in CMake, read the version from the header file
+(`RCSC_INCLUDE_DIR` is the include directory of librcsc found by your project):
+
+```
+file(STRINGS "${RCSC_INCLUDE_DIR}/rcsc/version.h" librcsc_version
+  REGEX "^#define RCSC_VERSION_STRING ")
+string(REGEX REPLACE ".*\"(.*)\".*" "\\1" librcsc_version "${librcsc_version}")
+if(librcsc_version VERSION_LESS 20261225.01)
+  message(FATAL_ERROR "librcsc 20261225.01 or later is required (found: ${librcsc_version})")
+endif()
+```
+
+With pkg-config (the exit status is 0 if the version is new enough):
+
+```
+pkg-config --atleast-version=20261225.01 librcsc
+```
+
+At run time, `rcsc::version()` returns the version of `librcsc.so` that is really loaded.
+If it differs from `RCSC_VERSION_STRING`, your program was compiled with the header files of another version.
 
 ### LD_LIBRARY_PATH
 

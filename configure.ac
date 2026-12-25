@@ -3,8 +3,11 @@
 
 AC_PREREQ(2.65)
 LT_PREREQ(2.2)
-# NOTE: Update the version in CMakeLists.txt (project) at the same time.
-AC_INIT([librcsc],[2026],[akky@users.sourceforge.jp])
+# The version is written only in VERSION.txt, which CMakeLists.txt also reads.
+# m4_include() makes configure depend on VERSION.txt (configure is made again by
+# "make" when VERSION.txt is changed), and adds VERSION.txt to the source tarball.
+# (docs/plan/2026-12-24-00_version-check.md S4, D7)
+AC_INIT([librcsc],m4_normalize(m4_include([VERSION.txt])),[akky@users.sourceforge.jp])
 
 AC_CONFIG_SRCDIR([config.h.in])
 AC_CONFIG_HEADERS([config.h])
@@ -15,6 +18,21 @@ AM_INIT_AUTOMAKE([gnu])
 
 # it is necessary to check c++ header files.
 AC_LANG([C++])
+
+##################################################
+# version: RCSC_VERSION_NUMBER and RCSC_VERSION_STRING in rcsc/version.h
+##################################################
+
+# The version is YYYYMMDD.NN, a date and the number of the version in the day (from
+# 01), so the integer YYYYMMDDNN is made only by removing the dot.
+# (docs/plan/2026-12-24-00_version-check.md S1)
+AS_IF([echo "$PACKAGE_VERSION" | grep -E '^[[0-9]]{4}(0[[1-9]]|1[[0-2]])(0[[1-9]]|[[12]][[0-9]]|3[[01]])\.(0[[1-9]]|[[1-9]][[0-9]])$' >/dev/null],
+      [],
+      [AC_MSG_ERROR([*** the version in VERSION.txt must be YYYYMMDD.NN (a date and a number, e.g. 20270105.01): $PACKAGE_VERSION ***])])
+RCSC_VERSION_STRING=$PACKAGE_VERSION
+RCSC_VERSION_NUMBER=`echo "$PACKAGE_VERSION" | sed 's/\.//g'`
+AC_SUBST([RCSC_VERSION_STRING])
+AC_SUBST([RCSC_VERSION_NUMBER])
 
 ##################################################
 # libtool settings
@@ -178,6 +196,7 @@ AC_CONFIG_FILES([Doxyfile
                  librcscenv
                  Makefile
                  rcsc/Makefile
+                 rcsc/version.h
                  rcsc/ann/Makefile
                  rcsc/clang/Makefile
                  rcsc/color/Makefile

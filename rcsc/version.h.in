@@ -32,6 +32,39 @@
 #ifndef RCSC_VERSION_H
 #define RCSC_VERSION_H
 
+/*
+  rcsc/version.h is generated from rcsc/version.h.in by CMake or configure.
+  The version is written only in VERSION.txt in the top directory.
+  (docs/plan/2026-12-24-00_version-check.md S2, S3)
+*/
+
+/*!
+  \def RCSC_VERSION_NUMBER
+  \brief version of librcsc as an integer, YYYYMMDDNN.
+
+  The version of librcsc is a date (YYYYMMDD) and the number of the version in
+  the day (NN, from 01). A program that needs a certain version of librcsc or
+  later can check it when it is compiled:
+  \code
+  #include <rcsc/version.h>
+  #if RCSC_VERSION_NUMBER < 2026122501
+  #error "librcsc 20261225.01 or later is required"
+  #endif
+  \endcode
+  The older librcsc does not define this macro. It is taken as 0 in \#if, so
+  the check above also rejects such a librcsc.
+*/
+#define RCSC_VERSION_NUMBER @RCSC_VERSION_NUMBER@
+
+/*!
+  \def RCSC_VERSION_STRING
+  \brief version of librcsc as a string, "YYYYMMDD.NN".
+
+  This is the version of the header files used to compile the program.
+  rcsc::version() returns the version of the library used at run time.
+*/
+#define RCSC_VERSION_STRING "@RCSC_VERSION_STRING@"
+
 namespace rcsc {
 
 //! supported client protocol version
@@ -48,7 +81,9 @@ copyright();
 /*-------------------------------------------------------------------*/
 /*!
   \brief get the package version number string.
-  \return package version number string.
+  \return package version number string, "YYYYMMDD.NN". It is equal to
+  RCSC_VERSION_STRING, if the header files and the library used at run time
+  are those of the same version.
  */
 const char *
 version();

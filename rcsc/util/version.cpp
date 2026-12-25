@@ -49,7 +49,7 @@ copyright()
      */
     return
         "******************************************************************\n"
-        " "  PACKAGE_NAME  " "  VERSION "\n"
+        " "  PACKAGE_NAME  " "  RCSC_VERSION_STRING "\n"
         " Copyright 2000 - 2007. Hidehisa Akiyama.\n"
         " Copyright 2007 - 2011. Hidehisa Akiyama and Hiroki Shimora\n"
         " Copyright 2011 -  Hidehisa Akiyama, Hiroki Shimora\n"
@@ -66,7 +66,7 @@ copyright()
 const char *
 version()
 {
-    return VERSION;
+    return RCSC_VERSION_STRING;
 }
 
 }

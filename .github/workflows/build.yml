@@ -16,6 +16,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The version in VERSION.txt must be raised when the library is changed
+  # (docs/versioning.md). It is not checked in the manual run, because the version
+  # of a branch is raised before its pull request is made.
+  # (docs/plan/2026-12-24-00_version-check.md S7)
+  version:
+    name: check the version
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out librcsc
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit to compare with, and the common commit
+
+      # A pull request is checked out as the merge commit, whose first parent is
+      # the base branch. A push is compared with the commit before the push.
+      - name: Check that the version is raised
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: test/check_version_bump.sh "$BASE"
+
   build:
     name: ${{ matrix.os }} / ${{ matrix.build }}
     runs-on: ${{ matrix.os }}
@@ -81,7 +102,8 @@ jobs:
         if: matrix.build == 'cmake'
         run: test/check_library_contents.sh build/rcsc/librcsc.so .
 
-      # the unit tests and the tests of the installation (installed_headers, find_package, installed_tools)
+      # the unit tests, the tests of the installation (installed_headers, find_package,
+      # installed_tools, installed_version), and the test of the version scripts (version_scripts)
       - name: Test (CMake)
         if: matrix.build == 'cmake'
         run: ./cmake-helper.sh test
@@ -142,6 +164,13 @@ jobs:
       - name: Check the installed tools (Autotools)
         if: matrix.build == 'autotools'
         run: ./cmake-helper.sh check-tools "$RUNNER_TEMP/install"
+
+      # the installed files report the version in VERSION.txt (rcsc/version.h,
+      # the library, librcsc-config, and pkg-config). For CMake, the tests check it.
+      # (docs/plan/2026-12-24-00_version-check.md S11)
+      - name: Check the version of the installed librcsc (Autotools)
+        if: matrix.build == 'autotools'
+        run: ./cmake-helper.sh check-version "$RUNNER_TEMP/install"
 
       - name: Check the source tarball (Autotools)
         if: matrix.build == 'autotools'
