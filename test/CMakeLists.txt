@@ -1,4 +1,7 @@
-# Tests of the installation of librcsc.
+# Tests of the installation of librcsc, and of the scripts to raise the version.
+#
+# The "version_scripts" test runs bump-version.sh and check_version_bump.sh in a
+# temporary git repository. It does not use the installation.
 #
 # The "install" test installs librcsc into a directory in the build directory
 # (test-install), and the other tests use it:
@@ -77,3 +80,9 @@ add_test(NAME installed_version
           ${LIBRCSC_TEST_PREFIX} ${PROJECT_SOURCE_DIR}
   )
 set_tests_properties(installed_version PROPERTIES FIXTURES_REQUIRED librcsc_installed)
+
+# exit status 77: git is not found
+add_test(NAME version_scripts
+  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/test_version_scripts.sh ${PROJECT_SOURCE_DIR}
+  )
+set_tests_properties(version_scripts PROPERTIES SKIP_RETURN_CODE 77)

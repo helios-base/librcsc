@@ -1,10 +1,18 @@
 # Release Notes
 
-librcsc does not publish versioned releases.
-This file summarizes new features and major changes as they are merged.
+librcsc has no official releases, but it has a version `YYYYMMDD.NN`, a date and the number of the version in the day.
+The version is raised whenever a change of the library is merged, and this file summarizes
+the new features and the major changes of each version (the latest version first).
 Each item has the date when the change was made.
+The changes that are not in a version yet are written under `## Unreleased`.
 
-## Unreleased
+- To use a feature of a version, check in your program that librcsc is that version or later.
+  See "Checking the version" in [docs/build.md](docs/build.md#checking-the-version).
+- See [docs/versioning.md](docs/versioning.md) for how the version is raised.
+
+The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
+
+## 20261225.01
 
 - (2026-11-21) Added this release notes file to track new features and major changes.
 - (2026-11-21) Boost:
@@ -396,16 +404,16 @@ Each item has the date when the change was made.
     The obsolete tags are removed from `Doxyfile.in`. The warnings of Doxygen 1.9.8 decreased from 2571 to 1325
     (the members without documents, and two about the settings).
   - Tests: added `run_test_gzfstream`.
-- (2026-12-25) The version of librcsc is a date, and the programs using librcsc can check it when they are built
+- (2026-12-25) The version of librcsc has a date, and the programs using librcsc can check it when they are built
   (`docs/plan/2026-12-24-00_version-check.md`, Phase 1):
-  - The version is changed from the year (`2026`) to the date `YYYY.MM.DD` (e.g. `2026.12.25`).
+  - The version is changed from the year (`2026`) to `YYYYMMDD.NN`, a date and the number of the version in the day (e.g. `20261225.01`).
     `rcsc::version()`, `librcsc-config --version`, pkg-config, and the CMake package have this version.
     It is newer than `2026`, so the existing requests such as `find_package(librcsc 2026 CONFIG)` are still satisfied.
-  - `rcsc/version.h` defines `RCSC_VERSION_NUMBER` (the integer `YYYYMMDD`) and `RCSC_VERSION_STRING` (`"YYYY.MM.DD"`):
+  - `rcsc/version.h` defines `RCSC_VERSION_NUMBER` (the integer `YYYYMMDDNN`) and `RCSC_VERSION_STRING` (`"YYYYMMDD.NN"`):
     ```cpp
     #include <rcsc/version.h>
-    #if RCSC_VERSION_NUMBER < 20261225
-    #error "librcsc 2026.12.25 or later is required"
+    #if RCSC_VERSION_NUMBER < 2026122501
+    #error "librcsc 20261225.01 or later is required"
     #endif
     ```
     The older librcsc without the macros is also rejected by this check.
@@ -414,3 +422,9 @@ Each item has the date when the change was made.
     in the build directory. The names and the functions in the header file are not changed, and neither are the ABI and SOVERSION.
   - Tests: added `installed_version` (`./cmake-helper.sh check-version PREFIX` for librcsc installed anywhere),
     and the check of the requested version to `find_package`.
+- (2026-12-25) The version is raised in every pull request that changes the library
+  (`docs/plan/2026-12-24-00_version-check.md`, Phase 2):
+  - `bump-version.sh` raises the version in `VERSION.txt`, and changes `## Unreleased` of this file to the heading of the new version.
+  - The CI checks by `test/check_version_bump.sh` that the version is raised when the library is changed, and that it is never decreased.
+  - The new document `docs/versioning.md` describes when and how to raise the version.
+  - Tests: added `version_scripts`, the test of the two scripts.

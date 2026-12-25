@@ -40,14 +40,15 @@
 
 /*!
   \def RCSC_VERSION_NUMBER
-  \brief version number of librcsc as an integer, YYYYMMDD.
+  \brief version of librcsc as an integer, YYYYMMDDNN.
 
-  The version of librcsc is a date. A program that needs a librcsc of a
-  certain date or later can check it when it is compiled:
+  The version of librcsc is a date (YYYYMMDD) and the number of the version in
+  the day (NN, from 01). A program that needs a certain version of librcsc or
+  later can check it when it is compiled:
   \code
   #include <rcsc/version.h>
-  #if RCSC_VERSION_NUMBER < 20261225
-  #error "librcsc 2026.12.25 or later is required"
+  #if RCSC_VERSION_NUMBER < 2026122501
+  #error "librcsc 20261225.01 or later is required"
   #endif
   \endcode
   The older librcsc does not define this macro. It is taken as 0 in \#if, so
@@ -57,7 +58,7 @@
 
 /*!
   \def RCSC_VERSION_STRING
-  \brief version of librcsc as a string, "YYYY.MM.DD".
+  \brief version of librcsc as a string, "YYYYMMDD.NN".
 
   This is the version of the header files used to compile the program.
   rcsc::version() returns the version of the library used at run time.
@@ -80,7 +81,7 @@ copyright();
 /*-------------------------------------------------------------------*/
 /*!
   \brief get the package version number string.
-  \return package version number string, "YYYY.MM.DD". It is equal to
+  \return package version number string, "YYYYMMDD.NN". It is equal to
   RCSC_VERSION_STRING, if the header files and the library used at run time
   are those of the same version.
  */

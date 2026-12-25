@@ -23,12 +23,12 @@ AC_LANG([C++])
 # version: RCSC_VERSION_NUMBER and RCSC_VERSION_STRING in rcsc/version.h
 ##################################################
 
-# The version is a date, YYYY.MM.DD with the leading zeros, so the number
-# YYYYMMDD is made only by removing the dots.
+# The version is YYYYMMDD.NN, a date and the number of the version in the day (from
+# 01), so the integer YYYYMMDDNN is made only by removing the dot.
 # (docs/plan/2026-12-24-00_version-check.md S1)
-AS_IF([echo "$PACKAGE_VERSION" | grep -E '^[[0-9]]{4}\.(0[[1-9]]|1[[0-2]])\.(0[[1-9]]|[[12]][[0-9]]|3[[01]])$' >/dev/null],
+AS_IF([echo "$PACKAGE_VERSION" | grep -E '^[[0-9]]{4}(0[[1-9]]|1[[0-2]])(0[[1-9]]|[[12]][[0-9]]|3[[01]])\.(0[[1-9]]|[[1-9]][[0-9]])$' >/dev/null],
       [],
-      [AC_MSG_ERROR([*** the version in VERSION.txt must be a date YYYY.MM.DD (e.g. 2027.01.05): $PACKAGE_VERSION ***])])
+      [AC_MSG_ERROR([*** the version in VERSION.txt must be YYYYMMDD.NN (a date and a number, e.g. 20270105.01): $PACKAGE_VERSION ***])])
 RCSC_VERSION_STRING=$PACKAGE_VERSION
 RCSC_VERSION_NUMBER=`echo "$PACKAGE_VERSION" | sed 's/\.//g'`
 AC_SUBST([RCSC_VERSION_STRING])

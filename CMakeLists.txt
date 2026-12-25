@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
 # The version is written only in VERSION.txt, which configure.ac also reads.
-# It is a date, YYYY.MM.DD with the leading zeros, so the number YYYYMMDD is made
-# only by removing the dots. CMake is run again when VERSION.txt is changed.
+# It is YYYYMMDD.NN, a date and the number of the version in the day (from 01), so
+# the integer YYYYMMDDNN is made only by removing the dot. CMake is run again when
+# VERSION.txt is changed.
 # NOTE: The file must not be named VERSION. On a case-insensitive file system,
 # it would be read instead of the standard header <version>, because the top
 # source directory is in the include path.
@@ -10,9 +11,9 @@ cmake_minimum_required(VERSION 3.16)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION.txt" RCSC_VERSION_STRING)
 string(STRIP "${RCSC_VERSION_STRING}" RCSC_VERSION_STRING)
 if(NOT RCSC_VERSION_STRING MATCHES
-    "^[0-9][0-9][0-9][0-9]\\.(0[1-9]|1[0-2])\\.(0[1-9]|[12][0-9]|3[01])$")
-  message(FATAL_ERROR "The version in VERSION.txt must be a date YYYY.MM.DD "
-    "(e.g. 2027.01.05): ${RCSC_VERSION_STRING}")
+    "^[0-9][0-9][0-9][0-9](0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])\\.(0[1-9]|[1-9][0-9])$")
+  message(FATAL_ERROR "The version in VERSION.txt must be YYYYMMDD.NN "
+    "(a date and a number, e.g. 20270105.01): ${RCSC_VERSION_STRING}")
 endif()
 string(REPLACE "." "" RCSC_VERSION_NUMBER "${RCSC_VERSION_STRING}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -293,9 +294,10 @@ configure_package_config_file(
   ${PROJECT_BINARY_DIR}/librcscConfig.cmake
   INSTALL_DESTINATION ${LIBRCSC_CONFIG_INSTALL_DIR}
   )
-# The version is a date (e.g. 2026.12.25). A newer librcsc satisfies the request
-# of an older version, e.g. find_package(librcsc 2026.12.25) finds librcsc
-# 2027.01.05. (The version was a year before, so 2026 is older than any date in 2026.)
+# The version is YYYYMMDD.NN (e.g. 20261225.01). A newer librcsc satisfies the
+# request of an older version, e.g. find_package(librcsc 20261225.01) and
+# find_package(librcsc 20261225) find librcsc 20270105.01. (The version was a year
+# before, so 2026 is older than any version with a date.)
 write_basic_package_version_file(
   ${PROJECT_BINARY_DIR}/librcscConfigVersion.cmake
   VERSION ${PROJECT_VERSION}
