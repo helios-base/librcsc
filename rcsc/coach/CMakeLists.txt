@@ -52,4 +52,11 @@ if(LIBRCSC_UNIT_TESTS)
   target_link_libraries(run_test_coach_world_state PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
   add_test(NAME run_test_coach_world_state COMMAND run_test_coach_world_state)
   librcsc_set_unit_test_environment(run_test_coach_world_state)
+
+  # the shapes written by rcsc::CoachDebugClient
+  # (a UDP socket on 127.0.0.1 acts as the debug server)
+  add_executable(run_test_coach_debug_client test_coach_debug_client.cpp)
+  target_link_libraries(run_test_coach_debug_client PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_coach_debug_client COMMAND run_test_coach_debug_client)
+  librcsc_set_unit_test_environment(run_test_coach_debug_client)
 endif()

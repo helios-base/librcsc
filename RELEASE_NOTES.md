@@ -12,6 +12,12 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20261226.02
+
+- (2026-12-26) `rcsc::DebugClient::addCircle()` and `rcsc::CoachDebugClient::addCircle()` now write the specified color (Issue #153).
+  The color was ignored, so soccerwindow2 painted the circles in the default color.
+  If the color is not specified, the empty color (`""`) is no longer written, as in the other shapes.
+
 ## 20261226.01
 
 - (2026-12-26) New class `rcsc::Heatmap` (`rcsc/common/heatmap.h`): the values on the cells of a grid,

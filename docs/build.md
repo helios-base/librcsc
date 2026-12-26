@@ -200,8 +200,9 @@ The tests of the CMake build are:
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
+| `run_test_coach_debug_client` | the unit test of the shapes written by `rcsc::CoachDebugClient` in `rcsc/coach`, with a UDP socket on 127.0.0.1 as the debug server (CppUnit) |
 | `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects), and the deprecated forms taking a raw pointer (CppUnit) |
-| `run_test_debug_client` | the unit test of the heatmaps written by `rcsc::DebugClient::addHeatmap()` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
+| `run_test_debug_client` | the unit test of the shapes and the heatmaps written by `rcsc::DebugClient` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |

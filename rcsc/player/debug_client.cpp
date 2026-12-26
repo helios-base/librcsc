@@ -404,7 +404,7 @@ public:
                << ROUND( circle.circle_.center().x, 0.001 ) << ' '
                << ROUND( circle.circle_.center().y, 0.001 ) << ' '
                << ROUND( circle.circle_.radius(), 0.001 );
-          if ( circle.color_.empty() )
+          if ( ! circle.color_.empty() )
           {
               M_os << " \"" << circle.color_ << '"';
           }

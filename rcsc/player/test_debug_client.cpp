@@ -2,7 +2,7 @@
 
 /*!
   \file test_debug_client.cpp
-  \brief the unit test of the heatmaps written by rcsc::DebugClient
+  \brief the unit test of the shapes and the heatmaps written by rcsc::DebugClient
 */
 
 /*
@@ -231,6 +231,7 @@ class DebugClientTest
     : public CPPUNIT_NS::TestFixture {
 
     CPPUNIT_TEST_SUITE( DebugClientTest );
+    CPPUNIT_TEST( testShapes );
     CPPUNIT_TEST( testNoHeatmap );
     CPPUNIT_TEST( testMessages );
     CPPUNIT_TEST( testIndex );
@@ -350,6 +351,34 @@ public:
       {
           const std::string expected = "((debug (format-version 5)) (time 1234,0)";
           CPPUNIT_ASSERT_EQUAL( expected, message.substr( 0, expected.length() ) );
+      }
+
+    void testShapes()
+      {
+          const Vector2D a( 1.0, 2.0 );
+          const Vector2D b( 3.0, 4.0 );
+          const Vector2D c( 5.0, 7.0 );
+          const Rect2D rect = Rect2D::from_corners( 1.0, 2.0, 3.0, 5.0 );
+
+          // the color is written only if it is specified
+          M_client->addLine( a, b, "red" );
+          M_client->addLine( a, b );
+          M_client->addTriangle( a, b, c, "green" );
+          M_client->addTriangle( a, b, c );
+          M_client->addRectangle( rect, "blue" );
+          M_client->addRectangle( rect );
+          M_client->addCircle( a, 3.0, "#ff0000" );
+          M_client->addCircle( a, 3.0 );
+          writeAll();
+
+          const std::vector< std::string > messages = receiveAll();
+          CPPUNIT_ASSERT_EQUAL( std::size_t( 1 ), messages.size() );
+          CPPUNIT_ASSERT_EQUAL( std::string( "((debug (format-version 5)) (time 1234,0)"
+                                             " (line 1 2 3 4 \"red\") (line 1 2 3 4)"
+                                             " (tri 1 2 3 4 5 7 \"green\") (tri 1 2 3 4 5 7)"
+                                             " (rect 1 2 3 5 \"blue\") (rect 1 2 3 5)"
+                                             " (circle 1 2 3 \"#ff0000\") (circle 1 2 3))" ),
+                                messages[0] );
       }
 
     void testNoHeatmap()
