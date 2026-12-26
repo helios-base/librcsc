@@ -12,7 +12,7 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
-## Unreleased
+## 20261226.01
 
 - (2026-12-26) New class `rcsc::Heatmap` (`rcsc/common/heatmap.h`): the values on the cells of a grid,
   written as one line of text, which soccerwindow2 will paint on the field.
