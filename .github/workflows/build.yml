@@ -47,25 +47,79 @@ jobs:
         os: [ ubuntu-24.04, ubuntu-26.04 ]
         build: [ cmake, autotools ]
 
+    # The compiled files are kept by ccache, and the downloaded packages are also
+    # kept, in the cache of GitHub Actions (https://github.com/helios-base/librcsc/issues/156)
+    env:
+      # "make distcheck" builds librcsc in librcsc-<version>/. With this setting,
+      # its files are found in the cache also after the version is raised.
+      CCACHE_NOHASHDIR: 1
+      CCACHE_DIR: /home/runner/.cache/ccache
+      CCACHE_MAXSIZE: 300M
+
     steps:
       - name: Check out librcsc
         uses: actions/checkout@v7
 
-      - name: Install the packages
+      # The packages to download depend on the packages in the runner image.
+      - name: Get the version of the runner image
+        id: image
+        run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the packages
+        id: packages
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/packages
+          key: packages-${{ matrix.os }}-${{ matrix.build }}-${{ steps.image.outputs.version }}-${{ hashFiles('.github/workflows/build.yml') }}
+
+      # apt is used only if the packages are not in the cache, because the mirror
+      # used by the runner is sometimes very slow.
+      - name: Download the packages
+        if: steps.packages.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake autoconf automake libtool pkg-config \
-            libboost-dev zlib1g-dev libcppunit-dev
+          # CMake is not in this list, because the runner image has it (/usr/local/bin/cmake)
+          packages="build-essential autoconf automake libtool pkg-config ccache
+            libboost-dev zlib1g-dev libcppunit-dev"
           # libdeflate (optional) only for the CMake jobs, so that the Autotools
           # jobs build librcsc without it (zlib only), and both ways are built
           # with GCC 13 and 15 (docs/plan/2026-11-24-02_rcg-parser-speedup.md D8)
           if [ "${{ matrix.build }}" = cmake ]; then
-            sudo apt-get install -y --no-install-recommends libdeflate-dev
+            packages="$packages libdeflate-dev"
           fi
+          mkdir -p ~/packages
+          sudo apt-get update
+          # $packages is split into words intentionally.
+          sudo apt-get install -y --no-install-recommends --download-only \
+            -o Dir::Cache::archives="$HOME/packages" $packages
+          sudo rm -rf ~/packages/partial ~/packages/lock
+
+      - name: Save the packages
+        if: steps.packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/packages
+          key: ${{ steps.packages.outputs.cache-primary-key }}
+
+      # The latest cache of this branch, or of the branch to merge into
+      - name: Restore the cache of ccache
+        id: ccache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ matrix.os }}-${{ matrix.build }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-${{ matrix.os }}-${{ matrix.build }}-
+
+      # /usr/lib/ccache has the links of g++ and gcc to ccache.
+      - name: Install the packages
+        run: |
+          sudo dpkg -i ~/packages/*.deb
+          echo /usr/lib/ccache >> "$GITHUB_PATH"
+          ccache --zero-stats
 
       - name: Show the versions
         run: |
+          command -v g++ # ccache
+          ccache --version | head -n 1
           g++ --version | head -n 1
           cmake --version | head -n 1
           grep -m 1 'define BOOST_LIB_VERSION' /usr/include/boost/version.hpp
@@ -198,6 +252,22 @@ jobs:
             echo "$remaining"
             exit 1
           fi
+
+      # The cache is saved also if a check fails, so that the next run is fast.
+      # The files not used for a day are removed to keep the cache small. The files
+      # used by this run remain, because ccache updates their time.
+      - name: Show the statistics of ccache
+        if: ${{ !cancelled() }}
+        run: |
+          ccache --evict-older-than 1d
+          ccache --show-stats
+
+      - name: Save the cache of ccache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
 
       - name: Upload the logs
         if: failure()
