@@ -6,6 +6,7 @@ librcsc_common_la_SOURCES = \
 	abstract_client.cpp \
 	audio_codec.cpp \
 	audio_memory.cpp \
+	heatmap.cpp \
 	logger.cpp \
 	offline_client.cpp \
 	online_client.cpp \
@@ -27,6 +28,7 @@ librcsc_commoninclude_HEADERS = \
 	free_message_parser.h \
 	freeform_message.h \
 	freeform_message_parser.h \
+	heatmap.h \
 	logger.h \
 	offline_client.h \
 	online_client.h \
@@ -49,6 +51,8 @@ CLEANFILES = *~
 if UNIT_TEST
 TESTS = \
 	run_test_server_param \
+	run_test_heatmap \
+	run_test_logger \
 	run_test_online_client
 endif
 
@@ -61,6 +65,24 @@ run_test_server_param_LDADD = \
 	librcsc_common.la \
 	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
 	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(CPPUNIT_LIBS)
+
+# librcsc.la is built after this directory. Link the convenience library used by Heatmap.
+run_test_heatmap_SOURCES = test_heatmap.cpp
+run_test_heatmap_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_heatmap_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(CPPUNIT_LIBS)
+
+# the heatmaps written by rcsc::Logger.
+# librcsc.la is built after this directory. Link the convenience libraries used by Logger.
+run_test_logger_SOURCES = test_logger.cpp
+run_test_logger_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_logger_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
 	$(top_builddir)/rcsc/geom/librcsc_geom.la \
 	$(CPPUNIT_LIBS)
 

@@ -32,6 +32,8 @@
 #ifndef RCSC_PLAYER_DEBUG_CLIENT_H
 #define RCSC_PLAYER_DEBUG_CLIENT_H
 
+#include <rcsc/common/heatmap.h>
+
 #include <rcsc/geom/segment_2d.h>
 #include <rcsc/geom/triangle_2d.h>
 #include <rcsc/geom/rect_2d.h>
@@ -272,6 +274,26 @@ public:
      */
     void addCircle( const Circle2D & circle,
                     const char * color = "" );
+
+    /*!
+      \brief set the heatmap to be drawn by soccerwindow2
+      \param heatmap the values on the cells. An invalid heatmap is ignored (see Heatmap::isValid()).
+      \param precision the number of the decimal places, or the number of the bits. 3 decimal places by default.
+
+      Each heatmap is sent as another message after the main message, and is written in the same form to the file:
+      \verbatim
+      (debug-heatmap 1234,0 (l 7) <text made by rcsc::Heatmap>)
+      \endverbatim
+      If any cell has an index number, the index numbers are sent as the next message.
+
+      If a heatmap of the same name has already been set in this cycle, it is replaced.
+
+      A message that does not fit in a UDP datagram (65507 bytes) is not sent, but is written to the file.
+      Up to 12000 cells always fit with any precision, and up to 48000 cells with 8 bits.
+      More cells may fit, because the text is compressed.
+     */
+    void addHeatmap( const Heatmap & heatmap,
+                     const Heatmap::Precision & precision = Heatmap::Precision() );
 };
 
 }

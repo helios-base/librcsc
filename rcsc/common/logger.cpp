@@ -56,6 +56,12 @@ char g_buffer[G_BUFFER_SIZE];
 //! main buffer
 std::string g_str;
 
+//! the main buffer is flushed if it becomes longer than this
+const std::size_t FLUSH_LENGTH = 8192 * 3;
+
+//! true after the warning of an invalid heatmap, which is shown only once
+bool g_invalid_heatmap_warned = false;
+
 }
 
 //! global variable
@@ -225,7 +231,7 @@ Logger::addText( const std::int32_t level,
         g_str += header;
         g_str += g_buffer;
         g_str += '\n';
-        if ( g_str.length() > 8192 * 3 )
+        if ( FLUSH_LENGTH < g_str.length() )
         {
             flush();
         }
@@ -839,6 +845,60 @@ Logger::addMessage( const std::int32_t level,
 
         g_str += msg;
         g_str += '\n';
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+Logger::addHeatmap( const std::int32_t level,
+                    const Heatmap & heatmap,
+                    const Heatmap::Precision & precision )
+{
+    if ( M_fout
+         && M_time
+         && ( level & M_flags )
+         && M_start_time <= M_time->cycle()
+         && M_time->cycle() <= M_end_time )
+    {
+        if ( ! heatmap.isValid() )
+        {
+            // an invalid heatmap does not have its name
+            if ( ! g_invalid_heatmap_warned )
+            {
+                g_invalid_heatmap_warned = true;
+                std::cerr << "Logger: a heatmap is not written, because its name or grid is illegal. (time="
+                          << M_time->cycle() << ',' << M_time->stopped()
+                          << " level=" << level
+                          << ") This warning is shown only once." << std::endl;
+            }
+            return;
+        }
+
+        char header[64];
+        snprintf( header, 64, "%d,%d %d h ",
+                  M_time->cycle(),
+                  M_time->stopped(),
+                  level );
+
+        g_str += header;
+        g_str += heatmap.encode( precision );
+        g_str += '\n';
+
+        // must be just after the values
+        if ( heatmap.hasIndex() )
+        {
+            g_str += header;
+            g_str += heatmap.encodeIndex();
+            g_str += '\n';
+        }
+
+        if ( FLUSH_LENGTH < g_str.length() )
+        {
+            flush();
+        }
     }
 }
 

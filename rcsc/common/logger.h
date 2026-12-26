@@ -32,6 +32,8 @@
 #ifndef RCSC_PLAYER_LOGGER_H
 #define RCSC_PLAYER_LOGGER_H
 
+#include <rcsc/common/heatmap.h>
+
 #include <rcsc/geom/vector_2d.h>
 #include <rcsc/geom/circle_2d.h>
 #include <rcsc/geom/rect_2d.h>
@@ -92,7 +94,7 @@ public:
     Line := <Time> <Level> <Type> <Content>
     Time := integer value
     Level := integer value
-    Type :=  M | p | l | a | c | C | t | T | r | R | s | m
+    Type :=  M | p | l | a | c | C | t | T | r | R | s | S | m | h
         M : log message for text viewer
         p : point
         l: line
@@ -106,6 +108,7 @@ public:
         s: sector
         S: filled sector
         m: message painted on the field
+        h: heatmap painted on the field
     Text := <Str>
     Point := <x:Real> <y:Real>[ <Color>]
     Line := <x1:Real> <y1:Real> <x2:Real> <y2:Real>[ <Color>]
@@ -115,6 +118,7 @@ public:
     Rectangle := <leftX:Real> <topY:Real> <width:Real> <height:Real>[ <Color>]
     Sector := <x:Real> <y:Real> <minR:Real> <maxR:Real> <startAngle:Real> <spanAngle:Real>[ <Color>]
     Message := <x:Real> <y:Real>[ (c <Color>)] <Str>
+    Heatmap := the text made by rcsc::Heatmap (see rcsc/common/heatmap.h)
     **************************************************/
 
     static constexpr std::int32_t SYSTEM    = LEVEL_01; //!< log level definition alias
@@ -958,6 +962,30 @@ public:
                       pos.x, pos.y, msg,
                       r, g, b );
       }
+
+    /*!
+      \brief add the heatmap to the buffer with cycle, level & message tag 'h'.
+      If any cell has an index number, the index numbers are added as the next line.
+      \param level log level variable
+      \param heatmap the values on the cells. An invalid heatmap is not added (see Heatmap::isValid()).
+      \param precision the number of the decimal places, or the number of the bits. 3 decimal places by default.
+
+      The text is not made if the level is not enabled. Check the level before making the heatmap,
+      so that the values are not calculated in vain:
+      \code
+      if ( dlog.isEnabled( Logger::ROLE ) )
+      {
+          Heatmap heatmap( "evaluation", Rect2D::from_center( pos, 20.0, 20.0 ), 0.5, 0.5 );
+          // set the values by heatmap.setValue()
+          dlog.addHeatmap( Logger::ROLE, heatmap );
+      }
+      \endcode
+
+      If more than one heatmap has the same name in the same cycle, the last one is painted.
+     */
+    void addHeatmap( const std::int32_t level,
+                     const Heatmap & heatmap,
+                     const Heatmap::Precision & precision = Heatmap::Precision() );
 
 };
 

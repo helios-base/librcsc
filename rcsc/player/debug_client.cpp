@@ -47,6 +47,8 @@
 #include <algorithm>
 #include <vector>
 #include <map>
+#include <set>
+#include <utility>
 #include <sstream>
 #include <iostream>
 #include <cstdarg>
@@ -64,6 +66,9 @@ namespace {
 
 //! global variable
 static char g_buffer[G_BUFFER_SIZE];
+
+//! the largest size of the data of a UDP datagram of IPv4
+const std::size_t MAX_DATAGRAM_SIZE = 65507;
 
 /*-------------------------------------------------------------------*/
 
@@ -154,6 +159,25 @@ struct CircleT {
         : circle_( c ),
           color_( color )
       { }
+};
+
+/*!
+  \struct HeatmapT
+  \brief the texts of a heatmap
+*/
+struct HeatmapT {
+    std::string name_; //!< the name of the heatmap
+    std::string values_; //!< the text of the values
+    std::string indexes_; //!< the text of the index numbers. empty if no cell has it.
+};
+
+/*!
+  \struct HeatmapMessageT
+  \brief a message of a heatmap
+*/
+struct HeatmapMessageT {
+    std::string name_; //!< the name in the message
+    std::string message_; //!< the whole of the message
 };
 
 /*-------------------------------------------------------------------*/
@@ -402,6 +426,12 @@ struct DebugClient::Impl {
     std::vector< RectangleT > M_rectangles; //!< draw info: rectangles
     std::vector< CircleT > M_circles; //!< circles
 
+    std::vector< HeatmapT > M_heatmaps; //!< draw info: heatmaps, in the order in which their names are first set
+    std::vector< HeatmapMessageT > M_heatmap_messages; //!< the messages to output the heatmaps
+
+    std::set< std::string > M_large_heatmaps; //!< the names already warned because of the size of the message
+    bool M_invalid_heatmap_warned = false; //!< true after the warning of an invalid heatmap
+
 };
 
 /*-------------------------------------------------------------------*/
@@ -558,18 +588,16 @@ void
 DebugClient::buildString( const WorldModel & world,
                           const ActionEffector & effector )
 {
+    // the messages of the same cycle must have the same time
+    const std::string time_str
+        = std::to_string( world.time().cycle() )
+        + ',' + std::to_string( world.gameMode().type() == GameMode::BeforeKickOff
+                                ? 0
+                                : world.time().stopped() );
+
     std::ostringstream ostr;
 
-    ostr << "((debug (format-version 5)) (time "
-         << world.time().cycle() << ',';
-    if ( world.gameMode().type() == GameMode::BeforeKickOff )
-    {
-        ostr << "0)";
-    }
-    else
-    {
-        ostr << world.time().stopped() << ')';
-    }
+    ostr << "((debug (format-version 5)) (time " << time_str << ')';
 
     // self
     /*
@@ -714,6 +742,36 @@ DebugClient::buildString( const WorldModel & world,
     ostr << ")";
 
     M_main_buffer.assign( ostr.str() );
+
+    // heatmaps, each of which is another message, because a heatmap can be almost as large as a datagram
+    /*
+      HEATMAP_MESSAGE ::= (debug-heatmap CYCLE,STOPPED (SIDE PLAYER_NUMBER) TEXT)
+      where SIDE is 'l' or 'r'.
+      where PLAYER_NUMBER is 1 to 11. (12 is the coach)
+      where TEXT is made by rcsc::Heatmap. It has no parenthesis and no quotation mark.
+
+      The time and the agent are necessary, because the debug server receives the messages of
+      all agents at one port, and the main message of the same cycle may be lost.
+    */
+    if ( ! M_impl->M_heatmaps.empty() )
+    {
+        const std::string header
+            = "(debug-heatmap " + time_str
+            + ( world.ourSide() == LEFT ? " (l " : " (r " )
+            + std::to_string( world.self().unum() ) + ") ";
+
+        for ( const HeatmapT & heatmap : M_impl->M_heatmaps )
+        {
+            M_impl->M_heatmap_messages.push_back( { heatmap.name_, header + heatmap.values_ + ')' } );
+
+            // must be just after the values
+            if ( ! heatmap.indexes_.empty() )
+            {
+                M_impl->M_heatmap_messages.push_back( { heatmap.name_ + " (the index numbers)",
+                                                        header + heatmap.indexes_ + ')' } );
+            }
+        }
+    }
 }
 
 /*-------------------------------------------------------------------*/
@@ -730,6 +788,29 @@ DebugClient::send()
                                       M_main_buffer.length() + 1 ) == -1 )
         {
             std::cerr << "debug server send error" << std::endl;
+        }
+
+        for ( const HeatmapMessageT & heatmap : M_impl->M_heatmap_messages )
+        {
+            const std::size_t size = heatmap.message_.length() + 1;
+            if ( MAX_DATAGRAM_SIZE < size )
+            {
+                if ( M_impl->M_large_heatmaps.insert( heatmap.name_ ).second )
+                {
+                    std::cerr << "DebugClient: the heatmap " << heatmap.name_
+                              << " is not sent to the debug server, because the message has " << size
+                              << " bytes (up to " << MAX_DATAGRAM_SIZE
+                              << "). Use a smaller rectangle or larger cells. For the values,"
+                              << " fewer decimal places or Heatmap::Precision::bits8() also make it smaller."
+                              << " This warning is shown only once for each heatmap." << std::endl;
+                }
+                continue;
+            }
+
+            if ( M_socket->writeDatagram( heatmap.message_.c_str(), size ) == -1 )
+            {
+                std::cerr << "debug server send error (heatmap " << heatmap.name_ << ')' << std::endl;
+            }
         }
     }
 }
@@ -761,6 +842,12 @@ DebugClient::write( const long & cycle )
 
         M_server_log << buf << "%% debug [" << M_main_buffer << "]"
                      << std::endl;
+
+        for ( const HeatmapMessageT & heatmap : M_impl->M_heatmap_messages )
+        {
+            M_server_log << "%% debug [" << heatmap.message_ << "]"
+                         << std::endl;
+        }
     }
 }
 
@@ -784,6 +871,9 @@ DebugClient::clear()
     M_impl->M_triangles.clear();
     M_impl->M_rectangles.clear();
     M_impl->M_circles.clear();
+
+    M_impl->M_heatmaps.clear();
+    M_impl->M_heatmap_messages.clear();
 }
 
 /*-------------------------------------------------------------------*/
@@ -924,6 +1014,45 @@ DebugClient::addCircle( const Circle2D & circle,
         if ( M_impl->M_circles.size() < MAX_CIRCLE )
         {
             M_impl->M_circles.emplace_back( circle, color );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+DebugClient::addHeatmap( const Heatmap & heatmap,
+                         const Heatmap::Precision & precision )
+{
+    if ( M_on )
+    {
+        if ( ! heatmap.isValid() )
+        {
+            // an invalid heatmap does not have its name
+            if ( ! M_impl->M_invalid_heatmap_warned )
+            {
+                M_impl->M_invalid_heatmap_warned = true;
+                std::cerr << "DebugClient: a heatmap is ignored, because its name or grid is illegal."
+                          << " This warning is shown only once." << std::endl;
+            }
+            return;
+        }
+
+        // The time is unknown until writeAll() is called, so the messages are made there.
+        HeatmapT texts{ heatmap.name(), heatmap.encode( precision ), heatmap.encodeIndex() };
+
+        const std::vector< HeatmapT >::iterator it
+            = std::find_if( M_impl->M_heatmaps.begin(), M_impl->M_heatmaps.end(),
+                            [&]( const HeatmapT & h ) { return h.name_ == texts.name_; } );
+        if ( it != M_impl->M_heatmaps.end() )
+        {
+            *it = std::move( texts );
+        }
+        else
+        {
+            M_impl->M_heatmaps.push_back( std::move( texts ) );
         }
     }
 }
