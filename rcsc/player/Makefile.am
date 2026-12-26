@@ -79,10 +79,29 @@ CLEANFILES = *~
 
 if UNIT_TEST
 TESTS = \
-	run_test_player_predicate
+	run_test_player_predicate \
+	run_test_debug_client
 endif
 
 check_PROGRAMS = $(TESTS)
+
+# the heatmaps written by rcsc::DebugClient (a UDP socket on 127.0.0.1 acts as the debug server).
+# librcsc.la is built after this directory. Link the convenience libraries used by PlayerAgent.
+run_test_debug_client_SOURCES = test_debug_client.cpp
+run_test_debug_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_debug_client_LDADD = \
+	librcsc_player.la \
+	$(top_builddir)/rcsc/formation/librcsc_formation.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
+	$(top_builddir)/rcsc/clang/librcsc_clang.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)
 
 # the player predicates and evaluators given by reference, and the deprecated
 # forms taking a raw pointer (docs/plan/2026-12-21-00_maintenance.md 4.3).

@@ -57,6 +57,12 @@ if(LIBRCSC_UNIT_TESTS)
   add_test(NAME run_test_heatmap COMMAND run_test_heatmap)
   librcsc_set_unit_test_environment(run_test_heatmap)
 
+  # the heatmaps written by rcsc::Logger
+  add_executable(run_test_logger test_logger.cpp)
+  target_link_libraries(run_test_logger PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_logger COMMAND run_test_logger)
+  librcsc_set_unit_test_environment(run_test_logger)
+
   # the destination of rcsc::OnlineClient (UDP sockets on 127.0.0.1)
   add_executable(run_test_online_client test_online_client.cpp)
   target_link_libraries(run_test_online_client PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)

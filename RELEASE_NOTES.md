@@ -26,6 +26,13 @@ The first version also has all the changes made since 2026-11-21, when the versi
   - The text is compressed by zlib and written in base64, so it can also be made by the standard library of Python.
     librcsc built without zlib writes the text without the compression, and cannot read the compressed text.
   - Broken text is rejected with a reason, and no exception is thrown.
+- (2026-12-26) The agents can write the heatmaps to the debug log and to the debug server.
+  The log and the messages do not change unless the heatmaps are used.
+  - `rcsc::Logger::addHeatmap()` writes a heatmap as one line of the new type `h`.
+    The index numbers, if any, are written as the next line.
+  - `rcsc::DebugClient::addHeatmap()` sends each heatmap as another message, `(debug-heatmap CYCLE,STOPPED (SIDE UNUM) TEXT)`,
+    after the main message, and writes it to the `.dcl` file.
+    A message that does not fit in a UDP datagram (65507 bytes) is only written to the file, with a warning.
 
 ## 20261225.01
 

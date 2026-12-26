@@ -52,6 +52,7 @@ if UNIT_TEST
 TESTS = \
 	run_test_server_param \
 	run_test_heatmap \
+	run_test_logger \
 	run_test_online_client
 endif
 
@@ -72,6 +73,16 @@ run_test_heatmap_SOURCES = test_heatmap.cpp
 run_test_heatmap_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
 run_test_heatmap_LDADD = \
 	librcsc_common.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(CPPUNIT_LIBS)
+
+# the heatmaps written by rcsc::Logger.
+# librcsc.la is built after this directory. Link the convenience libraries used by Logger.
+run_test_logger_SOURCES = test_logger.cpp
+run_test_logger_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_logger_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
 	$(top_builddir)/rcsc/geom/librcsc_geom.la \
 	$(CPPUNIT_LIBS)
 
