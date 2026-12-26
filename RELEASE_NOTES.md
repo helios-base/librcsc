@@ -12,6 +12,21 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## Unreleased
+
+- (2026-12-26) New class `rcsc::Heatmap` (`rcsc/common/heatmap.h`): the values on the cells of a grid,
+  written as one line of text, which soccerwindow2 will paint on the field.
+  - The grid covers any rectangle, e.g. the whole field, or only the area around a player.
+    It is made from the rectangle and the size of a cell, or from the center of the first cell (`Heatmap::from_first_cell()`),
+    which suits the points already decided by the agent.
+  - The values are rounded to 3 decimal places by default, and written with the fewest bits that can hold them
+    (`rcsc::Heatmap::Precision` changes the number of the decimal places, or specifies 8, 16 or 32 bits).
+    Then the reader can print the same numbers as the writer, without a line of the debug log for each cell.
+  - Each cell can have an index number (`setIndex()`), which is written as another heatmap named `<name>#index`.
+  - The text is compressed by zlib and written in base64, so it can also be made by the standard library of Python.
+    librcsc built without zlib writes the text without the compression, and cannot read the compressed text.
+  - Broken text is rejected with a reason, and no exception is thrown.
+
 ## 20261225.01
 
 - (2026-11-21) Added this release notes file to track new features and major changes.

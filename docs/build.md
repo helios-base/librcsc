@@ -20,7 +20,7 @@ For a quick start, see [README.md](../README.md).
 | CMake | 3.16 or later | for the CMake build (recommended) |
 | Autoconf / Automake / Libtool | | for the Autotools build |
 | Boost | 1.70 or later | only the headers are used (the Boost.System library is not needed) |
-| zlib | | optional; needed to read and write the gzipped files (e.g. `.rcg.gz`) |
+| zlib | | optional; needed to read and write the gzipped files (e.g. `.rcg.gz`), and to compress the heatmaps written by `rcsc::Heatmap` and read the compressed ones |
 | libdeflate | | optional; decompresses the gzipped files (e.g. `.rcg.gz`) read by `rcsc::gzread_file()` a few times faster than zlib. zlib is still used for writing them, for the streams (`rcsc::gzifstream`), and for a broken file |
 | pkg-config | | to find CppUnit; also needed to run `./bootstrap` of the Autotools build |
 | CppUnit | 1.12 or later | optional; for the unit tests |
@@ -194,6 +194,7 @@ The tests of the CMake build are:
 | `run_test_gzfstream` | the unit test of `rcsc::gzofstream` and `rcsc::gzifstream` in `rcsc/gz` (e.g. the result of `close()`) (CppUnit) |
 | `run_test_param_map` | the unit test of the options of `rcsc::ParamMap` in `rcsc/param` (e.g. the same option given more than once) (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
+| `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_online_client` | the unit test of the destination of the messages of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the initial port and the dedicated port of the server (CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
