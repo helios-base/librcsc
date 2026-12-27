@@ -12,6 +12,15 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20261227.01
+
+- (2026-12-27) `rcsc::Heatmap::setHeaderRange()` specifies the range written in the header of the text,
+  instead of the minimum and the maximum of the values (Issue #159).
+  If the same range (e.g. 0 to 1) is written in every cycle, the same color always means the same value in soccerwindow2.
+  - The range is widened if some values are out of it. The text does not change if the range is not specified.
+  - The format is not changed, so the readers do not need to be updated.
+  - The programs using `rcsc::Heatmap` must be rebuilt, because the size of the class is changed.
+
 ## 20261226.02
 
 - (2026-12-26) `rcsc::DebugClient::addCircle()` and `rcsc::CoachDebugClient::addCircle()` now write the specified color (Issue #153).

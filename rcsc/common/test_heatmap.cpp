@@ -166,6 +166,11 @@ class HeatmapTest
     CPPUNIT_TEST( testDigits );
     CPPUNIT_TEST( testDigitsChooseBits );
     CPPUNIT_TEST( testRoundingAsPrintf );
+    CPPUNIT_TEST( testHeaderRange );
+    CPPUNIT_TEST( testHeaderRangeWidened );
+    CPPUNIT_TEST( testHeaderRangeChoosesBits );
+    CPPUNIT_TEST( testIllegalHeaderRange );
+    CPPUNIT_TEST( testHeaderRangeNoValue );
     CPPUNIT_TEST( testCellAt );
     CPPUNIT_TEST( testRect );
     CPPUNIT_TEST( testFirstCell );
@@ -432,6 +437,234 @@ public:
               CPPUNIT_ASSERT_EQUAL( print( v, 3 ), print( header.min_value_, 3 ) );
               CPPUNIT_ASSERT_EQUAL( std::strtod( print( v, 3 ).c_str(), nullptr ), header.min_value_ );
           }
+      }
+
+    void assertHeaderRange( const double expected_min,
+                            const double expected_max,
+                            const Heatmap & heatmap,
+                            const Heatmap::Precision & precision = Heatmap::Precision() )
+      {
+          const Heatmap::Header header = read_header( heatmap.encode( precision ) );
+          CPPUNIT_ASSERT_EQUAL( expected_min, header.min_value_ );
+          CPPUNIT_ASSERT_EQUAL( expected_max, header.max_value_ );
+      }
+
+    void testHeaderRange()
+      {
+          std::vector< double > values;
+          for ( int i = 0; i <= 500; ++i )
+          {
+              values.push_back( i % 7 == 4 ? NO_VALUE : i / 1000.0 );
+          }
+          Heatmap heatmap = create_row( values );
+          const std::string text_without_range = heatmap.encode();
+          assertHeaderRange( 0.0, 0.5, heatmap );
+
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -1.0, 2.0 ) );
+          CPPUNIT_ASSERT( heatmap.encode().starts_with( "row 501 1 -0.5 -0.5 1 1 -1 2 " ) );
+          assertHeaderRange( -1.0, 2.0, heatmap );
+          assertHeaderRange( -1.0, 2.0, heatmap, Heatmap::Precision::bits8() );
+          assertHeaderRange( -1.0, 2.0, heatmap, Heatmap::Precision::bits16() );
+          assertHeaderRange( -1.0, 2.0, heatmap, Heatmap::Precision::bits32() );
+
+          // the values are restored, though the error depends on the width of the range
+          assertRestored( heatmap, Heatmap::Precision(), 3.0 / 131068.0 );
+          assertRestored( heatmap, Heatmap::Precision::bits8(), 3.0 / 508.0 );
+          assertRestored( heatmap, Heatmap::Precision::bits16(), 3.0 / 131068.0 );
+          assertRestored( heatmap, Heatmap::Precision::bits32(), 1.0 / 16777216.0 );
+
+          // this is not the range of the values
+          const std::optional< Heatmap::Range > range = heatmap.valueRange();
+          CPPUNIT_ASSERT( range.has_value() );
+          CPPUNIT_ASSERT_EQUAL( 0.0, range->min_ );
+          CPPUNIT_ASSERT_EQUAL( 0.5, range->max_ );
+
+          // the last one is used
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 1.0 ) );
+          assertHeaderRange( 0.0, 1.0, heatmap );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -0.0, 0.5 ) );
+          CPPUNIT_ASSERT_EQUAL( text_without_range, heatmap.encode() );
+
+          // "-0" is not written
+          Heatmap positive = create_row( { 0.25, 0.5 } );
+          CPPUNIT_ASSERT( positive.setHeaderRange( -0.0, 1.0 ) );
+          CPPUNIT_ASSERT( positive.encode().starts_with( "row 2 1 -0.5 -0.5 1 1 0 1 " ) );
+
+          // the range is not kept by the reader
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -1.0, 2.0 ) );
+          assertHeaderRange( 0.0, 0.5, restore( heatmap, Heatmap::Precision::bits32() ) );
+      }
+
+    void assertRestored( const Heatmap & heatmap,
+                         const Heatmap::Precision & precision,
+                         const double max_error )
+      {
+          const Heatmap result = restore( heatmap, precision );
+          CPPUNIT_ASSERT_EQUAL( heatmap.cols(), result.cols() );
+          for ( int i = 0; i < heatmap.cols(); ++i )
+          {
+              if ( std::isnan( heatmap.value( i, 0 ) ) )
+              {
+                  CPPUNIT_ASSERT( std::isnan( result.value( i, 0 ) ) );
+              }
+              else
+              {
+                  CPPUNIT_ASSERT_DOUBLES_EQUAL( heatmap.value( i, 0 ), result.value( i, 0 ), max_error * 1.000001 );
+              }
+          }
+      }
+
+    void testHeaderRangeWidened()
+      {
+          // no value is lost
+          for ( const Heatmap::Precision & precision : { Heatmap::Precision(),
+                                                       Heatmap::Precision::bits8(),
+                                                       Heatmap::Precision::bits16(),
+                                                       Heatmap::Precision::bits32() } )
+          {
+              Heatmap heatmap = create_row( { -0.25, 0.5, NO_VALUE, 1.5 } );
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 2.0 ) );
+              assertHeaderRange( -0.25, 2.0, heatmap, precision );
+              CPPUNIT_ASSERT_EQUAL( -0.25, restore( heatmap, precision ).value( 0, 0 ) );
+
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( -1.0, 1.0 ) );
+              assertHeaderRange( -1.0, 1.5, heatmap, precision );
+              CPPUNIT_ASSERT_EQUAL( 1.5, restore( heatmap, precision ).value( 3, 0 ) );
+
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 1.0 ) );
+              assertHeaderRange( -0.25, 1.5, heatmap, precision );
+
+              // no value is in the range
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( 10.0, 20.0 ) );
+              assertHeaderRange( -0.25, 20.0, heatmap, precision );
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( -20.0, -10.0 ) );
+              assertHeaderRange( -20.0, 1.5, heatmap, precision );
+
+              // the values set after the range
+              CPPUNIT_ASSERT( heatmap.setValue( 2, 0, 3.0 ) );
+              assertHeaderRange( -20.0, 3.0, heatmap, precision );
+          }
+
+          // The rounded values are compared with the range, which is not rounded.
+          Heatmap heatmap = create_row( { 0.0004, 0.9996 } );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0002, 0.9998 ) );
+          assertHeaderRange( 0.0, 1.0, heatmap );
+          assertHeaderRange( 0.0002, 0.9998, heatmap, 4 );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -0.12345, 1.98765 ) );
+          assertHeaderRange( -0.12345, 1.98765, heatmap );
+          assertHeaderRange( -0.12345, 1.98765, heatmap, 0 );
+      }
+
+    void testHeaderRangeChoosesBits()
+      {
+          Heatmap heatmap = create_row( { 0.0, 0.1 } );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "8", get_encoding( heatmap ) );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 0.253 ) );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "8", get_encoding( heatmap ) );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 0.254 ) );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "16", get_encoding( heatmap ) );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -65.0, 0.533 ) );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "16", get_encoding( heatmap ) );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -65.0, 0.534 ) );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "32", get_encoding( heatmap ) );
+
+          // the specified number of the bits is not changed
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "8", get_encoding( heatmap, Heatmap::Precision::bits8() ) );
+          CPPUNIT_ASSERT_EQUAL( WRITTEN + "16", get_encoding( heatmap, Heatmap::Precision::bits16() ) );
+
+          // The same numbers can be printed, even if the range is not a multiple of the step,
+          // and is nearly half a step wider than the largest width of each number of the bits.
+          assertAllStepsInRange( 253, WRITTEN + "8" );
+          assertAllStepsInRange( 65533, WRITTEN + "16" );
+      }
+
+    void assertAllStepsInRange( const int steps,
+                                const std::string & encoding )
+      {
+          for ( const double offset : { 0.01, 0.1, 0.25, 0.4, 0.49 } )
+          {
+              std::vector< double > values;
+              for ( int i = 1; i < steps; ++i )
+              {
+                  values.push_back( ( i - steps / 3 ) / 1000.0 );
+              }
+
+              Heatmap heatmap = create_row( values );
+              const double min_value = ( -steps / 3 + offset ) / 1000.0;
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( min_value, min_value + ( steps + 0.49 ) / 1000.0 ) );
+              CPPUNIT_ASSERT_EQUAL( encoding, get_encoding( heatmap ) );
+              const Heatmap result = restore( heatmap );
+              for ( int i = 0; i < result.cols(); ++i )
+              {
+                  CPPUNIT_ASSERT_EQUAL( print( values[i], 3 ), print( result.value( i, 0 ), 3 ) );
+              }
+          }
+      }
+
+    void testIllegalHeaderRange()
+      {
+          const double infinity = std::numeric_limits< double >::infinity();
+          const double largest = std::numeric_limits< float >::max();
+
+          Heatmap heatmap = create_row( { 0.25, 0.5 } );
+          const std::string text_without_range = heatmap.encode();
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( 1.0, 0.0 ) );
+          CPPUNIT_ASSERT_EQUAL( text_without_range, heatmap.encode() );
+
+          // the previous range is kept
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 1.0 ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( 1.0, 0.0 ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( NO_VALUE, 2.0 ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( -2.0, NO_VALUE ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( NO_VALUE, NO_VALUE ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( -infinity, 2.0 ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( -2.0, infinity ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( -largest * 1.001, 2.0 ) );
+          CPPUNIT_ASSERT( ! heatmap.setHeaderRange( -2.0, std::numeric_limits< double >::max() ) );
+          assertHeaderRange( 0.0, 1.0, heatmap );
+
+          // the largest range
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -largest, largest ) );
+          for ( const Heatmap::Precision & precision : { Heatmap::Precision(),
+                                                       Heatmap::Precision::bits8(),
+                                                       Heatmap::Precision::bits16(),
+                                                       Heatmap::Precision::bits32() } )
+          {
+              assertHeaderRange( -largest, largest, heatmap, precision );
+              CPPUNIT_ASSERT( ! std::isnan( restore( heatmap, precision ).value( 0, 0 ) ) );
+          }
+          CPPUNIT_ASSERT_EQUAL( 0.25, restore( heatmap ).value( 0, 0 ) );
+
+          // both ends can be the same
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 0.0 ) );
+          assertHeaderRange( 0.0, 0.5, heatmap );
+          heatmap = create_row( { 0.5, 0.5 } );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.5, 0.5 ) );
+          assertHeaderRange( 0.5, 0.5, heatmap );
+          CPPUNIT_ASSERT_EQUAL( 0.5, restore( heatmap ).value( 1, 0 ) );
+      }
+
+    void testHeaderRangeNoValue()
+      {
+          for ( const Heatmap::Precision & precision : { Heatmap::Precision(),
+                                                       Heatmap::Precision::bits8(),
+                                                       Heatmap::Precision::bits16(),
+                                                       Heatmap::Precision::bits32() } )
+          {
+              Heatmap heatmap = create_row( { NO_VALUE, NO_VALUE } );
+              const std::string text_without_range = heatmap.encode( precision );
+              CPPUNIT_ASSERT( heatmap.setHeaderRange( 0.0, 1.0 ) );
+              CPPUNIT_ASSERT_EQUAL( text_without_range, heatmap.encode( precision ) );
+              CPPUNIT_ASSERT( ! restore( heatmap, precision ).valueRange() );
+          }
+
+          // the index numbers have their own range
+          Heatmap heatmap = create_row( { 0.25, 0.5 } );
+          CPPUNIT_ASSERT( heatmap.setIndex( 0, 0, 3 ) );
+          CPPUNIT_ASSERT( heatmap.setIndex( 1, 0, 4 ) );
+          const std::string index_text = heatmap.encodeIndex();
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -1000.0, 1000.0 ) );
+          CPPUNIT_ASSERT_EQUAL( index_text, heatmap.encodeIndex() );
       }
 
     void testCellAt()

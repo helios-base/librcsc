@@ -152,6 +152,7 @@ class LoggerTest
     CPPUNIT_TEST_SUITE( LoggerTest );
     CPPUNIT_TEST( testLine );
     CPPUNIT_TEST( testPrecision );
+    CPPUNIT_TEST( testHeaderRange );
     CPPUNIT_TEST( testIndex );
     CPPUNIT_TEST( testNotRecorded );
     CPPUNIT_TEST( testInvalidHeatmap );
@@ -223,6 +224,19 @@ public:
           CPPUNIT_ASSERT_EQUAL( "1234,5 32768 h " + heatmap.encode( Heatmap::Precision::bits32() ), lines[2] );
           CPPUNIT_ASSERT( lines[0] != lines[1] );
           CPPUNIT_ASSERT( lines[1] != lines[2] );
+      }
+
+    void testHeaderRange()
+      {
+          Heatmap heatmap = create_heatmap( "value" );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -10.0, 20.0 ) );
+          heatmap.setIndex( 2, 3, 1 );
+          M_logger->addHeatmap( Logger::ROLE, heatmap );
+
+          const std::vector< std::string > lines = closeAndRead();
+          CPPUNIT_ASSERT_EQUAL( std::size_t( 2 ), lines.size() );
+          CPPUNIT_ASSERT( lines[0].starts_with( "1234,5 32768 h value 20 10 -10 -5 1 1 -10 20 " ) );
+          CPPUNIT_ASSERT( lines[1].starts_with( "1234,5 32768 h value#index 20 10 -10 -5 1 1 1 1 " ) );
       }
 
     void testIndex()
