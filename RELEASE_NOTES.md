@@ -12,7 +12,7 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
-## Unreleased
+## 20261227.01
 
 - (2026-12-27) `rcsc::Heatmap::setHeaderRange()` specifies the range written in the header of the text,
   instead of the minimum and the maximum of the values (Issue #159).
