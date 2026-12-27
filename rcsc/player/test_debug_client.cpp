@@ -234,6 +234,7 @@ class DebugClientTest
     CPPUNIT_TEST( testShapes );
     CPPUNIT_TEST( testNoHeatmap );
     CPPUNIT_TEST( testMessages );
+    CPPUNIT_TEST( testHeaderRange );
     CPPUNIT_TEST( testIndex );
     CPPUNIT_TEST( testReplace );
     CPPUNIT_TEST( testNextCycle );
@@ -433,6 +434,20 @@ public:
           const std::optional< Heatmap > result = Heatmap::parse( text );
           CPPUNIT_ASSERT( result.has_value() );
           CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.235, result->value( 0, 0 ), 1.0e-5 );
+      }
+
+    void testHeaderRange()
+      {
+          Heatmap heatmap = create_heatmap( "a", 1.0 );
+          CPPUNIT_ASSERT( heatmap.setHeaderRange( -50.0, 200.0 ) );
+          heatmap.setIndex( 0, 0, 10 );
+          M_client->addHeatmap( heatmap );
+          writeAll();
+
+          const std::vector< std::string > messages = receiveAll();
+          CPPUNIT_ASSERT_EQUAL( std::size_t( 3 ), messages.size() );
+          CPPUNIT_ASSERT( messages[1].starts_with( HEADER + "a 20 10 -10 -5 1 1 -50 200 " ) );
+          CPPUNIT_ASSERT( messages[2].starts_with( HEADER + "a#index 20 10 -10 -5 1 1 10 10 " ) );
       }
 
     void testIndex()

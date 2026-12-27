@@ -64,7 +64,8 @@ namespace rcsc {
   - cols, rows: the number of the columns and the rows. The number of the cells is up to 1000000.
   - left, top: the outer corner of the first cell (not its center).
     The values are written row by row from there (the y value increases downward).
-  - min, max: the minimum and the maximum of the values. Both are "nan" if no cell has a value.
+  - min, max: the range that contains all values. This is their minimum and maximum, or a wider range
+    given by setHeaderRange(). Both are "nan" if no cell has a value.
   - encoding, data:
     - z8, z16: unsigned integers of 8 or 16 bits (little endian), compressed by zlib, in base64.
       The largest number (255 or 65535) means no value. The others divide the range from min to max equally.
@@ -145,15 +146,16 @@ public:
           \brief specify the number of the decimal places. This is not explicit, so that an integer can be given.
           \param digits the number of the decimal places. It is limited to the range from 0 to 9.
 
-          8 bits are used if the width of the values is up to 253 steps (e.g. 0.253 for 3 decimal places),
+          8 bits are used if the width of the range in the header is up to 253 steps (e.g. 0.253 for 3 decimal places),
           and 16 bits up to 65533 steps (e.g. 65.533).
           Otherwise the values are written as single precision floating point numbers, which have about 7 digits.
+          The range in the header is that of the values, or a wider one given by setHeaderRange().
          */
         Precision( const int digits );
 
         /*!
           \brief 8 bits for each value. The values are not rounded to decimal places.
-          The error is up to 1/508 of the width of the values.
+          The error is up to 1/508 of the width of the range in the header.
           \return new object
          */
         static
@@ -164,7 +166,7 @@ public:
 
         /*!
           \brief 16 bits for each value. The values are not rounded to decimal places.
-          The error is up to 1/131068 of the width of the values.
+          The error is up to 1/131068 of the width of the range in the header.
           \return new object
          */
         static
@@ -232,8 +234,8 @@ public:
         double top_ = 0.0; //!< the top y of the grid
         double cell_width_ = 0.0; //!< the length of a cell in the x direction
         double cell_height_ = 0.0; //!< the length of a cell in the y direction
-        double min_value_ = std::numeric_limits< double >::quiet_NaN(); //!< the minimum of the values. NaN if there is no value.
-        double max_value_ = std::numeric_limits< double >::quiet_NaN(); //!< the maximum of the values. NaN if there is no value.
+        double min_value_ = std::numeric_limits< double >::quiet_NaN(); //!< the lower end of the range. NaN if there is no value.
+        double max_value_ = std::numeric_limits< double >::quiet_NaN(); //!< the upper end of the range. NaN if there is no value.
         std::string encoding_; //!< the name of the encoding (e.g. "z8")
     };
 
@@ -249,6 +251,8 @@ private:
 
     std::vector< double > M_values; //!< the values of the cells, row by row. NaN means no value.
     std::vector< int > M_indexes; //!< the index numbers of the cells, row by row. empty if no cell has it.
+
+    std::optional< Range > M_header_range; //!< the range given by setHeaderRange()
 
 public:
 
@@ -465,9 +469,34 @@ public:
 
     /*!
       \brief get the minimum and the maximum of the values, by checking all cells
-      \return the range of the values. std::nullopt if no cell has a value.
+      \return the range of the values, not that given by setHeaderRange(). std::nullopt if no cell has a value.
      */
     std::optional< Range > valueRange() const;
+
+    /*!
+      \brief set the range written in the header of the text, instead of the minimum and the maximum of the values.
+      \param min_value the lower end of the range
+      \param max_value the upper end of the range. It can be the same as the lower end.
+      \return false if min_value is larger than max_value, or if either of them is NaN, infinity, or larger than
+      the maximum of the single precision floating point number in the absolute value. Nothing is changed.
+
+      soccerwindow2 decides the colors by the range in the header. If the same range (e.g. the theoretical one)
+      is written in every cycle, the same color always means the same value.
+      \code
+      heatmap.setHeaderRange( 0.0, 1.0 ); // the evaluated values are always from 0 to 1
+      \endcode
+
+      If some values are out of the range, it is widened to contain them when the text is made.
+      Do not set a value such as -1000 to the cells to be excluded. Leave them without a value.
+      If no cell has a value, "nan" is written instead of the range.
+
+      A wider range may need more bits for the same number of the decimal places (see Precision),
+      and makes the error larger if 8 or 16 bits are specified.
+
+      The heatmap made by parse() does not have this range. Use parse_header() to get it.
+     */
+    bool setHeaderRange( const double min_value,
+                         const double max_value );
 
     /*!
       \brief set the index number of the cell. A cell without a value can have it.

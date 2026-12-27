@@ -570,12 +570,14 @@ encoding_bits( const std::string_view encoding )
   \param name the name, which can be different from that of the heatmap
   \param grid the heatmap that has the grid
   \param values the values to be written. They are rounded if the number of the decimal places is specified.
+  \param header_range the range to be written in the header. It is widened to contain all values (S18).
   \param precision how finely the values are written
 */
 std::string
 make_text( const std::string & name,
            const Heatmap & grid,
            std::vector< double > values,
+           const std::optional< Heatmap::Range > & header_range,
            const Heatmap::Precision & precision )
 {
     if ( 0 <= precision.digits() )
@@ -589,13 +591,20 @@ make_text( const std::string & name,
         }
     }
 
-    // NaN if no cell has a value (F1)
-    const Heatmap::Range range = get_range( values ).value_or( Heatmap::Range{ NO_VALUE, NO_VALUE } );
+    // NaN if no cell has a value (F1), even if the range is specified (S20)
+    Heatmap::Range range = get_range( values ).value_or( Heatmap::Range{ NO_VALUE, NO_VALUE } );
+    if ( header_range
+         && ! std::isnan( range.min_ ) )
+    {
+        range.min_ = std::min( range.min_, header_range->min_ );
+        range.max_ = std::max( range.max_, header_range->max_ );
+    }
 
     int bits = precision.bits();
     if ( 0 <= precision.digits() )
     {
-        // the difference is near an integer, because the values are rounded
+        // The difference is near an integer, because the values are rounded. The specified range is not
+        // rounded, but the error is still smaller than half of the step: (max_steps + 0.5) / top / 2 < 0.5
         const double steps = ( std::isnan( range.min_ )
                                ? 0.0
                                : std::round( ( range.max_ - range.min_ ) * POWERS_OF_10[precision.digits()] ) );
@@ -900,6 +909,25 @@ Heatmap::valueRange() const
 
 */
 bool
+Heatmap::setHeaderRange( const double min_value,
+                         const double max_value )
+{
+    if ( ! is_legal_value( min_value )
+         || ! is_legal_value( max_value )
+         || max_value < min_value )
+    {
+        return false;
+    }
+
+    M_header_range = Range{ min_value + 0.0, max_value + 0.0 }; // -0.0 is written as "0"
+    return true;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+bool
 Heatmap::setIndex( const int col,
                    const int row,
                    const int index )
@@ -973,7 +1001,7 @@ Heatmap::encode( const Precision & precision ) const
         return std::string();
     }
 
-    return make_text( M_name, *this, M_values, precision );
+    return make_text( M_name, *this, M_values, M_header_range, precision );
 }
 
 /*-------------------------------------------------------------------*/
@@ -997,8 +1025,8 @@ Heatmap::encodeIndex() const
         }
     }
 
-    // integers
-    return make_text( M_name + std::string( INDEX_SUFFIX ), *this, std::move( values ), Precision( 0 ) );
+    // integers. The range given by setHeaderRange() is that of the values.
+    return make_text( M_name + std::string( INDEX_SUFFIX ), *this, std::move( values ), std::nullopt, Precision( 0 ) );
 }
 
 /*-------------------------------------------------------------------*/
