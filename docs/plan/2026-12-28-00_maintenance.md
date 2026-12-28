@@ -14,7 +14,7 @@
 
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
-| 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | — | https://github.com/helios-base/librcsc/issues/163 |
+| 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | 4.1.2 (2026-12-28) | https://github.com/helios-base/librcsc/issues/163 |
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | — | https://github.com/helios-base/librcsc/issues/164 |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、S10〜S13) | — | https://github.com/helios-base/librcsc/issues/165 |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
@@ -180,7 +180,7 @@
 |---|---|---|
 | S1 | Phase は、#161 (テスト)、#158 (色)、Clang・doxygen・SOVERSION の規則 (ビルドと版の設定)、deprecated の API を消す作業の順にする | 手元の `LD_LIBRARY_PATH` に前の版の librcsc がある環境では、#161 を直すまで、版を上げた後の `find_package` のテストが失敗する。テストの土台を先に直せば、後の Phase の確かめに使える。Clang の CI の job を先に足せば、Phase 4 の確かめにも使える。利用側に影響する削除は最後にし、前の Phase と分けて確かめる |
 | S2 | `test/BuildTestProject.cmake` は、`RUN` のプログラムを動かす直前に、`LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外す (Issue の案)。テストのプロジェクトの設定とビルドでは外さない | 手元に入れたコンパイラなどが、動くために `LD_LIBRARY_PATH` を要ることがある。外す変数は `CheckInstalledTools.cmake` と同じにする |
-| S3 | `find_package` のテストのプログラムが、`rcsc::version()` を含む共有ライブラリのパスを `dladdr()` で調べ、`find_package()` が見つけたライブラリ (`$<TARGET_FILE:librcsc::rcsc>`) と、実体のパス (`std::filesystem::canonical()`) で比べる。違えば失敗する。`dladdr()` のために `${CMAKE_DL_LIBS}` をリンクする | 今のテストは版しか比べないので、同じ版の別の librcsc を読み込んでも通る (§2.1、Issue #161 の 2 つ目の現象)。変数を外しても、記録したライブラリの場所 (RUNPATH) が誤っていれば、システムのディレクトリの librcsc を読み込みうる。場所を比べれば、どちらもテストが検出する。CMake のビルドは共有ライブラリだけを作るので、`dladdr()` は必ず librcsc のファイルを返す。古い glibc では `dladdr()` に libdl が要る |
+| S3 | `find_package` のテストのプログラムが、`rcsc::version()` を含む共有ライブラリのパスを `dladdr()` で調べ、`find_package()` が見つけたライブラリ (`$<TARGET_FILE:librcsc::rcsc>`) と、実体のパス (`std::filesystem::canonical()`) で比べる。違えば失敗する。`dladdr()` のために `${CMAKE_DL_LIBS}` をリンクする。(2026-12-28、Phase 1: `dladdr()` には、関数のアドレスではなく、`rcsc::version()` が返す文字列のアドレスを渡した。4.1.2) | 今のテストは版しか比べないので、同じ版の別の librcsc を読み込んでも通る (§2.1、Issue #161 の 2 つ目の現象)。変数を外しても、記録したライブラリの場所 (RUNPATH) が誤っていれば、システムのディレクトリの librcsc を読み込みうる。場所を比べれば、どちらもテストが検出する。CMake のビルドは共有ライブラリだけを作るので、`dladdr()` は必ず librcsc のファイルを返す。古い glibc では `dladdr()` に libdl が要る |
 | S4 | `convertToColor()` は、初めに値を [0.0, 1.0] に収める。NaN は 0.0 とみなす。区間の番号 `n` の上限を `n_color_range - 1` にする (Issue の案)。割合 `rate` の式は今のままにする | Issue の案 (`n` の上限だけを直す) では、1e10・無限大・NaN で `int` へのあふれが残る (§2.2)。値を先に収めれば、`int` に変換する値は 0 から `n_color_range` 程度に限られる。NaN を最初の色にするのは、0 以下の値と同じ扱いで、helios がすべて同じ値で 0/0 を渡すときに (§2.2)、決まった色を返すため。`rate` の式を変えなければ、[0.0, 1.0) の値の色は今と同じになる |
 | S5 | `RGBColor` のコンストラクタは、成分と alpha の NaN を 0.0 にする (今は `std::clamp` のため NaN のまま持つ) | NaN の成分は、`red8bit()` などの `int` への変換で未定義の動作になる (§2.2)。S4 の後も、`setAlpha()` に NaN を渡すと、`blend()` を通じて alpha が NaN になる。コンストラクタで直せば、`RGBColor` を作るすべての道で防げる |
 | S6 | テストは CppUnit の `run_test_color_provider` (`rcsc/color/test_color_provider.cpp`、新規) にする。テストのプログラムには librcsc をリンクせず、`rcsc/color` のソースを `_GLIBCXX_ASSERTIONS` を付けて直接コンパイルする。CMake の CTest と Autotools の `make check` の両方で動かす | 値 1.0 では、範囲の外から読んだ色に掛ける割合が 0 なので、色を比べるだけでは検出できないことがある (§2.2)。ソースを検査付きでコンパイルすれば、ライブラリのビルドの設定によらず、範囲の外の読み出しでテストが必ず止まる。`rcsc/color` のソースは、ほかのディレクトリに依存しない。Autotools の `thermo_color_test` も、ソースを直接コンパイルしている。`_GLIBCXX_ASSERTIONS` は libstdc++ のマクロで、ほかの標準ライブラリでは効かないが、害もない |
@@ -211,6 +211,27 @@
 - `test/CMakeLists.txt`: 冒頭の `find_package` の説明に、読み込むライブラリを確かめることを足す。
 - 文書: `docs/build.md` のテストの一覧の `find_package` の行と、`LD_LIBRARY_PATH` についての説明を直す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
 - 確かめ方: `develop` の木を scratchpad に写し (`git archive`)、`VERSION.txt` だけを前の版に変えてビルドし、scratchpad の prefix にインストールする。また、今の木のビルドを、テスト用とは別の prefix にもインストールする (同じ版の別の librcsc)。`LD_LIBRARY_PATH` をそれぞれに向けて `ctest -R find_package` を動かし、直す前と後の結果を比べる。直す前は、版の違う場合に失敗し、同じ版の場合に通ってしまうはずである。直した後は、どちらでも通り、テスト用に入れたライブラリを読み込む。S3 の確かめだけを入れて S2 を入れない場合に、同じ版の場合が失敗することも確かめる (S3 が検出できることの確かめ)。
+
+#### 4.1.2 実装 (2026-12-28)
+
+- `test/BuildTestProject.cmake`: `if(RUN)` の中で、プログラムを動かす直前に `LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外した (S2)。冒頭の説明に、外す理由と、設定とビルドでは外さない理由を書いた。
+- `test/find_package/main.cpp`: `LIBRCSC_EXPECTED_LIBRARY` が定義されていれば、`check_loaded_library()` で、読み込んだ librcsc のファイルと `LIBRCSC_EXPECTED_LIBRARY` を、`std::filesystem::canonical()` の実体のパスで比べる (S3)。違えば両方のパスを出して失敗する。版の比べより先に確かめるので、別の librcsc を読み込んだときは、版が違っても、ファイルの違いとして報告する。
+  - 計画から決めたこと: `dladdr()` には、`rcsc::version()` の関数のアドレスではなく、`rcsc::version()` が返す文字列 (ライブラリの中の文字列リテラル) のアドレスを渡した。PIE でないプログラムでは、関数のアドレスが、プログラムの中の PLT の項目のアドレスになりうるため。
+- `test/find_package/CMakeLists.txt`: `LIBRCSC_EXPECTED_LIBRARY="$<TARGET_FILE:librcsc::rcsc>"` を定義し、`${CMAKE_DL_LIBS}` をリンクした。`$<TARGET_FILE:...>` は、インストールしたライブラリの実体 (`librcsc.so.20.0.0`) を指す。
+- `test/CMakeLists.txt`: 冒頭の `find_package` の説明に、`LD_LIBRARY_PATH` を外して動かし、インストールした librcsc を読み込むことを確かめると書き足した。
+- 文書: `docs/build.md` のテストの一覧の `find_package` の行を直し、インストールのテスト (`find_package`、`installed_tools`、`installed_version`) が `LD_LIBRARY_PATH` を外してプログラムを動かすことを書き足した。`RELEASE_NOTES.md` に `## Unreleased` を作り、項目を足した。
+- 確かめたこと (`.tmp/phase1-check.sh`、GCC 13.3.0、CMake 3.28.3、scratchpad)。前の版の librcsc として、`HEAD` の `VERSION.txt` を `20261226.02` に変えたものを、同じ版の別の librcsc として `HEAD` (`20261227.01`) を、それぞれ scratchpad の prefix にインストールし、`LD_LIBRARY_PATH` をそこに向けた。
+
+| ビルド | `LD_LIBRARY_PATH` | `find_package` の結果 |
+|---|---|---|
+| 直す前 (`HEAD`) | 前の版 | 失敗 (`the version of the library 20261226.02 differs from that of the header files 20261227.01`。Issue #161 と同じ) |
+| 直す前 (`HEAD`) | 同じ版の別の librcsc | 通る。ただし `ldd` では、その別の librcsc を読み込んでいた (Issue #161 の 2 つ目の現象) |
+| 直す前 (`HEAD`) | なし | 通る |
+| 直した後 | 前の版、同じ版の別の librcsc、なし | どれも通り、テスト用に入れた `test-install/lib/librcsc.so.20.0.0` を読み込んだ |
+
+- S2 を入れず S3 だけの場合の確かめとして、直した後の `find_package_test` を、`LD_LIBRARY_PATH` を付けて直接動かした。前の版と同じ版の別の librcsc のどちらでも、読み込んだファイルの違いを報告して失敗した (S3 が検出できる)。`LD_LIBRARY_PATH` を外すと通った。
+- 直した後のビルドで、`LD_LIBRARY_PATH` を前の版に向けて CTest の 35 個すべてが通った。Autotools の `make check` (ユニットテストを含む) は 29 個すべてが通った。どちらも、コンパイラの警告は 0 件だった (Autotools のビルドでは、libtool の `-version-info` を convenience library で無視するという警告が 8 件出るが、Phase 1 で変えていない `rcsc/Makefile.am` のもので、コンパイラの警告ではない)。
+- Autotools の配布物 (`EXTRA_DIST`) には `test/` が入っていないので、Phase 1 の変更は Autotools のビルドに影響しない。
 
 ### 4.2 Phase 2: `GradationColorProvider::convertToColor()` の範囲の外の読み出し
 
@@ -354,3 +375,12 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - 計画 ID を LIB-05 とし、計画 Issue と Phase 1〜4 のサブ Issue を作った (冒頭の表、「Phase と Issue」の表)。ユーザが、`develop` の `55d8094` から `feature/maintenance` を作った (D7)。
 
 この後: ユーザの確認を受けてから、Phase 1 を始める。
+
+### 2026-12-28: Phase 1 を実装した
+
+- ユーザの確認を受けて、Phase 1 を始めた。
+- `test/BuildTestProject.cmake` で、プログラムを動かす直前に `LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外し (S2)、`find_package` のテストのプログラムが、読み込んだ librcsc のファイルを `dladdr()` で確かめるようにした (S3)。`dladdr()` には、`rcsc::version()` が返す文字列のアドレスを渡した (4.1.2)。
+- 前の版の librcsc と、同じ版の別の librcsc を scratchpad にインストールして、直す前と後の `find_package` を比べた。直す前は、前の版で失敗し、同じ版の別の librcsc では、そのライブラリを読み込んだまま通った。直した後は、どちらでも通り、テスト用に入れたライブラリを読み込んだ。S3 だけでも、別の librcsc を検出できた (4.1.2)。
+- CTest の 35 個と、Autotools の `make check` の 29 個が、すべて通った。
+
+この後: Phase 1 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 2 を始める。

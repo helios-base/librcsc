@@ -17,6 +17,14 @@
 #   JOBS        the number of parallel build jobs (default: the number of CPUs)
 #   RUN         the name of a program to run after the build (optional)
 # The arguments after "--" are passed to the configuration of the project.
+#
+# The program is run without LD_LIBRARY_PATH and DYLD_LIBRARY_PATH, as in
+# CheckInstalledTools.cmake. They are searched before the library path
+# recorded in the program (RUNPATH), so another librcsc in them (e.g. an old
+# one in ~/.local/lib) would be loaded instead of the one found by the
+# project. They are kept while the project is configured and built, because
+# the compiler may need them. (Issue #161,
+# docs/plan/2026-12-28-00_maintenance.md S2)
 
 foreach(var SOURCE_DIR BINARY_DIR)
   if(NOT ${var})
@@ -71,6 +79,9 @@ if(RUN)
   if(NOT EXISTS "${program}" AND CONFIG)
     set(program "${BINARY_DIR}/${CONFIG}/${RUN}")
   endif()
+  # the recorded library path must be used, not LD_LIBRARY_PATH
+  unset(ENV{LD_LIBRARY_PATH})
+  unset(ENV{DYLD_LIBRARY_PATH})
   execute_process(COMMAND "${program}" RESULT_VARIABLE result)
   if(NOT result EQUAL 0)
     message(FATAL_ERROR "${program} failed (${result})")

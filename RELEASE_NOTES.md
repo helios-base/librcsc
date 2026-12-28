@@ -12,6 +12,13 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## Unreleased
+
+- (2026-12-28) The `find_package` test of CTest runs its program without `LD_LIBRARY_PATH`,
+  and checks that the program loads the librcsc installed for the tests (Issue #161).
+  Another librcsc in `LD_LIBRARY_PATH` (e.g. an old one in `~/.local/lib`) was loaded,
+  so the test failed if its version was different, and passed with the wrong library if its version was the same.
+
 ## 20261227.01
 
 - (2026-12-27) `rcsc::Heatmap::setHeaderRange()` specifies the range written in the header of the text,

@@ -206,7 +206,7 @@ The tests of the CMake build are:
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
-| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found |
+| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found. Its program is run without `LD_LIBRARY_PATH`, and checks that it loads the installed librcsc (the file found by `find_package()`), not another librcsc of any version |
 | `installed_tools` | the installed tools run without `LD_LIBRARY_PATH` and use librcsc in the same installation (the recorded library path) |
 | `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config |
 | `version_scripts` | `bump-version.sh` and `test/check_version_bump.sh`, which raise and check the version (see [versioning.md](versioning.md)), in a temporary git repository (skipped without git) |
@@ -215,6 +215,7 @@ The tests of the CMake build are:
   Without CppUnit, they are not built (the configure output shows `unit tests: OFF`), and the other tests are run.
 - The unit tests are run with `LD_LIBRARY_PATH` set to the library directory in the build tree,
   so they test the built librcsc even if `LD_LIBRARY_PATH` contains an installed librcsc (e.g. `~/.local/lib`).
+  The tests of the installation (`find_package`, `installed_tools` and `installed_version`) run their programs without `LD_LIBRARY_PATH`.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.
 - `-DBUILD_TESTING=OFF` disables all the tests.
 
