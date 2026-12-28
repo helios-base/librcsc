@@ -3,12 +3,12 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-12-28 |
-| 最終更新日 | 2026-12-28 |
+| 最終更新日 | 2026-12-29 |
 | 対象 | `develop` (`55d8094`、版 `20261227.01`) |
 | ブランチ | `feature/maintenance`。`develop` の `55d8094` から、ユーザが GitHub で作った (D7)。LIB-02 と同じ名前だが、LIB-02 のブランチは GitHub と手元のどちらにも残っていない |
 | 計画 ID | LIB-05 |
 | 計画 Issue | https://github.com/helios-base/librcsc/issues/162 |
-| 関連 | 対応する Issue: https://github.com/helios-base/librcsc/issues/158 、 https://github.com/helios-base/librcsc/issues/161 。`docs/todo.md` (§2.4)。todo の項目の元: `docs/plan/2026-12-21-00_maintenance.md` (LIB-02、https://github.com/helios-base/librcsc/issues/138 )、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )、`docs/plan/2026-12-24-00_version-check.md` (LIB-03、https://github.com/helios-base/librcsc/issues/145 )。利用側の追従 (済み): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 。#158 を見つけた作業: https://github.com/helios-base/soccerwindow2/issues/137 |
+| 関連 | 対応する Issue: https://github.com/helios-base/librcsc/issues/158 、 https://github.com/helios-base/librcsc/issues/161 。`docs/todo.md` (§2.4)。todo の項目の元: `docs/plan/2026-12-21-00_maintenance.md` (LIB-02、https://github.com/helios-base/librcsc/issues/138 )、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )、`docs/plan/2026-12-24-00_version-check.md` (LIB-03、https://github.com/helios-base/librcsc/issues/145 )。利用側の追従 (済み): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 。#158 を見つけた作業: https://github.com/helios-base/soccerwindow2/issues/137 。Phase 5 の追従 Issue: soccerwindow2 https://github.com/helios-base/soccerwindow2/issues/144 、helios-base https://github.com/helios-base/helios-base/issues/55 、helios https://github.com/helios-base/helios/issues/859 |
 
 ## Phase と Issue
 
@@ -18,6 +18,7 @@
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | — | https://github.com/helios-base/librcsc/issues/164 |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、S10〜S13) | — | https://github.com/helios-base/librcsc/issues/165 |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
+| 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、S15〜S18) | — | https://github.com/helios-base/librcsc/issues/167 |
 
 ## 1. 目的と方針
 
@@ -28,6 +29,7 @@
 - SOVERSION の規則は決まっていたので (D3)、todo の項目を消し、規則を文書に書く。`MAX_PROTOCOL_VERSION` の 19.0 は SOVERSION の 20 と合わず誤りだが (D6)、今の rcssserver は版 20 を受け付けないので、この計画では直さず、rcssserver の用意ができてから上げる (D8)。
 - 挙動を変えるのは、不具合の修正 (§4.2、§4.3 の `XpmTile::height()`) と、deprecated の API を消すこと (§4.4) に限る。
 - テストの土台の修正 (Phase 1) を先にし、利用側に影響する API の削除 (Phase 4) を最後にする (S1)。
+- 利用側のプログラムが、実行時に読み込んだ librcsc の版が、ビルドに使ったヘッダの版と同じかを確かめられるように、`rcsc/version.h` にインライン関数を足す (Phase 5、D9)。利用側で使うのは、追従 Issue の作業とする (S18)。
 - PR は、すべての Phase の後に 1 つ作る。PR の前に `./bump-version.sh` で版を上げる (`docs/versioning.md`)。
 
 ## 2. 現状 (`55d8094`、2026-12-28 に調べた)
@@ -159,6 +161,17 @@
 - 2026-12-28 の初めは、作業 PC に CppUnit (`libcppunit-dev`) が入っておらず (dpkg にも pkg-config にもない)、手元では CMake と Autotools のユニットテストが作られなかった。作業 PC の Clang で C++ のプログラムをリンクするには `libstdc++-14-dev` が要った (§2.5)。どちらも、ユーザが 2026-12-28 に入れた (CppUnit 1.15.1)。
 - Claude のサンドボックスの中では、ホームディレクトリのうち許可した場所しか見えない。`LD_LIBRARY_PATH` の `~/local/lib` と `~/.local/lib` も、そこに入れたライブラリやヘッダも見えない。
 
+### 2.9 利用側の、librcsc の版の確かめ (2026-12-29 に調べた)
+
+- 利用側のプログラムも、#161 と同じく、`LD_LIBRARY_PATH` にある別の librcsc を読み込みうる。SOVERSION は 20 のままなので (D3)、動的リンカは版の違う `librcsc.so.20` を区別しない。足りない記号があれば起動のときにエラーになるが、クラスの大きさなどが変わっていると (例: `20261227.01` の `rcsc::Heatmap`)、エラーにならずに誤動作しうる。
+  - soccerwindow2 (`develop` の `2b7332a`): librcsc の場所を RUNPATH に記録するが、`LD_LIBRARY_PATH` が先に探される。
+  - helios-base (`develop` の `44de499`) と helios (`develop` の `1571f183`): `start.sh` が、ビルドに使った librcsc の場所を `LD_LIBRARY_PATH` の先頭に置く。プログラムを直接動かすと、そのときの `LD_LIBRARY_PATH` による。
+- LIB-03 で、ビルドのときの確かめ (`RCSC_VERSION_NUMBER`、`find_package(librcsc <版>)` など) と、実行のときの `rcsc::version()` を用意した。`docs/build.md` の「Checking the version」は、`rcsc::version()` が `RCSC_VERSION_STRING` と違えば、別の版のヘッダでコンパイルしたことになると書くだけで、確かめ方の例はない。
+- 利用側の使い方: soccerwindow2 と helios-base は、`configure.ac` の `#if RCSC_VERSION_NUMBER` と CMake の `find_package(librcsc <版>)` で、ビルドのときに版を確かめる。helios は、CMake の `find_package(librcsc CONFIG QUIET ...)` に版を指定しておらず、`configure.ac` にも版の確かめはない。3 つとも、実行のときには版を確かめていない (`rcsc::version()` を呼んでいない)。
+- `rcsc::version()` は、2012 年の fork (`fc6032b`) のときから `rcsc/util/version.cpp` にある。ライブラリの中の文字列リテラル `RCSC_VERSION_STRING` を返す。
+- `test/check_installed_version.sh` (`installed_version` のテストと、CI の Autotools の `cmake-helper.sh check-version`) は、インストールしたヘッダとライブラリでプログラムをコンパイルし、`RCSC_VERSION_STRING` と `rcsc::version()` がそれぞれ `VERSION.txt` の版であることを確かめる。`test/find_package/main.cpp` も、`rcsc::version()` と `RCSC_VERSION_STRING` を `std::strcmp` で比べる。
+- helios-base の手元のクローンは、`develop` と `origin/develop` が GitHub の `develop` (`44de499`) まで更新されていた (§3.3)。
+
 ## 3. 決定事項
 
 ### 3.1 メンテナの決定
@@ -173,12 +186,13 @@
 | D6 | SOVERSION は 20 で、`MAX_PROTOCOL_VERSION` の 19.0 が誤りである。ただし、rcssserver 20 はまだ正式にリリースされていないので、完全なテストはできない | 2026-12-28 | 計画の確認 |
 | D7 | ブランチは `feature/maintenance` とする。`docs/todo.md` は §2.4 のとおりに直す | 2026-12-28 | 計画の確認 |
 | D8 | `MAX_PROTOCOL_VERSION` は、この計画では直さない (S14 は採らない)。rcssserver の側で版 20 の用意ができてから上げる。todo に記録する | 2026-12-28 | 計画の確定 |
+| D9 | Phase 5 を足し、実行時に読み込んだ librcsc の版が、ビルドに使ったヘッダの版と同じかを確かめるインライン関数を `rcsc/version.h` に足す。Phase 1 は librcsc 自身のテストの修正で、利用側 (soccerwindow2、helios-base、helios) で要るのは、実行時の確かめである | 2026-12-29 | Phase 1 の後 |
 
 ### 3.2 設計上の判断 (Claude)
 
 | # | 判断 | 理由 |
 |---|---|---|
-| S1 | Phase は、#161 (テスト)、#158 (色)、Clang・doxygen・SOVERSION の規則 (ビルドと版の設定)、deprecated の API を消す作業の順にする | 手元の `LD_LIBRARY_PATH` に前の版の librcsc がある環境では、#161 を直すまで、版を上げた後の `find_package` のテストが失敗する。テストの土台を先に直せば、後の Phase の確かめに使える。Clang の CI の job を先に足せば、Phase 4 の確かめにも使える。利用側に影響する削除は最後にし、前の Phase と分けて確かめる |
+| S1 | Phase は、#161 (テスト)、#158 (色)、Clang・doxygen・SOVERSION の規則 (ビルドと版の設定)、deprecated の API を消す作業の順にする | 手元の `LD_LIBRARY_PATH` に前の版の librcsc がある環境では、#161 を直すまで、版を上げた後の `find_package` のテストが失敗する。テストの土台を先に直せば、後の Phase の確かめに使える。Clang の CI の job を先に足せば、Phase 4 の確かめにも使える。利用側に影響する削除は最後にし、前の Phase と分けて確かめる。(2026-12-29: D9 で足した Phase 5 は、Phase 1〜4 と関わらないので、サブ Issue の番号を変えないように最後に置いた) |
 | S2 | `test/BuildTestProject.cmake` は、`RUN` のプログラムを動かす直前に、`LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外す (Issue の案)。テストのプロジェクトの設定とビルドでは外さない | 手元に入れたコンパイラなどが、動くために `LD_LIBRARY_PATH` を要ることがある。外す変数は `CheckInstalledTools.cmake` と同じにする |
 | S3 | `find_package` のテストのプログラムが、`rcsc::version()` を含む共有ライブラリのパスを `dladdr()` で調べ、`find_package()` が見つけたライブラリ (`$<TARGET_FILE:librcsc::rcsc>`) と、実体のパス (`std::filesystem::canonical()`) で比べる。違えば失敗する。`dladdr()` のために `${CMAKE_DL_LIBS}` をリンクする。(2026-12-28、Phase 1: `dladdr()` には、関数のアドレスではなく、`rcsc::version()` が返す文字列のアドレスを渡した。4.1.2) | 今のテストは版しか比べないので、同じ版の別の librcsc を読み込んでも通る (§2.1、Issue #161 の 2 つ目の現象)。変数を外しても、記録したライブラリの場所 (RUNPATH) が誤っていれば、システムのディレクトリの librcsc を読み込みうる。場所を比べれば、どちらもテストが検出する。CMake のビルドは共有ライブラリだけを作るので、`dladdr()` は必ず librcsc のファイルを返す。古い glibc では `dladdr()` に libdl が要る |
 | S4 | `convertToColor()` は、初めに値を [0.0, 1.0] に収める。NaN は 0.0 とみなす。区間の番号 `n` の上限を `n_color_range - 1` にする (Issue の案)。割合 `rate` の式は今のままにする | Issue の案 (`n` の上限だけを直す) では、1e10・無限大・NaN で `int` へのあふれが残る (§2.2)。値を先に収めれば、`int` に変換する値は 0 から `n_color_range` 程度に限られる。NaN を最初の色にするのは、0 以下の値と同じ扱いで、helios がすべて同じ値で 0/0 を渡すときに (§2.2)、決まった色を返すため。`rate` の式を変えなければ、[0.0, 1.0) の値の色は今と同じになる |
@@ -192,12 +206,16 @@
 | S12 | `Doxyfile.in` の `OUTPUT_LANGUAGE` を `English` にし、`DOT_GRAPH_MAX_NODES` を 100 にする | 文書のコメントは英語で書いている。日本語の翻訳は Doxygen 1.8.15 から更新されておらず、一部の文はすでに英語になる。`vector_2d.h` を読み込むファイルの図は 65 個のノードで、上限の 50 を超える (§2.6)。100 にすれば、今の図が描け、読み込むファイルが少し増えても収まる |
 | S13 | SOVERSION の規則 (D3) を `docs/versioning.md` に書く。`CMakeLists.txt` と `rcsc/Makefile.am` のコメントも規則に合わせ、`rcsc/Makefile.am` の libtool の一般の手順のコメントは消す | 規則が、コミットのメッセージと短いコメントにしかなく、LIB-03 で規則を決める項目を誤って足した (§2.7)。libtool の手順のコメントは、規則と合わない |
 | S14 | `MAX_PROTOCOL_VERSION` を 20.0 にする (D6)。`rcsc/version.h.in` のコメントに、SOVERSION と同じ版にすることを書き、`docs/versioning.md` の SOVERSION の説明からも触れる。`run_test_coach_agent` に、版 20 を指定したコーチが `(version 20)` を付けた初期化のコマンドを送ることと、上限を超える版 (20.1) で初期化に失敗することを確かめるテストを足す。rcssserver に接続して版 20 を確かめることはしない | 上限を変えても、19 以下の版の動作は変わらない (§2.7)。今の rcssserver は版 20 を登録していないので、接続しての確かめはできない (D6)。ローカルの UDP のソケットをサーバに見立てた既存のテストなら、librcsc の側の受け付けと送るコマンドを確かめられる。選手とトレーナの検査は、コーチと同じ式なので、テストはコーチだけにする。(2026-12-28: D8 により採らない。この計画では直さず、todo に記録した。テストの案は todo の項目に残した) |
+| S15 | `rcsc/version.h` に、インライン関数 `rcsc::check_library_version()` を足す。`rcsc::version()` と `RCSC_VERSION_STRING` を `std::strcmp` で比べ、同じなら true を返す。そのために `rcsc/version.h` で `<cstring>` を読み込む。メッセージを出すか、プログラムを止めるかは、呼ぶ側が決める | インライン関数なら、`RCSC_VERSION_STRING` は呼ぶ側をコンパイルしたヘッダの版になり、`rcsc::version()` は実行時に読み込んだライブラリの版を返す。ライブラリの中で定義すると、どちらもライブラリ自身の版になり、いつも true になる。呼ぶのは `rcsc::version()` だけで、これは 2012 年からライブラリにあるので (§2.9)、古い librcsc を読み込んでも動いて false を返す。新しい記号をライブラリに足す形では、古い librcsc を読み込んだときに、記号がないというわかりにくいエラーで起動できない。伝え方は、GUI の soccerwindow2 とコマンドラインのエージェントで違う。`<iostream>` などを読み込まずに済む |
+| S16 | 版の大小ではなく、一致を確かめる | SOVERSION は変えず (D3)、ABI は版の間で変わりうる。新しい librcsc でも、ヘッダと版が違えば安全とは限らない (§2.9) |
+| S17 | テスト: `test/check_installed_version.sh` で、インストールした librcsc では true を返すことと、`rcsc::version()` だけを定義した偽の `librcsc.so.<SOVERSION>` を `LD_LIBRARY_PATH` で読み込ませると false を返すことを確かめる。偽のライブラリの確かめは、ライブラリが `librcsc.so` (ELF) のときだけ行う。`test/find_package/main.cpp` の `std::strcmp` での比べを、この関数に置き換える | `check_installed_version.sh` は、CMake の CTest と CI の Autotools の両方で動くので、両方のインストールで、利用側と同じ使い方で確かめられる。偽のライブラリは、利用側で起きる問題 (`LD_LIBRARY_PATH` の別の `librcsc.so.20` を読み込む) と同じ形で、false の場合を自動で確かめられる。前の版の librcsc を作るより軽い。macOS の dylib は名前の決まりが違い、CI でも確かめられないので行わない |
+| S18 | 利用側で使うことは、soccerwindow2、helios-base、helios の追従 Issue で行う。追従は独立した改善なので、Phase 5 の Issue に blocked by を付けるだけにし、計画 Issue のサブ Issue にはしない | この関数を使うかどうか、問題をどう伝えるかは、利用側のリポジトリの作業である (CLAUDE.md の「他のリポジトリとの関係」)。librcsc の変更は追加だけで、追従しなくても利用側は壊れない |
 
 ### 3.3 Phase の初めに決めること
 
 - Phase 1 の前: ユーザが作業 PC に `libcppunit-dev` を入れるか。→ 入れた (2026-12-28、§2.8)。
 - Phase 3 の前: 手元の Clang のビルドのために、ユーザが作業 PC に `libstdc++-14-dev` を入れるか。→ 入れた (2026-12-28、§2.8)。
-- Phase 4: helios-base のビルドの確かめに使う版。手元のクローンの `origin/develop` (`0ca18c2`) は、追従の取り込み (`f2cd69c`) より古い。ユーザが手元のクローンを更新するか、scratchpad に GitHub から clone するかを決める。
+- Phase 4: helios-base のビルドの確かめに使う版。手元のクローンの `origin/develop` (`0ca18c2`) は、追従の取り込み (`f2cd69c`) より古い。ユーザが手元のクローンを更新するか、scratchpad に GitHub から clone するかを決める。→ 手元のクローンが GitHub の `develop` (`44de499`) まで更新されていた (2026-12-29 に確かめた、§2.9)。手元のクローンを scratchpad に写して使う。
 
 ## 4. 設計
 
@@ -292,12 +310,37 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - `docs/todo.md`: 「述語の生ポインタの形」と「`player_evaluator.h`」の 2 項目にチェックを入れる。
 - 確かめ方: インストールしたファイルに `player_evaluator.h` がないこと (CMake と Autotools)。soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、一時の prefix にインストールした librcsc でビルドし、変更の前の librcsc と比べて、ビルドが通り、警告が増えないこと (S9、§3.3)。
 
-### 4.5 利用側への影響
+### 4.5 Phase 5: 実行時に読み込んだ librcsc の版を確かめる関数
+
+#### 4.5.1 設計
+
+- `rcsc/version.h.in`: `<cstring>` を読み込み、`namespace rcsc` にインライン関数 `check_library_version()` を足す (S15、S16)。
+
+```cpp
+inline
+bool
+check_library_version()
+{
+    return std::strcmp( version(), RCSC_VERSION_STRING ) == 0;
+}
+```
+
+  - 説明 (doxygen) に、インライン関数なので `RCSC_VERSION_STRING` は呼ぶ側をコンパイルしたヘッダの版になること、`LD_LIBRARY_PATH` の別の librcsc などを検出できること、呼ぶ側の例 (`main()` の初めで呼び、false ならメッセージを出して終わる) を書く。`RCSC_VERSION_STRING` と `version()` の説明からも、この関数を指す。
+- `test/check_installed_version.sh` (S17):
+  - 今の `version.cpp` に、`rcsc::check_library_version()` の結果を出す行を足し、`yes` であることを確かめる。
+  - インストールしたライブラリが `librcsc.so` のときは、`rcsc::version()` だけを定義し、ほかの版の文字列を返す偽のライブラリを、作業のディレクトリに `librcsc.so.<SOVERSION>` (インストールしたライブラリの `librcsc.so.<数>` の名前) として作る。`rcsc::check_library_version()` だけを呼ぶプログラムを、インストールしたライブラリにリンクしてコンパイルし、`LD_LIBRARY_PATH` を偽のライブラリの場所にして動かし、false を返すことを確かめる。`librcsc.dylib` のときは、この確かめを飛ばしたと出す。
+  - 冒頭の説明に、この 2 つの確かめを書き足す。
+- `test/find_package/main.cpp`: `rcsc::version()` と `RCSC_VERSION_STRING` の `std::strcmp` での比べを、`rcsc::check_library_version()` に置き換える。メッセージは変えない。
+- 文書: `docs/build.md` の「Checking the version」に、実行のときの確かめの例 (ビルドのときに、この関数を足した版以上を要求し、`main()` の初めで呼ぶ) を書く。関数を足した版は、PR の前に `./bump-version.sh` で決まるので、`RELEASE_NOTES.md` の項目の見出しの版を見るように書き、版の数は書かない。`LD_LIBRARY_PATH` の節からも、この確かめを指す。テストの一覧の `installed_version` の行を直す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
+- 確かめ方: CMake の CTest (`installed_version`、`find_package`、`installed_headers` を含む) と、Autotools の `make check` と、Autotools でインストールしたものへの `cmake-helper.sh check-version`。手元では、Phase 1 と同じく前の版の librcsc を `LD_LIBRARY_PATH` に入れ、この関数を呼ぶ小さなプログラムが false を返すこと、同じ版の別の librcsc では true を返すことも確かめる。
+
+### 4.6 利用側への影響
 
 - Phase 1: テストだけの変更で、影響はない。
 - Phase 2: [0.0, 1.0) の値の色は変わらない。1.0 は、丸めの誤差を除いて今と同じ色 (最後の色) を返す。1.0 を超える値、負の大きな値、無限大、NaN は、未定義の動作だったものが、最後の色か最初の色になる。helios の 5 個のファイルは、すべての値が同じときに NaN を渡すが (§2.2)、最初の色になる。公開 API と ABI は変わらない。
 - Phase 3: `XpmTile::height()` が高さを返すようになる (今のタイルでは値は変わらない)。公開ヘッダの `team_graphic.h` と `ball_object.h` の Clang の警告が、利用側のビルドでも出なくなる。公開 API は変わらない。
 - Phase 4: 消した形を呼ぶコードは、コンパイルできなくなる。helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。`WorldModel` の 3 つの関数の記号がなくなるので、ABI が変わる。SOVERSION は変えない (D3)。追従 Issue は作らない (S9)。
+- Phase 5: 公開ヘッダ `rcsc/version.h` に、インライン関数が 1 つ増え、`<cstring>` を読み込むようになる。ライブラリの記号は変わらない。使うには、この関数を足した版以上の librcsc が要る。soccerwindow2、helios-base、helios で使う作業は、それぞれの追従 Issue (https://github.com/helios-base/soccerwindow2/issues/144 、https://github.com/helios-base/helios-base/issues/55 、https://github.com/helios-base/helios/issues/859 。どれも Phase 5 の Issue に blocked by を付けた) で行う (S18)。追従しなくても、利用側のビルドと動作は変わらない。
 
 ## 5. Phase
 
@@ -307,11 +350,12 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2) | `run_test_color_provider` で、1.0 以上の値と +inf で最後の色、0 以下の値と -inf と NaN で最初の色が返ること、`RGBColor` が NaN を 0.0 にすることを確かめる。直す前のソースでは、このテストが失敗する。`thermo_color_test` の出力が変わらない。CMake と Autotools のすべてのテストが、手元と CI で通る |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3) | Clang と GCC の両方で、警告 0 件でビルドでき、すべてのテストと `check_library_contents.sh` が通る。doxygen の設定に関わる 2 件の警告が出ない。SOVERSION の規則を `docs/versioning.md` に書く。CI の Clang の組を含め、CMake と Autotools のすべてのテストが、手元と CI で通る |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4) | 消した形が受け付けられないことを、テストの `static_assert` で確かめる。インストールしたファイルに `player_evaluator.h` がない。soccerwindow2、helios-base、helios の `develop` が、変えた librcsc でビルドでき、警告が増えない。CMake と Autotools のすべてのテストと `make distcheck` が、手元と CI で通る |
+| 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5) | `rcsc::check_library_version()` が、インストールした librcsc では true を返し、版の違う librcsc を `LD_LIBRARY_PATH` で読み込ませると false を返すことを、`installed_version` のテスト (CMake の CTest と、CI の Autotools の `check-version`) で確かめる。`find_package` のテストがこの関数を使う。CMake と Autotools のすべてのテストが、手元と CI で通る |
 
 ## 6. テスト
 
 - 新しいテスト: `run_test_color_provider` (Phase 2)。CMake の CTest と、Autotools の `make check` の両方で動かす。
-- 直すテスト: `find_package` (Phase 1)、`run_test_player_predicate` (Phase 4)。
+- 直すテスト: `find_package` (Phase 1、Phase 5)、`run_test_player_predicate` (Phase 4)、`installed_version` (`test/check_installed_version.sh`、Phase 5)。
 - 新しい CI の組: `ubuntu-24.04` の CMake のビルドを Clang で行う (Phase 3)。
 - 既存のテスト: CTest、`make check`、`make distcheck`。各 Phase で、両方のビルドを警告 0 件で通す。Phase 3 からは、Clang でも警告 0 件で通す。
 - CI は、各 Phase で workflow_dispatch を使って作業ブランチで動かす。版の job (`check the version`) は、PR で動く。
@@ -323,6 +367,7 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - Phase 2: `rcsc/color/gradation_color_provider.h`・`.cpp`、`rcsc/color/rgb_color.h`・`.cpp`、`rcsc/color/test_color_provider.cpp` (新規)、`rcsc/color/CMakeLists.txt`・`Makefile.am`
 - Phase 3: §2.5 の警告の `rcsc/` の 12 個のファイル (`rcsc/coach/coach_audio_sensor.cpp`、`rcsc/common/player_type.cpp`・`team_graphic.h`、`rcsc/formation/formation_parser_v2.cpp`・`v3.cpp`、`rcsc/gz/gzcompressor.cpp`、`rcsc/param/conf_file_parser.cpp`・`ini_parser.cpp`・`rcss_param_parser.cpp`、`rcsc/player/ball_object.h`・`intercept_simulator_self_v17.cpp`・`view_grid_map.cpp`)、`rcsc/geom/test_voronoi_diagram.cpp`、`src/rcgverconv.cpp`・`src/resultprinter.cpp`、`.github/workflows/build.yml`、`Doxyfile.in`、`CMakeLists.txt`、`rcsc/Makefile.am`、`docs/versioning.md`
 - Phase 4: `rcsc/player/player_predicate.h`、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_evaluator.h` (削除)、`rcsc/player/test_player_predicate.cpp`、`rcsc/player/CMakeLists.txt`・`Makefile.am`
+- Phase 5: `rcsc/version.h.in`、`test/check_installed_version.sh`、`test/find_package/main.cpp`
 - 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
 - PR の前: `VERSION.txt` (`./bump-version.sh`)、`RELEASE_NOTES.md`
 
@@ -333,6 +378,8 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - helios の 5 個のファイルが、すべての値が同じときに 0/0 を渡すこと。helios の計算の側の問題で、Phase 2 の後は最初の色になり、未定義の動作ではなくなる。helios に Issue は作らない。
 - Clang 17 以前、Apple Clang、libc++ でのビルド。CI に組を増やすと時間が延び、手元でも確かめられない。
 - CI で API の文書を作ること。設定に関わる警告は Phase 3 の手元の確かめで見る。説明のない警告は、todo の項目のまま残す。
+- soccerwindow2、helios-base、helios で `rcsc::check_library_version()` を使うこと。それぞれのリポジトリの追従 Issue で行う (S18)。
+- 実行時に、同じ版の別のビルドの librcsc を区別すること。利用側には、版が同じなら問題にならない。librcsc のテストでは、Phase 1 で `find_package` のテストが確かめる。
 - `MAX_PROTOCOL_VERSION` を 20.0 に上げること (D8)。rcssserver 20 は正式にリリースされておらず、develop も版 20 を登録していないので (§2.7、D6)、rcssserver の用意ができてから上げる。`docs/todo.md` に記録した。rcssserver が版 20 を登録するのは、rcssserver のリポジトリの作業である。
 
 ## 9. 未決事項
@@ -384,3 +431,14 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - CTest の 35 個と、Autotools の `make check` の 29 個が、すべて通った。
 
 この後: Phase 1 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 2 を始める。
+
+### 2026-12-29: Phase 5 を足した
+
+- ユーザが、Phase 1 で直したのは librcsc 自身のテストで、利用側 (soccerwindow2、helios) で要るのは、実行時に正しい版の librcsc を使っているかの確かめだと示した。利用側の版の確かめ方を調べた (§2.9)。利用側も `LD_LIBRARY_PATH` の別の librcsc を読み込みうるが、実行時に版を確かめている所はなかった。
+- ユーザが、その確かめのためのインライン関数を `rcsc/version.h` に足す Phase を、この計画に足すと決めた (D9)。Phase 5 とし、設計を §4.5 に書いた (S15〜S18)。利用側で使うことは、追従 Issue で行う (S18)。
+- 節の番号を変えた: 4.5 (利用側への影響) → 4.6。2026-12-28 の記録の「§4.5」は、旧の番号である。
+- helios-base の手元のクローンが、GitHub の `develop` (`44de499`) まで更新されていたので、§3.3 の Phase 4 の項目に書き足した。
+- ユーザが、関数名を `rcsc::check_library_version()` とすることを確かめた (S15)。
+- Phase 5 のサブ Issue と、soccerwindow2、helios-base、helios の追従 Issue を作り、追従 Issue に Phase 5 の Issue の blocked by を付けた (冒頭の表、「Phase と Issue」の表、§4.6)。
+
+この後: Phase 1 の完了をユーザが確かめた後、ユーザの確認を受けてから Phase 2 を始める。
