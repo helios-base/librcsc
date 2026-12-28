@@ -1,0 +1,356 @@
+# Issue #158・#161 と todo の項目への対応 計画
+
+| 項目 | 内容 |
+|---|---|
+| 作成日 | 2026-12-28 |
+| 最終更新日 | 2026-12-28 |
+| 対象 | `develop` (`55d8094`、版 `20261227.01`) |
+| ブランチ | `feature/maintenance`。`develop` の `55d8094` から、ユーザが GitHub で作った (D7)。LIB-02 と同じ名前だが、LIB-02 のブランチは GitHub と手元のどちらにも残っていない |
+| 計画 ID | LIB-05 |
+| 計画 Issue | https://github.com/helios-base/librcsc/issues/162 |
+| 関連 | 対応する Issue: https://github.com/helios-base/librcsc/issues/158 、 https://github.com/helios-base/librcsc/issues/161 。`docs/todo.md` (§2.4)。todo の項目の元: `docs/plan/2026-12-21-00_maintenance.md` (LIB-02、https://github.com/helios-base/librcsc/issues/138 )、`docs/plan/2026-12-16-00_cxx20-migration.md` (LIB-01、https://github.com/helios-base/librcsc/issues/127 )、`docs/plan/2026-12-24-00_version-check.md` (LIB-03、https://github.com/helios-base/librcsc/issues/145 )。利用側の追従 (済み): helios-base https://github.com/helios-base/helios-base/issues/51 、helios https://github.com/helios-base/helios/issues/856 。#158 を見つけた作業: https://github.com/helios-base/soccerwindow2/issues/137 |
+
+## Phase と Issue
+
+| Phase | 内容 | 実装の記録 | Issue |
+|---|---|---|---|
+| 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | — | https://github.com/helios-base/librcsc/issues/163 |
+| 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | — | https://github.com/helios-base/librcsc/issues/164 |
+| 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、S10〜S13) | — | https://github.com/helios-base/librcsc/issues/165 |
+| 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
+
+## 1. 目的と方針
+
+- Issue #161 (CTest の `find_package` が、`LD_LIBRARY_PATH` にある別の librcsc を読み込む) と、Issue #158 (`GradationColorProvider::convertToColor()` が、値 1.0 で色の並びの範囲の外を読む) に対応する (D1)。
+- `docs/todo.md` の項目のうち、今の時点で対応でき、この計画で無理なくまとめられるものに対応する (D1)。すべての項目に対応する必要はない。対応しない項目は、残すか消すかを決めて、todo.md を整理する (§2.4)。
+- 利用側 (helios-base、helios) の追従が済んだので、LIB-02 で `[[deprecated]]` を付けた、述語の生ポインタの形と `PlayerEvaluator` を消す (§2.3)。
+- ユーザが作業 PC に doxygen と Clang を入れたので、todo の doxygen の設定と、Clang でのビルドの確かめにも対応する (D2)。
+- SOVERSION の規則は決まっていたので (D3)、todo の項目を消し、規則を文書に書く。`MAX_PROTOCOL_VERSION` の 19.0 は SOVERSION の 20 と合わず誤りだが (D6)、今の rcssserver は版 20 を受け付けないので、この計画では直さず、rcssserver の用意ができてから上げる (D8)。
+- 挙動を変えるのは、不具合の修正 (§4.2、§4.3 の `XpmTile::height()`) と、deprecated の API を消すこと (§4.4) に限る。
+- テストの土台の修正 (Phase 1) を先にし、利用側に影響する API の削除 (Phase 4) を最後にする (S1)。
+- PR は、すべての Phase の後に 1 つ作る。PR の前に `./bump-version.sh` で版を上げる (`docs/versioning.md`)。
+
+## 2. 現状 (`55d8094`、2026-12-28 に調べた)
+
+### 2.1 Issue #161: CTest の `find_package` と `LD_LIBRARY_PATH`
+
+- `test/BuildTestProject.cmake` は、テストのプロジェクトを設定・ビルドし、`RUN` に指定したプログラムを動かす。`installed_headers` (`RUN` なし) と `find_package` (`RUN=find_package_test`) が使う。プログラムを動かすときに `LD_LIBRARY_PATH` を外していない。
+- ほかのテストの対策は次のとおり (Issue #161 の表)。
+
+| テスト | 対策 |
+|---|---|
+| 単体テスト (CMake) | `CMakeLists.txt` の `librcsc_set_unit_test_environment()` で、`LD_LIBRARY_PATH` をビルドしたライブラリの場所にする |
+| `installed_tools` | `test/CheckInstalledTools.cmake` で、`LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外す |
+| `installed_version` | `test/check_installed_version.sh` で、`env -u LD_LIBRARY_PATH` で動かす |
+| `find_package` | なし |
+
+- `test/find_package/main.cpp` は、`rcsc::version()` を、ヘッダの `RCSC_VERSION_STRING` と、期待する版 (`EXPECTED_VERSION`) と比べる。読み込んだライブラリの場所は確かめないので、同じ版の別の librcsc を読み込んでも通る。
+- CMake のビルドは、共有ライブラリだけを作る (`rcsc/CMakeLists.txt` の `add_library(rcsc SHARED ...)`)。
+- Claude のサンドボックスの中では、`LD_LIBRARY_PATH` に入っている `~/local/lib` と `~/.local/lib` が見えないため、Issue の現象はそのままでは起きない (§2.8)。確かめるときは、版の違う librcsc を scratchpad にインストールし、`LD_LIBRARY_PATH` をそこに向ける。
+
+### 2.2 Issue #158: `GradationColorProvider::convertToColor()`
+
+- `rcsc/color/gradation_color_provider.cpp` は、区間の番号 `n` を `std::clamp( static_cast< int >( value / rate_split_width ), 0, n_color_range )` で求め、`M_colors[ n + 1 ]` を読む。`n` の上限が 1 つ大きい (Issue #158 の原因)。
+- そのほかに、値を `int` に変換するときのあふれがある。値が `int` の範囲を超えると (1e10、無限大、NaN)、`static_cast< int >` が未定義の動作になる。`std::clamp` は NaN をそのまま返すので、NaN の値は色の成分まで NaN のまま伝わり、`RGBColor::red8bit()` などの `int` への変換でも未定義の動作になる。
+- 今の動作を、`.tmp/plan-color-probe.sh` (GCC 13.3) で確かめた。UBSan は `-fsanitize=undefined,float-cast-overflow`。
+
+| 値 | `ThermoColorProvider` | `GrayScaleProvider` | 検出 |
+|---|---|---|---|
+| 0.0〜0.999 | 正しい | 正しい | — |
+| 1.0、`nextafter( 1.0, 2.0 )` | `#FF0000` (正しい色だが、範囲の外を読む) | `#FFFFFF` (同じ) | `_GLIBCXX_ASSERTIONS` で `operator[]` の検査が止める |
+| 1.5、2.0 | `#000000` (範囲の外の値) | `#808080`、成分 `7.2e-322` など (範囲の外の値) | 同上 |
+| 1e10、+inf | `#0000FF` (x86-64 では変換の結果が負になり、`n` が 0、割合が 1 になって、2 つ目の色) | `#FFFFFF` (同じ理由で、偶然に正しい) | UBSan: `5e+10 is outside the range of representable values of type 'int'` |
+| -0.5、-2.0 | `#000000` (正しい) | `#000000` (正しい) | — |
+| -1e10、-inf | `#000000` | `#000000` | 1e10 と同じ行 (UBSan は同じ場所を 1 回だけ報告する) |
+| NaN | 成分が NaN、`name()` は `#000000` | 同じ | UBSan: `rgb_color.cpp` の `to_8bit()` で `nan is outside the range ...` |
+
+- 利用側: helios が `ThermoColorProvider` を 7 個のファイルで使う (手元の `develop`、`1571f183`)。そのうち 6 個は `( v - min ) / ( max - min )` の形の値を渡すので、最大の要素はちょうど 1.0 になる。範囲が 0 のときに 1.0 に置き換えるのは `field_analyzer.cpp` だけで、ほかの 5 個は、すべての値が同じなら NaN (0/0) を渡す。soccerwindow2 (`2b7332a`) は使っていない (`heatmap_color_map.cpp` のコメントで触れるだけ)。helios-base (手元のクローン) も使っていない。
+- テスト: `rcsc/color/thermo_color_test.cpp` は、0.0 から 0.999 までの色を PostScript で出力するプログラムで、テストとしては動かしていない (CMake は `BUILD_TESTING`、Autotools は `UNIT_TEST` のときにビルドだけする)。
+
+### 2.3 述語の生ポインタの形と `PlayerEvaluator`
+
+- LIB-02 の Phase 3 で `[[deprecated]]` を付けた (LIB-02 の S7、D7)。残っているのは次のとおり。
+  - `rcsc/player/player_predicate.h`: 生ポインタで子を受け取るコンストラクタ。`AndPlayerPredicate` と `OrPlayerPredicate` に 7 つずつ (子が 2〜8 個)、`NotPlayerPredicate` に 1 つ。どれもヘッダの中で定義している。
+  - `rcsc/player/world_model.h`・`.cpp`: `getPlayers( const PlayerPredicate * )`、`getPlayers( AbstractPlayerObject::Cont &, const PlayerPredicate * )`、`countPlayer( const PlayerPredicate * )`。`librcsc.so` の記号である。
+  - `rcsc/player/player_evaluator.h` (328 行、ヘッダだけ): `PlayerEvaluator`、派生クラス 6 つ、`PlayerEvaluatorComparator`。インストールするヘッダの一覧 (`rcsc/player/CMakeLists.txt`・`Makefile.am`) に入っている。librcsc の中で読み込むファイルはない。
+  - `rcsc/player/test_player_predicate.cpp`: deprecated の形を確かめる `testDeprecatedComposite` と `testDeprecatedWorldModel`。
+- 参照で受け取る形と、`std::shared_ptr` で受け取る形は残す (LIB-02 の S7)。
+- 利用側の追従は済んだ。
+  - helios-base: https://github.com/helios-base/helios-base/issues/51 が 2026-12-26 に閉じた (https://github.com/helios-base/helios-base/pull/53 、`develop` の `f2cd69c`)。librcsc `20261226.01` で、`[[deprecated]]` を含む警告が 0 件であることを確かめてある。GitHub の `develop` は `44de499`。手元のクローンの `origin/develop` は `0ca18c2` で、取り込みより古い。
+  - helios: https://github.com/helios-base/helios/issues/856 が 2026-12-24 に閉じた。手元の `develop` (`1571f183`) に、生ポインタの形の呼び出しと `player_evaluator.h` はない。
+  - soccerwindow2 (`2b7332a`): 述語も評価関数も使っていない。
+
+### 2.4 `docs/todo.md` の項目の見直し
+
+| 項目 | 判断 | 理由 |
+|---|---|---|
+| ライブ受信の速さ (2026-11-24) | 残す | 今も問題になっていない |
+| `rcsc::gzifstream` の速さ (2026-11-24) | 残す | 同上。測定が要る別の作業 |
+| v1〜v3 のパーサの速さ (2026-11-24) | 残す | 同上 |
+| simdjson の On-Demand の CPU を選ぶ手段 (2026-11-25) | 残す | 測り直す条件が来ていない |
+| JSON のボールの高さ (2026-11-25) | 残す | サーバの形式が決まっていない |
+| 文字列の解析と書式の置き換え (2026-12-16) | 残す | 回帰テストを用意してから別の計画で行う |
+| C++23 での `std::byteswap` (2026-12-16) | 残す | C++23 に上げていない |
+| `static constexpr` にしない `static const` のメンバ (2026-12-16) | 残す | 利用側に関わる。`ViewGridMap` は C++23 が要る |
+| Boost を使わないようにする (2026-12-16) | 残す | 代わりが要る大きな作業 |
+| 公開のマクロを constexpr の配列にする (2026-12-16) | 残す | 利用側と合わせて行う |
+| `coach_visual_sensor.cpp` の条件、フォーメーションの CRLF、v1 の `"End"` (2026-12-16、チェック済み) | 消す | LIB-01 の計画 Issue (https://github.com/helios-base/librcsc/issues/127 ) が 2026-12-26 に閉じた |
+| Delaunay の内部構造 (2026-12-18) | 残す | 互いに指し合うグラフ構造で、速さにも関わる |
+| doxygen の説明のない警告 (2026-12-19) | 残す | 文書のコメントを書く大きな作業。今の件数を書き足す (§2.6) |
+| `PlayerAgent` の生ポインタの API (2026-12-21) | 残す | 利用側の 900 か所を超える呼び出しに関わる |
+| 述語の生ポインタの形を消す (2026-12-21) | 対応 (Phase 4) | 利用側の追従が済んだ (§2.3) |
+| `player_evaluator.h` を消す (2026-12-22) | 対応 (Phase 4) | 同上 |
+| `rcsc/net` を boost::asio に置き換える (2026-12-21) | 残す | 大きな作業 |
+| 選手の照合を `WorldModel` から分ける (2026-12-23) | 残す | 大きな作業 |
+| doxygen の設定に関わる 2 件の警告 (2026-12-23) | 対応 (Phase 3) | ユーザが作業 PC に doxygen を入れ、確かめられるようになった (D2、§2.6) |
+| Clang でのビルドの確かめ (2026-12-21) | 対応 (Phase 3) | ユーザが作業 PC に Clang を入れ、手元で確かめられるようになった。確かめは済み、Clang の警告を直して、CI に Clang の job を足す (D2、§2.5) |
+| SOVERSION を上げる規則 (2026-12-24) | 消す | 規則はすでに決まっていた。SOVERSION は rcssserver のプロトコルの版に対応させており (`c16a24f`)、librcsc の変更では変えない (D3、§2.7)。規則は Phase 3 で文書に書く (S13) |
+| `CoachDebugClient` からのヒートマップ (2026-12-26) | 残す | 新しい機能で、求めている利用者がまだいない |
+| ヒートマップのセルの文字列 (2026-12-26) | 残す | 見送った決定のまま |
+
+- 書き足す項目
+  - 「述語の生ポインタの形」と「`player_evaluator.h`」の 2 項目に、この計画の Phase 4 で対応することを書く。
+  - 「doxygen の設定に関わる 2 件の警告」と「Clang でのビルドの確かめ」の 2 項目に、この計画の Phase 3 で対応することを書く。「Clang でのビルドの確かめ」には、§2.5 の確かめの結果も書く。
+  - 「doxygen の説明のない警告」に、今の件数 (1401 件) を書く。
+- 消す項目: LIB-01 でチェックを入れた 3 項目と、SOVERSION の項目。SOVERSION の項目を消すと「利用側から librcsc の版を確かめる仕組み」の節に項目がなくなるので、節ごと消す。
+- 足す項目: `MAX_PROTOCOL_VERSION` を 20.0 に上げること (D8)。この計画の節を作って足す。
+
+### 2.5 Clang でのビルド
+
+`.tmp/plan-clang-doxygen-probe.sh` で、Clang 18.1.3 (Ubuntu 24.04) を使い、scratchpad で CMake のビルドを確かめた。
+
+- 作業 PC の Clang は GCC 14 の場所を選ぶが、`libstdc++-14-dev` が入っていないため (`libgcc-14-dev` だけが入っている)、そのままでは C++ のプログラムをリンクできない (`-lstdc++` が見つからない)。`--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13` を付けて確かめた。
+- ビルドは通った。Clang の警告は、ライブラリとツールで 17 か所、ユニットテストで 1 か所の、計 18 か所あった (GCC では 0 件)。
+
+| 警告 | 場所 |
+|---|---|
+| `-Wunused-but-set-variable` (数えるだけで使わない変数) | `rcsc/coach/coach_audio_sensor.cpp`、`rcsc/common/player_type.cpp`、`rcsc/formation/formation_parser_v2.cpp`・`v3.cpp`、`rcsc/param/conf_file_parser.cpp`・`ini_parser.cpp`・`rcss_param_parser.cpp`、`rcsc/player/intercept_simulator_self_v17.cpp` (8 か所)、`rcsc/geom/test_voronoi_diagram.cpp` (ユニットテスト、1 か所) |
+| `-Wunused-function` | `rcsc/player/view_grid_map.cpp` の `grid_x_index()`・`grid_y_index()`・`grid_center()` (3 か所) |
+| `-Wunused-private-field` | `rcsc/common/team_graphic.h` の `XpmTile::M_height` (公開ヘッダ)。`XpmTile::height()` が `M_height` ではなく `M_width` を返す不具合のため。タイルは 8×8 なので、今は同じ値になる |
+| `-Wmismatched-tags` | `rcsc/gz/gzcompressor.cpp` の 2 つの `Impl` (`struct` で宣言し、`class` で定義している) (2 か所) |
+| `-Wdeprecated-copy` | `rcsc/player/ball_object.h` の `BallObject` (公開ヘッダ)。コピー代入だけを `= default` で宣言している |
+| `-Winconsistent-missing-override` | `src/rcgverconv.cpp` の `handleShow()`、`src/resultprinter.cpp` の `handleEOF()` (ツール) (2 か所) |
+
+- `test/check_library_contents.sh` は通った。simdjson の記号を公開せず、ソースの木のパスも入っていない。LIB-02 の Phase 2 の設定 (`-fmacro-prefix-map`、`#pragma GCC visibility`、`-fvisibility=hidden`) は、Clang 18 でも効く。これで todo の確かめは済んだ。Clang 17 以前は確かめていない。
+- 初めの確かめでは、作業 PC に CppUnit がなく (§2.8)、ユニットテストが作られず CTest は 6 個だった。そのうち、テストのプロジェクトをコンパイルする 3 個 (`installed_headers`、`find_package`、`installed_version`) は、`--gcc-install-dir` がテストのプロジェクトに渡らず、libstdc++ を見つけられずに失敗した。librcsc の問題ではない。
+- ユーザが `libcppunit-dev` と `libstdc++-14-dev` を入れた後に、`--gcc-install-dir` を付けずに確かめ直した。CTest は、ユニットテストを含む 35 個すべてが通った。ユニットテストが作られたことで、上の表のユニットテストの警告 1 か所が見つかった。
+
+### 2.6 doxygen の警告
+
+`.tmp/plan-clang-doxygen-probe.sh` で、Doxygen 1.9.8 と Graphviz 2.43.0 を使い、CMake の `doc` の target を動かした。
+
+- 警告は 1403 件で、そのうち説明のないもの (`is not documented`) が 1401 件だった (todo の 2026-12-23 の記録では 1323 件)。
+- 設定に関わる警告は、todo のとおりの 2 件だった。
+  - `The selected output language "japanese" has not been updated since release 1.8.15.  As a result some sentences may appear in English.` (`Doxyfile.in` の `OUTPUT_LANGUAGE = Japanese`)
+  - `Included by graph for 'vector_2d.h' not generated, too many nodes (65), threshold is 50.` (`DOT_GRAPH_MAX_NODES = 50`)
+- CI では、文書を作っていない。
+
+### 2.7 SOVERSION
+
+- `c16a24f` (2020-08-22、「ライブラリのSOバージョンをサーバのプロトコルバージョンに対応させる変更」) で、SOVERSION を rcssserver のプロトコルの版に対応させた。`8440779` (2026-07-11) で 20 にした。`docs/plan/2026-11-24-02_rcg-parser-speedup.md` の S4 も、この規則で 20 のままにした。
+- 規則を書いた所は、`CMakeLists.txt` の `LIBRCSC_SOVERSION` の `# protocol version` のコメントだけである。`docs/versioning.md` は「SOVERSION は版と関係しない」とだけ書く。`rcsc/Makefile.am` の `-version-info` の下には、libtool の一般の手順 (インターフェースを変えたら CURRENT を上げる、など) のコメントが残っていて、この規則と合わない。
+- LIB-03 (`docs/plan/2026-12-24-00_version-check.md` §8) は、この規則を知らずに、ABI を変えたときに SOVERSION を上げる規則を決める項目を todo に足した。
+- `rcsc/version.h.in` の `MAX_PROTOCOL_VERSION` は 19.0 で、SOVERSION の 20 と合っていない。ユーザによれば、19.0 が誤りである (D6)。v19 のプロトコルに対応した `17eda40` (2024-03-25) で 19.0 になった。
+- `MAX_PROTOCOL_VERSION` は、エージェントの初期化で、要求するプロトコルの版の上限を確かめることだけに使う (`rcsc/player/player_agent.cpp`、`rcsc/coach/coach_agent.cpp`、`rcsc/trainer/trainer_agent.cpp`)。上限を超える版を指定すると、`Unsupported client version` を出して初期化に失敗する。版の既定値は 15 で、上限を変えても、19 以下の版の動作は変わらない。
+- rcssserver 20 は、まだ正式にリリースされていない。develop (`9029fb5`) と master の、クライアントのプロトコルの版の登録 (`serializer*.cpp`、`initsender*.cpp` の `autoReg()`) は 19 までで、版 20 は登録していない (`.tmp/plan-rcssserver-versions.sh`、GitHub の API で読んだ)。今の rcssserver に版 20 で接続すると、サーバが送る側の部品を見つけられず、接続できないはずである。develop の `NEWS` の 20.0.0 の節にも、プロトコルの版 20 の記述はない。
+
+### 2.8 作業 PC とサンドボックス
+
+- 2026-12-28 の初めは、作業 PC に CppUnit (`libcppunit-dev`) が入っておらず (dpkg にも pkg-config にもない)、手元では CMake と Autotools のユニットテストが作られなかった。作業 PC の Clang で C++ のプログラムをリンクするには `libstdc++-14-dev` が要った (§2.5)。どちらも、ユーザが 2026-12-28 に入れた (CppUnit 1.15.1)。
+- Claude のサンドボックスの中では、ホームディレクトリのうち許可した場所しか見えない。`LD_LIBRARY_PATH` の `~/local/lib` と `~/.local/lib` も、そこに入れたライブラリやヘッダも見えない。
+
+## 3. 決定事項
+
+### 3.1 メンテナの決定
+
+| # | 決定 | 決めた日 | いつ決めたか |
+|---|---|---|---|
+| D1 | Issue #158 と #161 に対応し、`docs/todo.md` の項目のうち同時に対応できるものも、あわせて対応する。todo のすべてに今の時点で対応する必要はない | 2026-12-28 | 計画の依頼 |
+| D2 | ユーザが作業 PC に doxygen と Clang を入れた。todo の「doxygen の設定に関わる 2 件の警告」と「Clang でのビルドの確かめ」に、この計画で対応する | 2026-12-28 | 計画の確認 |
+| D3 | SOVERSION は rcssserver のプロトコルの版に対応させている。librcsc の仕様の変更では変えない。todo の SOVERSION の項目は消す | 2026-12-28 | 計画の確認 |
+| D4 | S5 (`RGBColor` の NaN) を Phase 2 に含める | 2026-12-28 | 計画の確認 |
+| D5 | doxygen の設定は S12 の案のとおりにする | 2026-12-28 | 計画の確認 |
+| D6 | SOVERSION は 20 で、`MAX_PROTOCOL_VERSION` の 19.0 が誤りである。ただし、rcssserver 20 はまだ正式にリリースされていないので、完全なテストはできない | 2026-12-28 | 計画の確認 |
+| D7 | ブランチは `feature/maintenance` とする。`docs/todo.md` は §2.4 のとおりに直す | 2026-12-28 | 計画の確認 |
+| D8 | `MAX_PROTOCOL_VERSION` は、この計画では直さない (S14 は採らない)。rcssserver の側で版 20 の用意ができてから上げる。todo に記録する | 2026-12-28 | 計画の確定 |
+
+### 3.2 設計上の判断 (Claude)
+
+| # | 判断 | 理由 |
+|---|---|---|
+| S1 | Phase は、#161 (テスト)、#158 (色)、Clang・doxygen・SOVERSION の規則 (ビルドと版の設定)、deprecated の API を消す作業の順にする | 手元の `LD_LIBRARY_PATH` に前の版の librcsc がある環境では、#161 を直すまで、版を上げた後の `find_package` のテストが失敗する。テストの土台を先に直せば、後の Phase の確かめに使える。Clang の CI の job を先に足せば、Phase 4 の確かめにも使える。利用側に影響する削除は最後にし、前の Phase と分けて確かめる |
+| S2 | `test/BuildTestProject.cmake` は、`RUN` のプログラムを動かす直前に、`LD_LIBRARY_PATH` と `DYLD_LIBRARY_PATH` を外す (Issue の案)。テストのプロジェクトの設定とビルドでは外さない | 手元に入れたコンパイラなどが、動くために `LD_LIBRARY_PATH` を要ることがある。外す変数は `CheckInstalledTools.cmake` と同じにする |
+| S3 | `find_package` のテストのプログラムが、`rcsc::version()` を含む共有ライブラリのパスを `dladdr()` で調べ、`find_package()` が見つけたライブラリ (`$<TARGET_FILE:librcsc::rcsc>`) と、実体のパス (`std::filesystem::canonical()`) で比べる。違えば失敗する。`dladdr()` のために `${CMAKE_DL_LIBS}` をリンクする | 今のテストは版しか比べないので、同じ版の別の librcsc を読み込んでも通る (§2.1、Issue #161 の 2 つ目の現象)。変数を外しても、記録したライブラリの場所 (RUNPATH) が誤っていれば、システムのディレクトリの librcsc を読み込みうる。場所を比べれば、どちらもテストが検出する。CMake のビルドは共有ライブラリだけを作るので、`dladdr()` は必ず librcsc のファイルを返す。古い glibc では `dladdr()` に libdl が要る |
+| S4 | `convertToColor()` は、初めに値を [0.0, 1.0] に収める。NaN は 0.0 とみなす。区間の番号 `n` の上限を `n_color_range - 1` にする (Issue の案)。割合 `rate` の式は今のままにする | Issue の案 (`n` の上限だけを直す) では、1e10・無限大・NaN で `int` へのあふれが残る (§2.2)。値を先に収めれば、`int` に変換する値は 0 から `n_color_range` 程度に限られる。NaN を最初の色にするのは、0 以下の値と同じ扱いで、helios がすべて同じ値で 0/0 を渡すときに (§2.2)、決まった色を返すため。`rate` の式を変えなければ、[0.0, 1.0) の値の色は今と同じになる |
+| S5 | `RGBColor` のコンストラクタは、成分と alpha の NaN を 0.0 にする (今は `std::clamp` のため NaN のまま持つ) | NaN の成分は、`red8bit()` などの `int` への変換で未定義の動作になる (§2.2)。S4 の後も、`setAlpha()` に NaN を渡すと、`blend()` を通じて alpha が NaN になる。コンストラクタで直せば、`RGBColor` を作るすべての道で防げる |
+| S6 | テストは CppUnit の `run_test_color_provider` (`rcsc/color/test_color_provider.cpp`、新規) にする。テストのプログラムには librcsc をリンクせず、`rcsc/color` のソースを `_GLIBCXX_ASSERTIONS` を付けて直接コンパイルする。CMake の CTest と Autotools の `make check` の両方で動かす | 値 1.0 では、範囲の外から読んだ色に掛ける割合が 0 なので、色を比べるだけでは検出できないことがある (§2.2)。ソースを検査付きでコンパイルすれば、ライブラリのビルドの設定によらず、範囲の外の読み出しでテストが必ず止まる。`rcsc/color` のソースは、ほかのディレクトリに依存しない。Autotools の `thermo_color_test` も、ソースを直接コンパイルしている。`_GLIBCXX_ASSERTIONS` は libstdc++ のマクロで、ほかの標準ライブラリでは効かないが、害もない |
+| S7 | Phase 4 で消すのは、§2.3 の生ポインタの形 (コンストラクタ 15 個と `WorldModel` の関数 3 つ) と `player_evaluator.h` の全体と、それらを確かめるテストにする。参照で受け取る形と `std::shared_ptr` の形は残す | LIB-02 の S7・D7 で決めたとおり、利用側の追従の後に消す。残す形は、LIB-02 で足した置き換え先である |
+| S8 | 消した形を呼ぶコードが、ほかの形に暗黙に変換されて通らないことを、`run_test_player_predicate` の `static_assert` (`std::is_constructible_v` と requires 式) で確かめる | 生ポインタは、`std::shared_ptr` の explicit なコンストラクタには渡らないので、コンパイルのエラーになるはずである。それをテストで固定し、所有を受け取る呼び出しが、気付かないうちに別の形で通るようになるのを防ぐ |
+| S9 | Phase 4 の追従 Issue は作らない。Phase 4 では、soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、変えた librcsc でビルドできることを確かめる | helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。元のクローンは変えない |
+| S10 | Clang の警告の 18 か所 (§2.5) を直し、Clang でも警告 0 件にする。使わない変数と関数は消す。`XpmTile::height()` は `M_height` を返すように直す。`gzcompressor.cpp` は宣言と定義の `struct`・`class` をそろえる。`BallObject` はコピーコンストラクタも `= default` で宣言する。ツールの 2 か所には `override` を付ける | CI の Clang の job (S11) で、新しい警告に気付けるように、GCC と同じく 0 件にする。2 か所は公開ヘッダで、利用側を Clang でビルドしたときにも出る。`XpmTile::height()` は不具合で、タイルが 8×8 でなくなると誤った値を返す |
+| S11 | CI に、`ubuntu-24.04` の CMake のビルドを Clang で行う組を足す。`clang` と、Clang が選ぶ GCC の libstdc++ (`libstdc++-14-dev`) を入れ、ユニットテスト、インストールのテスト、`check_library_contents.sh` を動かす。Autotools と `ubuntu-26.04` は GCC だけにする。CMake と Autotools のインストールしたファイルの比較は、GCC の組だけで行う | CMake のビルドで、todo の確かめ (`check_library_contents.sh`) が CI でも続けて行える。組を増やしすぎると CI の時間が延びる。Ubuntu 24.04 の Clang は GCC 14 の場所を選ぶので、libstdc++ がないと作業 PC と同じくリンクできない (§2.5)。インストールしたファイルはコンパイラで変わらない |
+| S12 | `Doxyfile.in` の `OUTPUT_LANGUAGE` を `English` にし、`DOT_GRAPH_MAX_NODES` を 100 にする | 文書のコメントは英語で書いている。日本語の翻訳は Doxygen 1.8.15 から更新されておらず、一部の文はすでに英語になる。`vector_2d.h` を読み込むファイルの図は 65 個のノードで、上限の 50 を超える (§2.6)。100 にすれば、今の図が描け、読み込むファイルが少し増えても収まる |
+| S13 | SOVERSION の規則 (D3) を `docs/versioning.md` に書く。`CMakeLists.txt` と `rcsc/Makefile.am` のコメントも規則に合わせ、`rcsc/Makefile.am` の libtool の一般の手順のコメントは消す | 規則が、コミットのメッセージと短いコメントにしかなく、LIB-03 で規則を決める項目を誤って足した (§2.7)。libtool の手順のコメントは、規則と合わない |
+| S14 | `MAX_PROTOCOL_VERSION` を 20.0 にする (D6)。`rcsc/version.h.in` のコメントに、SOVERSION と同じ版にすることを書き、`docs/versioning.md` の SOVERSION の説明からも触れる。`run_test_coach_agent` に、版 20 を指定したコーチが `(version 20)` を付けた初期化のコマンドを送ることと、上限を超える版 (20.1) で初期化に失敗することを確かめるテストを足す。rcssserver に接続して版 20 を確かめることはしない | 上限を変えても、19 以下の版の動作は変わらない (§2.7)。今の rcssserver は版 20 を登録していないので、接続しての確かめはできない (D6)。ローカルの UDP のソケットをサーバに見立てた既存のテストなら、librcsc の側の受け付けと送るコマンドを確かめられる。選手とトレーナの検査は、コーチと同じ式なので、テストはコーチだけにする。(2026-12-28: D8 により採らない。この計画では直さず、todo に記録した。テストの案は todo の項目に残した) |
+
+### 3.3 Phase の初めに決めること
+
+- Phase 1 の前: ユーザが作業 PC に `libcppunit-dev` を入れるか。→ 入れた (2026-12-28、§2.8)。
+- Phase 3 の前: 手元の Clang のビルドのために、ユーザが作業 PC に `libstdc++-14-dev` を入れるか。→ 入れた (2026-12-28、§2.8)。
+- Phase 4: helios-base のビルドの確かめに使う版。手元のクローンの `origin/develop` (`0ca18c2`) は、追従の取り込み (`f2cd69c`) より古い。ユーザが手元のクローンを更新するか、scratchpad に GitHub から clone するかを決める。
+
+## 4. 設計
+
+### 4.1 Phase 1: CTest の `find_package` が別の librcsc を読み込まないようにする
+
+#### 4.1.1 設計
+
+- `test/BuildTestProject.cmake`: `if(RUN)` の中で、プログラムを動かす前に `unset(ENV{LD_LIBRARY_PATH})`・`unset(ENV{DYLD_LIBRARY_PATH})` を置く (S2)。冒頭の説明に、変数を外す理由を書く。
+- `test/find_package/main.cpp`: `LIBRCSC_EXPECTED_LIBRARY` が定義されていれば、`dladdr()` で `rcsc::version` を含むファイルを調べ、そのファイルと `LIBRCSC_EXPECTED_LIBRARY` の実体のパスを比べる。違えば、両方のパスを出して失敗する (S3)。
+- `test/find_package/CMakeLists.txt`: `LIBRCSC_EXPECTED_LIBRARY="$<TARGET_FILE:librcsc::rcsc>"` を定義し、`${CMAKE_DL_LIBS}` をリンクする。冒頭の説明を直す。
+- `test/CMakeLists.txt`: 冒頭の `find_package` の説明に、読み込むライブラリを確かめることを足す。
+- 文書: `docs/build.md` のテストの一覧の `find_package` の行と、`LD_LIBRARY_PATH` についての説明を直す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
+- 確かめ方: `develop` の木を scratchpad に写し (`git archive`)、`VERSION.txt` だけを前の版に変えてビルドし、scratchpad の prefix にインストールする。また、今の木のビルドを、テスト用とは別の prefix にもインストールする (同じ版の別の librcsc)。`LD_LIBRARY_PATH` をそれぞれに向けて `ctest -R find_package` を動かし、直す前と後の結果を比べる。直す前は、版の違う場合に失敗し、同じ版の場合に通ってしまうはずである。直した後は、どちらでも通り、テスト用に入れたライブラリを読み込む。S3 の確かめだけを入れて S2 を入れない場合に、同じ版の場合が失敗することも確かめる (S3 が検出できることの確かめ)。
+
+### 4.2 Phase 2: `GradationColorProvider::convertToColor()` の範囲の外の読み出し
+
+#### 4.2.1 設計
+
+- `rcsc/color/gradation_color_provider.cpp`: `convertToColor()` を次の形にする (S4)。
+
+```cpp
+// NaN is treated as 0.0, and the value is clamped to [0.0, 1.0]
+const double v = ( 0.0 < value ? std::min( value, 1.0 ) : 0.0 );
+const int n_color_range = n_colors - 1;
+const double rate_split_width = 1.0 / n_color_range;
+const int n = std::min( static_cast< int >( v / rate_split_width ), n_color_range - 1 );
+const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.0, 1.0 );
+```
+
+- `rcsc/color/gradation_color_provider.h`: `convertToColor()` の説明に、範囲の外の値と NaN の扱いを書く。今の説明は `/*` で始まり doxygen に入らないので、`/*!` にする。
+- `rcsc/color/rgb_color.cpp`: コンストラクタで、成分と alpha を [0.0, 1.0] に収めるときに、NaN を 0.0 にする (S5、D4)。`rcsc/color/rgb_color.h` のコンストラクタの説明にも書く。
+- テスト (S6): `rcsc/color/test_color_provider.cpp` (新規)。`ThermoColorProvider` と `GrayScaleProvider` で次を確かめる。
+  - 0.0 と、色の境目 (k / (色の数 - 1)) で、その色になる。区間の中ほどで、両側の色を混ぜた色になる。
+  - 1.0、`nextafter( 1.0, 2.0 )`、1.5、2.0、1e10、+inf で、最後の色になる。
+  - 負の値、-1e10、-inf、NaN で、最初の色になる。
+  - `setAlpha()` の値が、色の alpha になる。
+  - `RGBColor` のコンストラクタに NaN を渡すと 0.0 になり、`name()` が決まった値を返す。
+- `rcsc/color/CMakeLists.txt`・`Makefile.am`: `run_test_color_provider` を足す。ソースを直接コンパイルし、`_GLIBCXX_ASSERTIONS` を定義する (S6)。
+- `thermo_color_test.cpp` は変えない。直す前と後で、このプログラムの出力 (0.0 から 0.999 までの色) が同じであることを確かめ、[0.0, 1.0) の色が変わらないことの確かめに使う。
+- 直す前のソースで、新しいテストが失敗する (値 1.0 で止まる) ことを確かめる。
+- 文書: `docs/build.md` のテストの一覧に `run_test_color_provider` を足す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
+
+### 4.3 Phase 3: Clang でのビルド、doxygen の設定、SOVERSION の規則
+
+#### 4.3.1 設計
+
+- Clang の警告 (S10): §2.5 の 18 か所を直す。
+  - 数えるだけで使わない変数 (ユニットテストの 1 か所を含めて 9 か所) は、数をほかで使っていないことを確かめてから消す。
+  - `rcsc/player/view_grid_map.cpp`: 使わない 3 つの関数を消す。
+  - `rcsc/common/team_graphic.h`: `XpmTile::height()` が `M_height` を返すようにする。
+  - `rcsc/gz/gzcompressor.cpp`: `Impl` の宣言と定義の `struct`・`class` をそろえる (ヘッダの宣言に合わせる)。
+  - `rcsc/player/ball_object.h`: コピーコンストラクタを `= default` で宣言する。
+  - `src/rcgverconv.cpp`・`src/resultprinter.cpp`: `override` を付ける。
+- CI (S11): `.github/workflows/build.yml` の build の job の matrix に `compiler` を足し、`include` で `ubuntu-24.04` / `cmake` / `clang` の組だけを足す。job の名前、パッケージと ccache のキャッシュの鍵、ログとインストールしたファイルの一覧の成果物の名前に `compiler` を入れる。Clang の組では `CXX=clang++` にし、`clang` と `libstdc++-14-dev` を入れ、`clang++ --version` を表示する。インストールしたファイルの一覧は、GCC の組だけが上げる。
+- doxygen (S12): `Doxyfile.in` の `OUTPUT_LANGUAGE` と `DOT_GRAPH_MAX_NODES` を変え、その近くに理由を書く。
+- SOVERSION (S13): `docs/versioning.md` の SOVERSION の行を、規則の説明に直す (rcssserver のプロトコルの版に対応させ、librcsc の変更では変えない。ABI は版の間で変わりうるので、librcsc を新しくしたら、使うプログラムを作り直す)。`CMakeLists.txt` の `LIBRCSC_SOVERSION` と `rcsc/Makefile.am` の `-version-info` のコメントから、`docs/versioning.md` を指す。`rcsc/Makefile.am` の libtool の一般の手順のコメントを消す。
+- プロトコルの版: `rcsc/version.h.in` の `MAX_PROTOCOL_VERSION` は変えない (D8)。
+- 文書: `docs/build.md` に、Clang でのビルドの注意 (Ubuntu 24.04 では、Clang が選ぶ GCC の libstdc++ が要る) を書く。`RELEASE_NOTES.md` の `## Unreleased` に、`XpmTile::height()` の修正、Clang の警告、CI の Clang の組、doxygen の設定を書く。
+- `docs/todo.md`: 「doxygen の設定に関わる 2 件の警告」と「Clang でのビルドの確かめ」の 2 項目にチェックを入れる。
+- 確かめ方: Clang (手元) で、警告 0 件、すべてのテスト、`check_library_contents.sh`。GCC で、警告 0 件とすべてのテスト。`make doc` (Autotools) と `doc` の target (CMake) で、設定に関わる 2 件の警告が出ず、`vector_2d.h` の図が作られる。CI の Clang の組が通る。
+
+### 4.4 Phase 4: 述語の生ポインタの形と `PlayerEvaluator` を消す
+
+#### 4.4.1 設計
+
+- `rcsc/player/player_predicate.h`: `AndPlayerPredicate`・`OrPlayerPredicate`・`NotPlayerPredicate` の、生ポインタで受け取るコンストラクタ (15 個) を消す (S7)。消した形に触れる説明を直す。
+- `rcsc/player/world_model.h`・`.cpp`: `getPlayers()`・`countPlayer()` の生ポインタの形 (3 つ) を消す (S7)。
+- `rcsc/player/player_evaluator.h`: ファイルを消す。`rcsc/player/CMakeLists.txt`・`Makefile.am` のインストールするヘッダの一覧から外す。
+- `rcsc/player/test_player_predicate.cpp`: `testDeprecatedComposite` と `testDeprecatedWorldModel` を消し、消した形が受け付けられないことを `static_assert` で確かめる (S8)。冒頭の説明を直す。
+- 文書: `docs/build.md` のテストの一覧の `run_test_player_predicate` の行を直す。`RELEASE_NOTES.md` の `## Unreleased` に、消したことと置き換え方を書く。前の版をインストールした場所に上書きでインストールすると、古い `rcsc/player/player_evaluator.h` が残るので、消すように書く。
+- `docs/todo.md`: 「述語の生ポインタの形」と「`player_evaluator.h`」の 2 項目にチェックを入れる。
+- 確かめ方: インストールしたファイルに `player_evaluator.h` がないこと (CMake と Autotools)。soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、一時の prefix にインストールした librcsc でビルドし、変更の前の librcsc と比べて、ビルドが通り、警告が増えないこと (S9、§3.3)。
+
+### 4.5 利用側への影響
+
+- Phase 1: テストだけの変更で、影響はない。
+- Phase 2: [0.0, 1.0) の値の色は変わらない。1.0 は、丸めの誤差を除いて今と同じ色 (最後の色) を返す。1.0 を超える値、負の大きな値、無限大、NaN は、未定義の動作だったものが、最後の色か最初の色になる。helios の 5 個のファイルは、すべての値が同じときに NaN を渡すが (§2.2)、最初の色になる。公開 API と ABI は変わらない。
+- Phase 3: `XpmTile::height()` が高さを返すようになる (今のタイルでは値は変わらない)。公開ヘッダの `team_graphic.h` と `ball_object.h` の Clang の警告が、利用側のビルドでも出なくなる。公開 API は変わらない。
+- Phase 4: 消した形を呼ぶコードは、コンパイルできなくなる。helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。`WorldModel` の 3 つの関数の記号がなくなるので、ABI が変わる。SOVERSION は変えない (D3)。追従 Issue は作らない (S9)。
+
+## 5. Phase
+
+| # | 作業 | 完了条件 |
+|---|---|---|
+| 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1) | `LD_LIBRARY_PATH` に版の違う librcsc か、同じ版の別の librcsc がある環境で、`find_package` が通り、テスト用に入れたライブラリを読み込んでいることを、テストが確かめる。CMake と Autotools のすべてのテストが、手元と CI で通る |
+| 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2) | `run_test_color_provider` で、1.0 以上の値と +inf で最後の色、0 以下の値と -inf と NaN で最初の色が返ること、`RGBColor` が NaN を 0.0 にすることを確かめる。直す前のソースでは、このテストが失敗する。`thermo_color_test` の出力が変わらない。CMake と Autotools のすべてのテストが、手元と CI で通る |
+| 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3) | Clang と GCC の両方で、警告 0 件でビルドでき、すべてのテストと `check_library_contents.sh` が通る。doxygen の設定に関わる 2 件の警告が出ない。SOVERSION の規則を `docs/versioning.md` に書く。CI の Clang の組を含め、CMake と Autotools のすべてのテストが、手元と CI で通る |
+| 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4) | 消した形が受け付けられないことを、テストの `static_assert` で確かめる。インストールしたファイルに `player_evaluator.h` がない。soccerwindow2、helios-base、helios の `develop` が、変えた librcsc でビルドでき、警告が増えない。CMake と Autotools のすべてのテストと `make distcheck` が、手元と CI で通る |
+
+## 6. テスト
+
+- 新しいテスト: `run_test_color_provider` (Phase 2)。CMake の CTest と、Autotools の `make check` の両方で動かす。
+- 直すテスト: `find_package` (Phase 1)、`run_test_player_predicate` (Phase 4)。
+- 新しい CI の組: `ubuntu-24.04` の CMake のビルドを Clang で行う (Phase 3)。
+- 既存のテスト: CTest、`make check`、`make distcheck`。各 Phase で、両方のビルドを警告 0 件で通す。Phase 3 からは、Clang でも警告 0 件で通す。
+- CI は、各 Phase で workflow_dispatch を使って作業ブランチで動かす。版の job (`check the version`) は、PR で動く。
+- 手元の確かめ: 版の違う librcsc と同じ版の別の librcsc を使った `find_package` (Phase 1)、直す前のソースでの `run_test_color_provider` と `thermo_color_test` の出力の比較 (Phase 2)、Clang のビルドと doxygen の警告 (Phase 3)、利用側の 3 つのリポジトリのビルド (Phase 4)。ユニットテストを手元で動かすには、作業 PC に CppUnit が要る (§3.3)。
+
+## 7. 変更するファイル (見込み)
+
+- Phase 1: `test/BuildTestProject.cmake`、`test/find_package/CMakeLists.txt`・`main.cpp`、`test/CMakeLists.txt`
+- Phase 2: `rcsc/color/gradation_color_provider.h`・`.cpp`、`rcsc/color/rgb_color.h`・`.cpp`、`rcsc/color/test_color_provider.cpp` (新規)、`rcsc/color/CMakeLists.txt`・`Makefile.am`
+- Phase 3: §2.5 の警告の `rcsc/` の 12 個のファイル (`rcsc/coach/coach_audio_sensor.cpp`、`rcsc/common/player_type.cpp`・`team_graphic.h`、`rcsc/formation/formation_parser_v2.cpp`・`v3.cpp`、`rcsc/gz/gzcompressor.cpp`、`rcsc/param/conf_file_parser.cpp`・`ini_parser.cpp`・`rcss_param_parser.cpp`、`rcsc/player/ball_object.h`・`intercept_simulator_self_v17.cpp`・`view_grid_map.cpp`)、`rcsc/geom/test_voronoi_diagram.cpp`、`src/rcgverconv.cpp`・`src/resultprinter.cpp`、`.github/workflows/build.yml`、`Doxyfile.in`、`CMakeLists.txt`、`rcsc/Makefile.am`、`docs/versioning.md`
+- Phase 4: `rcsc/player/player_predicate.h`、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_evaluator.h` (削除)、`rcsc/player/test_player_predicate.cpp`、`rcsc/player/CMakeLists.txt`・`Makefile.am`
+- 文書: `RELEASE_NOTES.md`、`docs/build.md`、`docs/todo.md`
+- PR の前: `VERSION.txt` (`./bump-version.sh`)、`RELEASE_NOTES.md`
+
+## 8. 対象外
+
+- §2.4 で「残す」とした todo の項目。どれも `docs/todo.md` に記録してある。
+- `thermo_color_test` を、色を確かめるテストにすること。PostScript を出力するプログラムのまま残し、色の確かめは `run_test_color_provider` で行う。
+- helios の 5 個のファイルが、すべての値が同じときに 0/0 を渡すこと。helios の計算の側の問題で、Phase 2 の後は最初の色になり、未定義の動作ではなくなる。helios に Issue は作らない。
+- Clang 17 以前、Apple Clang、libc++ でのビルド。CI に組を増やすと時間が延び、手元でも確かめられない。
+- CI で API の文書を作ること。設定に関わる警告は Phase 3 の手元の確かめで見る。説明のない警告は、todo の項目のまま残す。
+- `MAX_PROTOCOL_VERSION` を 20.0 に上げること (D8)。rcssserver 20 は正式にリリースされておらず、develop も版 20 を登録していないので (§2.7、D6)、rcssserver の用意ができてから上げる。`docs/todo.md` に記録した。rcssserver が版 20 を登録するのは、rcssserver のリポジトリの作業である。
+
+## 9. 未決事項
+
+- なし。S14 は D8 で決めた (2026-12-28)。
+
+## 10. 記録
+
+### 2026-12-28: 計画の案を作成した
+
+- 依頼: Issue #158 と #161 に対応し、todo.md の項目のうち同時に対応できるものも、あわせて対応する (D1)。
+- Issue #161 の対象の `test/BuildTestProject.cmake` と `find_package` のテストを調べた (§2.1)。今のテストは、同じ版の別の librcsc を読み込んでも通ることがわかった。
+- Issue #158 の今の動作を、UBSan と `_GLIBCXX_ASSERTIONS` で確かめた (§2.2、`.tmp/plan-color-probe.sh`)。1.0 を超える値と無限大・NaN で、範囲の外の読み出しのほかに、`int` へのあふれがある。helios の 5 個のファイルが、すべての値が同じときに NaN を渡す。
+- todo.md の項目を見直した (§2.4)。LIB-02 の追従 (helios-base、helios) が済んだので、述語の生ポインタの形と `player_evaluator.h` を消す項目に対応する。LIB-01 の計画 Issue が閉じたので、LIB-01 でチェックを入れた 3 項目を消す案にした。
+
+### 2026-12-28: todo の項目の選び方を見直した
+
+- ユーザが作業 PC に doxygen と Clang を入れ、todo の 2 項目に対応することにした (D2)。Clang でのビルドと doxygen を scratchpad で確かめた (§2.5、§2.6、`.tmp/plan-clang-doxygen-probe.sh`)。Clang 18 でもライブラリの中身の検査は通り、警告が 17 か所あった。その 1 つは `XpmTile::height()` の不具合だった。doxygen の設定に関わる警告は、todo のとおりの 2 件だった。
+- ユーザが、SOVERSION は rcssserver のプロトコルの版に対応させていて、librcsc の仕様の変更では変わらないと示した (D3)。todo の SOVERSION の項目は消し、規則を文書に書く (S13)。
+- ユーザが、S5 を Phase 2 に含めると決めた (D4)。
+- Clang と doxygen、SOVERSION の説明を Phase 3 にし、deprecated の API を消す作業を Phase 4 にした (S1)。
+- 計画書のファイル名を、`2026-12-28-00_maintenance-2.md` から `2026-12-28-00_maintenance.md` に変えた。LIB-02 の計画書とは日付で区別できる。ブランチの名前の案も `feature/maintenance` に変えた。
+- 作業 PC に CppUnit がなく、手元ではユニットテストが作られないことがわかった (§2.8)。
+
+この後: ユーザが未決事項 (§9) を決める。その後に、todo.md を直し、計画 ID を振って、計画 Issue と Phase 1〜4 のサブ Issue の案を示す。
+
+### 2026-12-28: 未決事項を決め、todo.md を直した
+
+- ユーザが作業 PC に `libcppunit-dev` と `libstdc++-14-dev` を入れた (§2.8)。Clang での確かめをやり直し、`--gcc-install-dir` なしで、ユニットテストを含む CTest の 35 個すべてが通った。ユニットテストの Clang の警告が 1 か所増え、計 18 か所になった (§2.5)。
+- ユーザが、doxygen の設定を S12 の案のとおりにすると決めた (D5)。
+- ユーザが、SOVERSION は 20 で、`MAX_PROTOCOL_VERSION` の 19.0 が誤りであると示した。rcssserver 20 は正式にリリースされておらず、完全なテストはできない (D6)。`MAX_PROTOCOL_VERSION` の使われ方と、rcssserver の develop と master が登録するプロトコルの版を調べた (§2.7)。どちらも 19 までだった。Phase 3 で 20.0 に直し、librcsc の側をテストで確かめる案にした (S14、§9)。
+- ユーザが、ブランチの名前と todo.md の直し方を案のとおりにすると決めた (D7)。todo.md を §2.4 のとおりに直した。LIB-01 でチェックを入れた 3 項目と、SOVERSION の項目を消し (「利用側から librcsc の版を確かめる仕組み」の節は、項目がなくなったので節ごと消した)、この計画で対応する 4 項目と、doxygen の説明のない警告の項目に書き足した。
+
+この後: S14 を確かめた後に、計画 ID を振って、計画 Issue と Phase 1〜4 のサブ Issue を作る。
+
+### 2026-12-28: 計画を確定した
+
+- ユーザが、`MAX_PROTOCOL_VERSION` はこの計画では直さず、rcssserver の側で版 20 の用意ができてから上げると決めた (D8)。S14 は採らない。Phase 3 から `MAX_PROTOCOL_VERSION` と `run_test_coach_agent` の作業を外し、Phase 3 の名前を「Clang でのビルド、doxygen の設定、SOVERSION の規則」に変えた (§4.3、§4.5、§5〜§8)。未決事項 (§9) はなくなった。
+- `docs/todo.md` に、この計画の節を作り、`MAX_PROTOCOL_VERSION` を 20.0 に上げる項目を足した。上げるときのテストの案 (S14) も、その項目に書いた (§2.4)。
+- 計画 ID を LIB-05 とし、計画 Issue と Phase 1〜4 のサブ Issue を作った (冒頭の表、「Phase と Issue」の表)。ユーザが、`develop` の `55d8094` から `feature/maintenance` を作った (D7)。
+
+この後: ユーザの確認を受けてから、Phase 1 を始める。
