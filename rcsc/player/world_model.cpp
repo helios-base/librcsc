@@ -5643,32 +5643,6 @@ WorldModel::getPlayers( const PlayerPredicate & predicate ) const
 /*!
 
  */
-AbstractPlayerObject::Cont
-WorldModel::getPlayers( const PlayerPredicate * predicate ) const
-{
-    // the predicate is owned and deleted here
-    const std::unique_ptr< const PlayerPredicate > owner( predicate );
-    if ( ! owner ) return AbstractPlayerObject::Cont();
-
-    return getPlayers( *owner );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-AbstractPlayerObject::Cont
-WorldModel::getPlayers( std::shared_ptr< const PlayerPredicate > predicate ) const
-{
-    if ( ! predicate ) return AbstractPlayerObject::Cont();
-
-    return getPlayers( *predicate );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
 void
 WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
                         const PlayerPredicate & predicate ) const
@@ -5680,35 +5654,6 @@ WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
             cont.push_back( p );
         }
     }
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-void
-WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
-                        const PlayerPredicate * predicate ) const
-{
-    // the predicate is owned and deleted here
-    const std::unique_ptr< const PlayerPredicate > owner( predicate );
-    if ( ! owner ) return;
-
-    getPlayers( cont, *owner );
-}
-
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-void
-WorldModel::getPlayers( AbstractPlayerObject::Cont & cont,
-                        std::shared_ptr< const PlayerPredicate > predicate ) const
-{
-    if ( ! predicate ) return;
-
-    getPlayers( cont, *predicate );
 }
 
 /*-------------------------------------------------------------------*/
@@ -5729,32 +5674,6 @@ WorldModel::countPlayer( const PlayerPredicate & predicate ) const
     }
 
     return count;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-size_t
-WorldModel::countPlayer( const PlayerPredicate * predicate ) const
-{
-    // the predicate is owned and deleted here
-    const std::unique_ptr< const PlayerPredicate > owner( predicate );
-    if ( ! owner ) return 0;
-
-    return countPlayer( *owner );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-size_t
-WorldModel::countPlayer( std::shared_ptr< const PlayerPredicate > predicate ) const
-{
-    if ( ! predicate ) return 0;
-
-    return countPlayer( *predicate );
 }
 
 /*-------------------------------------------------------------------*/

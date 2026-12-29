@@ -17,7 +17,7 @@
 | 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | 4.1.2 (2026-12-28) | https://github.com/helios-base/librcsc/issues/163 |
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | 4.2.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/164 |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、D10、S10〜S13) | 4.3.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/165 |
-| 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
+| 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、D11、S7、S8、S9、S19) | 4.4.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/166 |
 | 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、S15〜S18) | — | https://github.com/helios-base/librcsc/issues/167 |
 
 ## 1. 目的と方針
@@ -188,6 +188,7 @@
 | D8 | `MAX_PROTOCOL_VERSION` は、この計画では直さない (S14 は採らない)。rcssserver の側で版 20 の用意ができてから上げる。todo に記録する | 2026-12-28 | 計画の確定 |
 | D9 | Phase 5 を足し、実行時に読み込んだ librcsc の版が、ビルドに使ったヘッダの版と同じかを確かめるインライン関数を `rcsc/version.h` に足す。Phase 1 は librcsc 自身のテストの修正で、利用側 (soccerwindow2、helios-base、helios) で要るのは、実行時の確かめである | 2026-12-29 | Phase 1 の後 |
 | D10 | CI に Clang の組を足す (S11 のとおり)。ユーザが、CI の時間が延びるなら Clang の CI を省きたいと問い、組は並んで動くので、全体の待ち時間はほとんど延びないこと (Phase 2 の CI では、最も長い Autotools の job が 1.8 分、CMake の job が 0.6〜0.8 分) を見て、足すと決めた | 2026-12-29 | Phase 3 の初め |
+| D11 | 述語をポインタで渡す形を、`std::shared_ptr` の形も含めてすべて消し、述語は参照だけで渡すようにする (S7 の「`std::shared_ptr` の形は残す」を変える)。ユーザは、利用側に残っていた、`std::shared_ptr` で述語を渡す呼び出しも消した。helios-base は自身の `PredictState::getPlayers()` (https://github.com/helios-base/helios-base/pull/56 、`develop` の `80f8f9e`)、helios は `PlayerGraph::updateNode()` (https://github.com/helios-base/helios/pull/861 、`develop` の `9196de4`)。利用側の追従 Issue は作らない | 2026-12-29 | Phase 4 の実装の後、コミットの前 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -199,9 +200,9 @@
 | S4 | `convertToColor()` は、初めに値を [0.0, 1.0] に収める。NaN は 0.0 とみなす。区間の番号 `n` の上限を `n_color_range - 1` にする (Issue の案)。割合 `rate` の式は今のままにする | Issue の案 (`n` の上限だけを直す) では、1e10・無限大・NaN で `int` へのあふれが残る (§2.2)。値を先に収めれば、`int` に変換する値は 0 から `n_color_range` 程度に限られる。NaN を最初の色にするのは、0 以下の値と同じ扱いで、helios がすべて同じ値で 0/0 を渡すときに (§2.2)、決まった色を返すため。`rate` の式を変えなければ、[0.0, 1.0) の値の色は今と同じになる |
 | S5 | `RGBColor` のコンストラクタは、成分と alpha の NaN を 0.0 にする (今は `std::clamp` のため NaN のまま持つ) | NaN の成分は、`red8bit()` などの `int` への変換で未定義の動作になる (§2.2)。S4 の後も、`setAlpha()` に NaN を渡すと、`blend()` を通じて alpha が NaN になる。コンストラクタで直せば、`RGBColor` を作るすべての道で防げる |
 | S6 | テストは CppUnit の `run_test_color_provider` (`rcsc/color/test_color_provider.cpp`、新規) にする。テストのプログラムには librcsc をリンクせず、`rcsc/color` のソースを `_GLIBCXX_ASSERTIONS` を付けて直接コンパイルする。CMake の CTest と Autotools の `make check` の両方で動かす | 値 1.0 では、範囲の外から読んだ色に掛ける割合が 0 なので、色を比べるだけでは検出できないことがある (§2.2)。ソースを検査付きでコンパイルすれば、ライブラリのビルドの設定によらず、範囲の外の読み出しでテストが必ず止まる。`rcsc/color` のソースは、ほかのディレクトリに依存しない。Autotools の `thermo_color_test` も、ソースを直接コンパイルしている。`_GLIBCXX_ASSERTIONS` は libstdc++ のマクロで、ほかの標準ライブラリでは効かないが、害もない |
-| S7 | Phase 4 で消すのは、§2.3 の生ポインタの形 (コンストラクタ 15 個と `WorldModel` の関数 3 つ) と `player_evaluator.h` の全体と、それらを確かめるテストにする。参照で受け取る形と `std::shared_ptr` の形は残す | LIB-02 の S7・D7 で決めたとおり、利用側の追従の後に消す。残す形は、LIB-02 で足した置き換え先である |
+| S7 | Phase 4 で消すのは、§2.3 の生ポインタの形 (コンストラクタ 15 個と `WorldModel` の関数 3 つ) と `player_evaluator.h` の全体と、それらを確かめるテストにする。参照で受け取る形と `std::shared_ptr` の形は残す。(2026-12-29、Phase 4: D11 により、`std::shared_ptr` の形と、`ExistNearPlayerPlayerPredicate` の `PlayerPredicate::ConstPtr` を受け取るコンストラクタも消した。S19) | LIB-02 の S7・D7 で決めたとおり、利用側の追従の後に消す。残す形は、LIB-02 で足した置き換え先である |
 | S8 | 消した形を呼ぶコードが、ほかの形に暗黙に変換されて通らないことを、`run_test_player_predicate` の `static_assert` (`std::is_constructible_v` と requires 式) で確かめる | 生ポインタは、`std::shared_ptr` の explicit なコンストラクタには渡らないので、コンパイルのエラーになるはずである。それをテストで固定し、所有を受け取る呼び出しが、気付かないうちに別の形で通るようになるのを防ぐ |
-| S9 | Phase 4 の追従 Issue は作らない。Phase 4 では、soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、変えた librcsc でビルドできることを確かめる | helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。元のクローンは変えない |
+| S9 | Phase 4 の追従 Issue は作らない。Phase 4 では、soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、変えた librcsc でビルドできることを確かめる。(2026-12-29、Phase 4: D11 で消す形を使う呼び出しは、ユーザが helios-base と helios で直したので、追従 Issue は作らないままにする) | helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。元のクローンは変えない |
 | S10 | Clang の警告の 18 か所 (§2.5) を直し、Clang でも警告 0 件にする。使わない変数と関数は消す。`XpmTile::height()` は `M_height` を返すように直す。`gzcompressor.cpp` は宣言と定義の `struct`・`class` をそろえる。`BallObject` はコピーコンストラクタも `= default` で宣言する。ツールの 2 か所には `override` を付ける | CI の Clang の job (S11) で、新しい警告に気付けるように、GCC と同じく 0 件にする。2 か所は公開ヘッダで、利用側を Clang でビルドしたときにも出る。`XpmTile::height()` は不具合で、タイルが 8×8 でなくなると誤った値を返す |
 | S11 | CI に、`ubuntu-24.04` の CMake のビルドを Clang で行う組を足す。`clang` と、Clang が選ぶ GCC の libstdc++ (`libstdc++-14-dev`) を入れ、ユニットテスト、インストールのテスト、`check_library_contents.sh` を動かす。Autotools と `ubuntu-26.04` は GCC だけにする。CMake と Autotools のインストールしたファイルの比較は、GCC の組だけで行う | CMake のビルドで、todo の確かめ (`check_library_contents.sh`) が CI でも続けて行える。組を増やしすぎると CI の時間が延びる。Ubuntu 24.04 の Clang は GCC 14 の場所を選ぶので、libstdc++ がないと作業 PC と同じくリンクできない (§2.5)。インストールしたファイルはコンパイラで変わらない |
 | S12 | `Doxyfile.in` の `OUTPUT_LANGUAGE` を `English` にし、`DOT_GRAPH_MAX_NODES` を 100 にする | 文書のコメントは英語で書いている。日本語の翻訳は Doxygen 1.8.15 から更新されておらず、一部の文はすでに英語になる。`vector_2d.h` を読み込むファイルの図は 65 個のノードで、上限の 50 を超える (§2.6)。100 にすれば、今の図が描け、読み込むファイルが少し増えても収まる |
@@ -211,6 +212,7 @@
 | S16 | 版の大小ではなく、一致を確かめる | SOVERSION は変えず (D3)、ABI は版の間で変わりうる。新しい librcsc でも、ヘッダと版が違えば安全とは限らない (§2.9) |
 | S17 | テスト: `test/check_installed_version.sh` で、インストールした librcsc では true を返すことと、`rcsc::version()` だけを定義した偽の `librcsc.so.<SOVERSION>` を `LD_LIBRARY_PATH` で読み込ませると false を返すことを確かめる。偽のライブラリの確かめは、ライブラリが `librcsc.so` (ELF) のときだけ行う。`test/find_package/main.cpp` の `std::strcmp` での比べを、この関数に置き換える | `check_installed_version.sh` は、CMake の CTest と CI の Autotools の両方で動くので、両方のインストールで、利用側と同じ使い方で確かめられる。偽のライブラリは、利用側で起きる問題 (`LD_LIBRARY_PATH` の別の `librcsc.so.20` を読み込む) と同じ形で、false の場合を自動で確かめられる。前の版の librcsc を作るより軽い。macOS の dylib は名前の決まりが違い、CI でも確かめられないので行わない |
 | S18 | 利用側で使うことは、soccerwindow2、helios-base、helios の追従 Issue で行う。追従は独立した改善なので、Phase 5 の Issue に blocked by を付けるだけにし、計画 Issue のサブ Issue にはしない | この関数を使うかどうか、問題をどう伝えるかは、利用側のリポジトリの作業である (CLAUDE.md の「他のリポジトリとの関係」)。librcsc の変更は追加だけで、追従しなくても利用側は壊れない |
+| S19 | D11 で消すのは、`WorldModel::getPlayers()`・`countPlayer()` の `std::shared_ptr< const PlayerPredicate >` の形 (3 つ) と、`NotPlayerPredicate( ConstPtr )` とする。`NotPlayerPredicate::clone()` は、参照のコンストラクタで子の述語を複製する。`ExistNearPlayerPlayerPredicate` のコンストラクタは、`ConstPtr` の代わりに `const PlayerPredicate &` を受け取り、`clone()` で複製を持つ。`PlayerPredicate::Ptr`・`ConstPtr` の型と、`clone()` が `Ptr` を返すことは変えない (2026-12-29、Phase 4) | `NotPlayerPredicate( ConstPtr )` は `clone()` が使っていたが、子の述語の複製は軽く、非公開のコンストラクタを残すより単純になる。`ExistNearPlayerPlayerPredicate` は述語を受け取るほかの唯一のクラスで、消すだけでは作れなくなるので、合成の述語と同じく参照で受け取る形にする。`clone()` は、述語を複製して持つための仕組みで、述語を渡す形ではない。ユーザが D11 の呼び出しを直した後の利用側の `develop` は、どれも消す形と `ExistNearPlayerPlayerPredicate` を使っていない (4.4.2) |
 
 ### 3.3 Phase の初めに決めること
 
@@ -352,6 +354,26 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - 文書: `docs/build.md` のテストの一覧の `run_test_player_predicate` の行を直す。`RELEASE_NOTES.md` の `## Unreleased` に、消したことと置き換え方を書く。前の版をインストールした場所に上書きでインストールすると、古い `rcsc/player/player_evaluator.h` が残るので、消すように書く。
 - `docs/todo.md`: 「述語の生ポインタの形」と「`player_evaluator.h`」の 2 項目にチェックを入れる。
 - 確かめ方: インストールしたファイルに `player_evaluator.h` がないこと (CMake と Autotools)。soccerwindow2、helios-base、helios の `develop` を scratchpad に写し、一時の prefix にインストールした librcsc でビルドし、変更の前の librcsc と比べて、ビルドが通り、警告が増えないこと (S9、§3.3)。
+- (2026-12-29、実装の後に D11 で足した) `std::shared_ptr` で述語を渡す形も消す。`WorldModel` の 3 つの関数の `std::shared_ptr< const PlayerPredicate >` の形と、`NotPlayerPredicate( ConstPtr )` を消し、`ExistNearPlayerPlayerPredicate` のコンストラクタを参照で受け取る形に変える (S19)。テストの `static_assert` で、`PlayerPredicate::ConstPtr` と `PlayerPredicate::Ptr` を受け付けないことも確かめる。
+
+#### 4.4.2 実装 (2026-12-29)
+
+- `rcsc/player/player_predicate.h`:
+  - `AndPlayerPredicate`・`OrPlayerPredicate` の生ポインタのコンストラクタ (7 つずつ) と、`NotPlayerPredicate` の 1 つを消した (S7)。2012 年の fork のときから、生ポインタのコンストラクタの前に置かれていた `// XXX: implicit_shared_ptr` のコメントも消した。消した形に触れる説明は、ほかに残っていない。
+  - D11 により、`NotPlayerPredicate( ConstPtr )` を消し、`NotPlayerPredicate::clone()` は参照のコンストラクタ (`*M_predicate`) で作るようにした。`ExistNearPlayerPlayerPredicate` のコンストラクタは、`ConstPtr` の代わりに `const PlayerPredicate &` を受け取り、`clone()` で複製を持つようにした。`ExistNearPlayerPlayerPredicate::clone()` も、参照のコンストラクタで作る (S19)。
+- `rcsc/player/world_model.h`・`.cpp`: `getPlayers()` の 2 つと `countPlayer()` の、`const PlayerPredicate *` の形 (3 つ、S7) と `std::shared_ptr< const PlayerPredicate >` の形 (3 つ、D11、S19) を消した。`const PlayerPredicate &` の形だけが残る。
+- `rcsc/player/player_evaluator.h`: ファイルを消し、`rcsc/player/CMakeLists.txt`・`Makefile.am` のインストールするヘッダの一覧から外した。
+- `rcsc/player/test_player_predicate.cpp`: `testDeprecatedComposite` と `testDeprecatedWorldModel` を消し、`static_assert` を足した (S8)。冒頭の説明を直した。
+  - 述語を受け取るクラス (合成の述語と `ExistNearPlayerPlayerPredicate`) は `std::is_constructible_v` で、`const PlayerPredicate *`、派生クラスのポインタ (`new` で作ったものと同じ型)、`PlayerPredicate::ConstPtr`・`Ptr` を受け付けないことを確かめる。`WorldModel` の 3 つの関数は、requires 式の変数テンプレート (`get_players_accepts` など) で、同じ 4 つの型を受け付けないことを確かめる。requires 式は、テンプレートの外では、満たされない要件がコンパイルのエラーになるため。
+  - 計画から決めたこと: 残した形 (参照) を受け付けることも、同じ方法で確かめる。関数の名前の誤りなどで、ポインタの確かめが誤って通るのを防ぐため。`static_assert` は、受け付けないことを確かめる 25 個と、受け付けることを確かめる 7 個の、計 32 個になった。
+  - `testComposite` で `NotPlayerPredicate` の `clone()` も確かめるようにした。`testWorldModel` から `std::shared_ptr` で渡す確かめを消した。`testExistNearPlayer` を足し、`ExistNearPlayerPlayerPredicate` が、渡した述語の複製を持つこと (渡した述語は呼び出し側だけが壊す)、一時オブジェクトを渡せること、`clone()` を確かめる。既定のコンストラクタの `WorldModel` には選手がいないので、結果はどれも false になる。
+  - 使わなくなった `using rcsc::XCoordinateForwardPlayerPredicate;` を消した。
+- 文書: `docs/build.md` のテストの一覧の `run_test_player_predicate` の行を直した。`RELEASE_NOTES.md` に 2 項目 (述語を参照だけで渡すことと置き換え方、`player_evaluator.h` と上書きでインストールしたときに残るファイル) を足した。`docs/todo.md` の 2 項目にチェックを入れた。
+- 確かめたこと (`.tmp/phase4-check.sh`、GCC 13.3.0、Clang 18.1.3、CMake 3.28.3、scratchpad):
+  - 変更の前 (`HEAD`、Phase 3 のコミット) と後の librcsc を CMake (GCC) でビルドし、それぞれ一時の prefix にインストールした。どちらも警告は 0 件だった。インストールしたファイルの違いは `include/rcsc/player/player_evaluator.h` の 1 個だけだった (184 個と 183 個)。
+  - 変更の後の librcsc: GCC と Clang の CMake のビルドで、警告 0 件、CTest の 36 個がすべて通った。Autotools では、警告 0 件、`make check` の 30 個がすべて通り、`make install` で `player_evaluator.h` がインストールされず、`make distcheck` も通った。
+  - 新しい `test_player_predicate.cpp` を変更の前のヘッダでコンパイルすると、32 個の `static_assert` のうち 23 個が失敗した。受け付けないことを確かめる 25 個のうち 22 個 (消した形のすべて) と、`ExistNearPlayerPlayerPredicate` が参照を受け付けることを確かめる 1 個である。残りの 3 個 (`AndPlayerPredicate`・`OrPlayerPredicate` に `ConstPtr` を、`ExistNearPlayerPlayerPredicate` に生ポインタを渡す形) は、変更の前から受け付けられない。ほかのエラーは、`testExistNearPlayer` が参照で作る 2 か所だけだった。変更の後のヘッダでは、`-W -Wall` で警告もなくコンパイルできた。
+  - soccerwindow2 (`develop` の `2b7332a`)、helios-base (`80f8f9e`)、helios (`9196de4`) を、手元のクローンから `git archive` で scratchpad に写し、変更の前と後の librcsc でビルドした。どれも、`librcscConfig.cmake` で一時の prefix の librcsc を見つけ、ビルドが通り、警告はどちらの librcsc でも 0 件だった。helios-base と helios は、ユーザが D11 の呼び出しを直した後の版である (D11)。直す前の helios (`1571f183`) は、変更の後の librcsc では `PlayerGraph::updateNode()` の 1 か所 (`std::shared_ptr` を `getPlayers()` に渡す) がコンパイルできなかった。
 
 ### 4.5 Phase 5: 実行時に読み込んだ librcsc の版を確かめる関数
 
@@ -382,7 +404,7 @@ check_library_version()
 - Phase 1: テストだけの変更で、影響はない。
 - Phase 2: [0.0, 1.0) の値の色は変わらない。1.0 は、丸めの誤差を除いて今と同じ色 (最後の色) を返す。1.0 を超える値、負の大きな値、無限大、NaN は、未定義の動作だったものが、最後の色か最初の色になる。helios の 5 個のファイルは、すべての値が同じときに NaN を渡すが (§2.2)、最初の色になる。公開 API と ABI は変わらない。
 - Phase 3: `XpmTile::height()` が高さを返すようになる (今のタイルでは値は変わらない)。公開ヘッダの `team_graphic.h` と `ball_object.h` の Clang の警告が、利用側のビルドでも出なくなる。公開 API は変わらない。
-- Phase 4: 消した形を呼ぶコードは、コンパイルできなくなる。helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。`WorldModel` の 3 つの関数の記号がなくなるので、ABI が変わる。SOVERSION は変えない (D3)。追従 Issue は作らない (S9)。
+- Phase 4: 消した形を呼ぶコードは、コンパイルできなくなる。helios-base と helios は追従が済み、soccerwindow2 は使っていない (§2.3)。`WorldModel` の 3 つの関数の記号がなくなるので、ABI が変わる。SOVERSION は変えない (D3)。追従 Issue は作らない (S9)。(2026-12-29: D11 により、`std::shared_ptr` で述語を渡す形も消し、`WorldModel` の記号は 6 つなくなる。`ExistNearPlayerPlayerPredicate` に `ConstPtr` を渡すコードもコンパイルできなくなる。helios-base と helios に残っていた呼び出しは、ユーザが直した。直した後の利用側の `develop` は、どれも使っていない。追従 Issue は作らない。4.4.2)
 - Phase 5: 公開ヘッダ `rcsc/version.h` に、インライン関数が 1 つ増え、`<cstring>` を読み込むようになる。ライブラリの記号は変わらない。使うには、この関数を足した版以上の librcsc が要る。soccerwindow2、helios-base、helios で使う作業は、それぞれの追従 Issue (https://github.com/helios-base/soccerwindow2/issues/144 、https://github.com/helios-base/helios-base/issues/55 、https://github.com/helios-base/helios/issues/859 。どれも Phase 5 の Issue に blocked by を付けた) で行う (S18)。追従しなくても、利用側のビルドと動作は変わらない。
 
 ## 5. Phase
@@ -503,3 +525,13 @@ check_library_version()
 - 手元で、CMake の Clang と GCC、Autotools の GCC で警告 0 件、CTest の 36 個と `make check` の 30 個、`check_library_contents.sh`、`make distcheck` が通った。doxygen の設定に関わる警告は出なくなった。Autotools を Clang でビルドすると、libtool のリンクで `-pthread` の警告が 1 件出るが、害はないので `docs/build.md` に書いた (4.3.2)。
 
 この後: Phase 3 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 4 を始める。
+
+### 2026-12-29: Phase 4 を実装した
+
+- ユーザが Phase 3 の完了を確かめ、Phase 4 を始めると決めた。
+- 述語の生ポインタの形 (コンストラクタ 15 個と `WorldModel` の関数 3 つ) と `rcsc/player/player_evaluator.h` を消した (S7)。
+- 実装の後、ユーザが、`std::shared_ptr` の形も含めて、述語をポインタで渡す形をすべて消すと決めた (D11)。helios-base と helios に残っていた `std::shared_ptr` で渡す呼び出しは、ユーザが直して取り込んだ。`WorldModel` の `std::shared_ptr` の形 3 つと `NotPlayerPredicate( ConstPtr )` を消し、`ExistNearPlayerPlayerPredicate` を参照で受け取るようにした (S19)。
+- `run_test_player_predicate` で、ポインタ (生ポインタと `std::shared_ptr`) がどの形でも受け付けられないことと、参照を受け付けることを `static_assert` で確かめるようにした (S8、4.4.2)。
+- 手元で、CMake の GCC と Clang、Autotools で警告 0 件、CTest の 36 個と `make check` の 30 個、`make distcheck` が通った。インストールしたファイルに `player_evaluator.h` はなかった。新しいテストは、変更の前のヘッダでは、消した形を受け付けないことを確かめる 22 個の `static_assert` が失敗した。soccerwindow2 と、ユーザが直した後の helios-base、helios の `develop` は、変更の前と後のどちらの librcsc でも、警告 0 件でビルドできた (S9)。
+
+この後: Phase 4 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 5 を始める。

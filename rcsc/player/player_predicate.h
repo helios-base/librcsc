@@ -113,183 +113,6 @@ public:
         : M_predicates{ ConstPtr( predicates.clone() )... }
       { }
 
-    // XXX: implicit_shared_ptr
-
-    /*!
-      \brief construct with 2 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 2 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-      }
-
-    /*!
-      \brief construct with 3 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 3 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-      }
-
-    /*!
-      \brief construct with 4 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 ,
-                        const PlayerPredicate * p4 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 4 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-      }
-
-    /*!
-      \brief construct with 5 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 ,
-                        const PlayerPredicate * p4 ,
-                        const PlayerPredicate * p5 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 5 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-      }
-
-    /*!
-      \brief construct with 6 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 ,
-                        const PlayerPredicate * p4 ,
-                        const PlayerPredicate * p5 ,
-                        const PlayerPredicate * p6 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 6 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-      }
-
-    /*!
-      \brief construct with 7 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-      \param p7 7th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 ,
-                        const PlayerPredicate * p4 ,
-                        const PlayerPredicate * p5 ,
-                        const PlayerPredicate * p6 ,
-                        const PlayerPredicate * p7 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 7 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-          M_predicates.push_back( ConstPtr( p7 ) );
-      }
-
-    /*!
-      \brief construct with 8 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-      \param p7 7th predicate
-      \param p8 8th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. AndPlayerPredicate( TeammatePlayerPredicate( wm ), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    AndPlayerPredicate( const PlayerPredicate * p1 ,
-                        const PlayerPredicate * p2 ,
-                        const PlayerPredicate * p3 ,
-                        const PlayerPredicate * p4 ,
-                        const PlayerPredicate * p5 ,
-                        const PlayerPredicate * p6 ,
-                        const PlayerPredicate * p7 ,
-                        const PlayerPredicate * p8 )
-        : M_predicates()
-      {
-          M_predicates.reserve( 8 );
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-          M_predicates.push_back( ConstPtr( p7 ) );
-          M_predicates.push_back( ConstPtr( p8 ) );
-      }
-
 private:
     /*!
       \brief construct with children predicates container.
@@ -359,176 +182,6 @@ public:
         : M_predicates{ ConstPtr( predicates.clone() )... }
       { }
 
-    // XXX: implicit_shared_ptr
-
-    /*!
-      \brief construct with 2 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-      }
-
-    /*!
-      \brief construct with 3 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-      }
-
-    /*!
-      \brief construct with 4 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 ,
-                       const PlayerPredicate * p4 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-      }
-
-    /*!
-      \brief construct with 5 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 ,
-                       const PlayerPredicate * p4 ,
-                       const PlayerPredicate * p5 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-      }
-
-    /*!
-      \brief construct with 6 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 ,
-                       const PlayerPredicate * p4 ,
-                       const PlayerPredicate * p5 ,
-                       const PlayerPredicate * p6 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-      }
-
-    /*!
-      \brief construct with 7 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-      \param p7 7th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 ,
-                       const PlayerPredicate * p4 ,
-                       const PlayerPredicate * p5 ,
-                       const PlayerPredicate * p6 ,
-                       const PlayerPredicate * p7 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-          M_predicates.push_back( ConstPtr( p7 ) );
-      }
-
-    /*!
-      \brief construct with 8 predicates. all arguments must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicates by reference.
-      \param p1 1st predicate
-      \param p2 2nd predicate
-      \param p3 3rd predicate
-      \param p4 4th predicate
-      \param p5 5th predicate
-      \param p6 6th predicate
-      \param p7 7th predicate
-      \param p8 8th predicate
-    */
-    [[deprecated( "pass the predicates by reference, e.g. OrPlayerPredicate( GoaliePlayerPredicate(), XCoordinateForwardPlayerPredicate( 0.0 ) )" )]]
-    OrPlayerPredicate( const PlayerPredicate * p1 ,
-                       const PlayerPredicate * p2 ,
-                       const PlayerPredicate * p3 ,
-                       const PlayerPredicate * p4 ,
-                       const PlayerPredicate * p5 ,
-                       const PlayerPredicate * p6 ,
-                       const PlayerPredicate * p7 ,
-                       const PlayerPredicate * p8 )
-        : M_predicates()
-      {
-          M_predicates.push_back( ConstPtr( p1 ) );
-          M_predicates.push_back( ConstPtr( p2 ) );
-          M_predicates.push_back( ConstPtr( p3 ) );
-          M_predicates.push_back( ConstPtr( p4 ) );
-          M_predicates.push_back( ConstPtr( p5 ) );
-          M_predicates.push_back( ConstPtr( p6 ) );
-          M_predicates.push_back( ConstPtr( p7 ) );
-          M_predicates.push_back( ConstPtr( p8 ) );
-      }
-
 private:
     /*!
       \brief construct with children predicates container.
@@ -596,26 +249,6 @@ public:
       { }
 
     /*!
-      \brief construct with the predicate. argument must be a dynamically allocated object.
-      Deprecated: use the constructor taking the predicate by reference.
-      \param predicate pointer to the predicate instance
-    */
-    [[deprecated( "pass the predicate by reference, e.g. NotPlayerPredicate( GoaliePlayerPredicate() )" )]]
-    explicit
-    NotPlayerPredicate( const PlayerPredicate * predicate )
-        : M_predicate( predicate )
-      { }
-
-    /*!
-      \brief construct with the predicate.
-      \param predicate pointer to the predicate instance
-    */
-    explicit
-    NotPlayerPredicate( ConstPtr predicate )
-        : M_predicate( predicate )
-      { }
-
-    /*!
       \brief predicate function
       \param p const reference to the target player object
       \return the locigal "not" result of M_predicate
@@ -631,7 +264,7 @@ public:
      */
     Ptr clone() const
       {
-          return std::make_shared< NotPlayerPredicate >( M_predicate );
+          return std::make_shared< NotPlayerPredicate >( *M_predicate );
       }
 };
 
@@ -1506,16 +1139,18 @@ private:
 
 public:
     /*!
-      \brief constructor
+      \brief constructor, e.g. ExistNearPlayerPlayerPredicate( wm, OpponentPlayerPredicate( wm ), 3.0 ).
+      The predicate is copied by its clone(), so a temporary object can be given.
+      (docs/plan/2026-12-28-00_maintenance.md 4.4, D11)
       \param wm const reference to the WorldModel instance
       \param predicate filter predicate object
       \param threshold distance
     */
     ExistNearPlayerPlayerPredicate( const WorldModel & wm,
-                                    ConstPtr predicate,
+                                    const PlayerPredicate & predicate,
                                     const double & threshold )
         : M_world( wm ),
-          M_predicate( predicate ),
+          M_predicate( predicate.clone() ),
           M_threshold2( threshold * threshold )
       { }
 
@@ -1545,7 +1180,7 @@ public:
     Ptr clone() const
       {
           return std::make_shared< ExistNearPlayerPlayerPredicate >( M_world,
-                                                                     M_predicate->clone(),
+                                                                     *M_predicate,
                                                                      std::sqrt( M_threshold2 ) );
       }
 };

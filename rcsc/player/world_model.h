@@ -1350,22 +1350,6 @@ public:
     AbstractPlayerObject::Cont getPlayers( const PlayerPredicate & predicate ) const;
 
     /*!
-      \brief get the new container of AbstractPlayer matched with the predicate.
-      Deprecated: use getPlayers( const PlayerPredicate & ).
-      \param predicate predicate object for the player condition matching. This have to be a dynamically allocated object.
-      \return container of AbstractPlayer pointer.
-     */
-    [[deprecated( "pass the predicate by reference, e.g. wm.getPlayers( TeammatePlayerPredicate( wm ) )" )]]
-    AbstractPlayerObject::Cont getPlayers( const PlayerPredicate * predicate ) const;
-
-    /*!
-      \brief get the new container of AbstractPlayer matched with the predicate.
-      \param predicate predicate object for the player condition matching.
-      \return container of AbstractPlayer pointer.
-     */
-    AbstractPlayerObject::Cont getPlayers( std::shared_ptr< const PlayerPredicate > predicate ) const;
-
-    /*!
       \brief add the AbstractPlayer matched with the predicate to the container,
       e.g. wm.getPlayers( result, TeammatePlayerPredicate( wm ) ).
       \param result reference to the result variable
@@ -1375,46 +1359,12 @@ public:
                      const PlayerPredicate & predicate ) const;
 
     /*!
-      \brief get the new container of AbstractPlayer matched with the predicate.
-      Deprecated: use getPlayers( AbstractPlayerObject::Cont &, const PlayerPredicate & ).
-      \param result reference to the result variable
-      \param predicate predicate object for the player condition matching. This have to be a dynamically allocated object.
-     */
-    [[deprecated( "pass the predicate by reference, e.g. wm.getPlayers( result, TeammatePlayerPredicate( wm ) )" )]]
-    void getPlayers( AbstractPlayerObject::Cont & result,
-                     const PlayerPredicate * predicate ) const;
-
-    /*!
-      \brief get the new container of AbstractPlayer matched with the predicate.
-      \param result reference to the result variable
-      \param predicate predicate object for the player condition matching.
-     */
-    void getPlayers( AbstractPlayerObject::Cont & result,
-                     std::shared_ptr< const PlayerPredicate > predicate ) const;
-
-    /*!
       \brief get the number of players that satisfy an input predicate,
       e.g. wm.countPlayer( TeammatePlayerPredicate( wm ) ).
       \param predicate predicate object for the player condition matching. A temporary object can be given.
       \return number of players.
      */
     size_t countPlayer( const PlayerPredicate & predicate ) const;
-
-    /*!
-      \brief get the number of players that satisfy an input predicate.
-      Deprecated: use countPlayer( const PlayerPredicate & ).
-      \param predicate predicate predicate object for the player condition matching. This have to be a dynamically allocated object.
-      \return number of players.
-     */
-    [[deprecated( "pass the predicate by reference, e.g. wm.countPlayer( TeammatePlayerPredicate( wm ) )" )]]
-    size_t countPlayer( const PlayerPredicate * predicate ) const;
-
-    /*!
-      \brief get the number of players that satisfy an input predicate.
-      \param predicate predicate predicate object for the player condition matching.
-      \return number of players.
-     */
-    size_t countPlayer( std::shared_ptr< const PlayerPredicate > predicate ) const;
 
     /*!
       \brief get a goalie teammate (include self)

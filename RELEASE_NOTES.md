@@ -14,6 +14,22 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2026-12-29) The player predicates are given only by reference. Removed all the forms taking a player predicate by pointer:
+  - the forms taking a raw pointer, which were deprecated in `20261225.01`: the constructors of `rcsc::AndPlayerPredicate`,
+    `OrPlayerPredicate` and `NotPlayerPredicate` taking `const PlayerPredicate *`,
+    and `rcsc::WorldModel::getPlayers()` and `countPlayer()` taking `const PlayerPredicate *`
+  - the forms taking `std::shared_ptr< const PlayerPredicate >` (`PlayerPredicate::ConstPtr`):
+    the constructor of `rcsc::NotPlayerPredicate`, and `rcsc::WorldModel::getPlayers()` and `countPlayer()`
+  - The constructor of `rcsc::ExistNearPlayerPlayerPredicate` takes the predicate by reference, instead of `PlayerPredicate::ConstPtr`,
+    e.g. `ExistNearPlayerPlayerPredicate( wm, OpponentPlayerPredicate( wm ), 3.0 )`.
+
+  Pass the predicates by reference instead, e.g. `wm.getPlayers( TeammatePlayerPredicate( wm ) )` (see `20261225.01`).
+  If you have a `PlayerPredicate::ConstPtr`, pass `*ptr`. The predicates keep the copies made by `clone()`.
+  A call with `new` or a `std::shared_ptr` does not compile.
+- (2026-12-29) Removed `rcsc/player/player_evaluator.h` (`rcsc::PlayerEvaluator`, its 6 derived classes,
+  and `rcsc::PlayerEvaluatorComparator`), which was deprecated in `20261225.01`. Use a lambda instead (see `20261225.01`).
+  If this librcsc is installed over an older one, the old `include/rcsc/player/player_evaluator.h` remains in the installation directory.
+  Remove it (e.g. `rm ~/.local/include/rcsc/player/player_evaluator.h`), so that it is not included by mistake.
 - (2026-12-29) `rcsc::TeamGraphic::XpmTile::height()` returns the height of the tile. It returned the width,
   which is the same value for the tiles of 8x8 pixels made by librcsc.
 - (2026-12-29) librcsc is built with Clang 18 without warnings. The public headers `rcsc/common/team_graphic.h`
