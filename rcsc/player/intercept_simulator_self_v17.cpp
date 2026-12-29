@@ -1325,7 +1325,6 @@ InterceptSimulatorSelfV17::simulateOmniDashAny( const WorldModel & wm,
                   "===== (simulateOmniDashAny) max_step=%d", max_step );
 #endif
 
-    int success_count = 0;
     for ( int ball_step = 1; ball_step <= max_step; ++ball_step )
     {
         //const Vector2D ball_pos = wm.ball().inertiaPoint( ball_step );
@@ -1418,7 +1417,6 @@ InterceptSimulatorSelfV17::simulateOmniDashAny( const WorldModel & wm,
                                          self_pos,
                                          self_pos.dist( ball_pos ),
                                          stamina_model.stamina() );
-                ++success_count;
 #ifdef DEBUG_PRINT_OMNI_DASH
                 dlog.addText( Logger::INTERCEPT,
                               "[omni]>>> found ball_step=%d self_step=%d", ball_step, step );

@@ -15,7 +15,21 @@ so a program can require "librcsc of this change or later" by the version.
 - The date is the day when the version was raised, so it can be a little earlier than the day of the merge.
 - The integer `YYYYMMDDNN` (e.g. `2027010501`) of `RCSC_VERSION_NUMBER` is made only by removing the dot.
 - The changes of each version are written in [RELEASE_NOTES.md](../RELEASE_NOTES.md).
-- The SOVERSION of `librcsc.so` is not related to the version.
+- The SOVERSION of `librcsc.so` is not related to the version (see [SOVERSION](#soversion)).
+
+## SOVERSION
+
+The SOVERSION of `librcsc.so` (e.g. `20` of `librcsc.so.20`) is the version of the protocol of rcssserver.
+It is changed only for a new version of the protocol, not for the changes of librcsc.
+
+- The ABI of librcsc can change between the versions of librcsc without changing the SOVERSION
+  (e.g. the size of a class). After installing a new librcsc, rebuild the programs that use it.
+- The dynamic linker does not distinguish two librcsc of the same SOVERSION. A program can load another librcsc,
+  e.g. an old one in `LD_LIBRARY_PATH` (see [LD_LIBRARY_PATH](build.md#ld_library_path) in `docs/build.md`).
+  The program can detect it by `rcsc::check_library_version()`
+  (see [Checking the version](build.md#checking-the-version) in `docs/build.md`).
+- To change it, change `LIBRCSC_SOVERSION` in `CMakeLists.txt` and `-version-info` in `rcsc/Makefile.am` together.
+  `-version-info` is `<SOVERSION>:0:0`, so that libtool makes `librcsc.so.<SOVERSION>.0.0` as CMake does.
 
 ## When to raise the version
 

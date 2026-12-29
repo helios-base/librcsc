@@ -80,7 +80,7 @@ ConfFileParser::parse( ParamMap & param_map )
     }
 
     int n_line = 0;
-    int n_params = 0;
+    [[maybe_unused]] int n_params = 0;
     std::string line_buf;
     while ( std::getline( fin, line_buf ) )
     {

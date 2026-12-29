@@ -31,6 +31,7 @@
 #include "rgb_color.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 /*-------------------------------------------------------------------*/
@@ -46,6 +47,18 @@ to_8bit( const double value )
     return std::clamp( static_cast< int >( value * 256 ), 0, 255 );
 }
 
+/*!
+  \brief clamp the value of a component to [0.0, 1.0]. NaN is 0.0, because
+  std::clamp() returns NaN as it is, which is undefined in the conversion to
+  int by to_8bit(). (Issue #158, docs/plan/2026-12-28-00_maintenance.md S5)
+ */
+inline
+double
+clamp_component( const double value )
+{
+    return ( std::isnan( value ) ? 0.0 : std::clamp( value, 0.0, 1.0 ) );
+}
+
 }
 
 namespace rcsc {
@@ -55,10 +68,10 @@ RGBColor::RGBColor( const double r,
                     const double g,
                     const double b,
                     const double a )
-    : M_red( std::clamp( r, 0.0, 1.0 ) ),
-      M_green( std::clamp( g, 0.0, 1.0 ) ),
-      M_blue( std::clamp( b, 0.0, 1.0 ) ),
-      M_alpha( std::clamp( a, 0.0, 1.0 ) )
+    : M_red( clamp_component( r ) ),
+      M_green( clamp_component( g ) ),
+      M_blue( clamp_component( b ) ),
+      M_alpha( clamp_component( a ) )
 {
 
 }

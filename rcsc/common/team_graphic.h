@@ -105,7 +105,7 @@ public:
         */
         int height() const
           {
-              return M_width;
+              return M_height;
           }
 
         /*!

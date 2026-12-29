@@ -21,8 +21,10 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 
 project(librcsc VERSION ${RCSC_VERSION_STRING} LANGUAGES CXX)
 
+# The SOVERSION is the version of the protocol of rcssserver, and is not changed
+# for the changes of librcsc (docs/versioning.md "SOVERSION").
 # NOTE: Update -version-info in rcsc/Makefile.am at the same time.
-set(LIBRCSC_SOVERSION 20) # protocol version
+set(LIBRCSC_SOVERSION 20)
 set(LIBRCSC_BUILDVERSION ${LIBRCSC_SOVERSION}.0.0)
 
 # compiler options: C++20 without the GNU extensions (-std=c++20), as the

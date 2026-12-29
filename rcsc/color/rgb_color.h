@@ -60,12 +60,14 @@ public:
           M_alpha( 1.0 )
     { }
 
-    /*
+    /*!
       \brief constructor from red/green/blue components
       \param r red value
       \param g green value
       \param b blue value
       \param a alpha channel value
+
+      Each value is clamped to [0.0, 1.0]. NaN is 0.0.
     */
     RGBColor( const double r,
               const double g,

@@ -29,12 +29,14 @@
 
 /////////////////////////////////////////////////////////////////////
 
-// The predicates are given by reference (or by std::shared_ptr), and the forms
-// taking a raw pointer, which delete the predicate, are deprecated.
-// (docs/plan/2026-12-21-00_maintenance.md 4.3, S7)
+// The predicates are given only by reference (docs/plan/2026-12-21-00_maintenance.md
+// 4.3, S7). The forms taking a raw pointer, which deleted the predicate, and the
+// forms taking std::shared_ptr were removed (docs/plan/2026-12-28-00_maintenance.md
+// 4.4, S7, D11). The static_assert below checks that a pointer is not accepted by
+// the other forms either, so the old calls with "new" do not compile (S8).
 //
-// The composite predicates copy the given predicates, so temporary objects can
-// be given. The deprecated forms are tested to work as before.
+// The predicates copy the given predicates by clone(), so temporary objects can
+// be given.
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -47,10 +49,12 @@
 #include <cppunit/extensions/HelperMacros.h>
 
 #include <memory>
+#include <type_traits>
 #include <vector>
 
 using rcsc::AbstractPlayerObject;
 using rcsc::AndPlayerPredicate;
+using rcsc::ExistNearPlayerPlayerPredicate;
 using rcsc::NotPlayerPredicate;
 using rcsc::OrPlayerPredicate;
 using rcsc::PlayerPredicate;
@@ -58,7 +62,6 @@ using rcsc::TeammatePlayerPredicate;
 using rcsc::Vector2D;
 using rcsc::WorldModel;
 using rcsc::XCoordinateBackwardPlayerPredicate;
-using rcsc::XCoordinateForwardPlayerPredicate;
 using rcsc::YCoordinatePlusPlayerPredicate;
 
 namespace {
@@ -164,6 +167,67 @@ matched( const AbstractPlayerObject::Cont & cont,
     return result;
 }
 
+//
+// a pointer (a raw pointer or std::shared_ptr) is not accepted by any form (S8, D11).
+// The forms taking a reference are also checked, so that the checks of the
+// pointers do not pass by mistake.
+//
+
+// the predicates taking other predicates
+static_assert( ! std::is_constructible_v< AndPlayerPredicate, const PlayerPredicate *, const PlayerPredicate * > );
+static_assert( ! std::is_constructible_v< AndPlayerPredicate, CountedPredicate *, CountedPredicate *, CountedPredicate * > );
+static_assert( ! std::is_constructible_v< AndPlayerPredicate, PlayerPredicate::ConstPtr, PlayerPredicate::ConstPtr > );
+static_assert( ! std::is_constructible_v< OrPlayerPredicate, const PlayerPredicate *, const PlayerPredicate * > );
+static_assert( ! std::is_constructible_v< OrPlayerPredicate, CountedPredicate *, CountedPredicate *, CountedPredicate * > );
+static_assert( ! std::is_constructible_v< OrPlayerPredicate, PlayerPredicate::ConstPtr, PlayerPredicate::ConstPtr > );
+static_assert( ! std::is_constructible_v< NotPlayerPredicate, const PlayerPredicate * > );
+static_assert( ! std::is_constructible_v< NotPlayerPredicate, CountedPredicate * > );
+static_assert( ! std::is_constructible_v< NotPlayerPredicate, PlayerPredicate::ConstPtr > );
+static_assert( ! std::is_constructible_v< NotPlayerPredicate, PlayerPredicate::Ptr > );
+static_assert( ! std::is_constructible_v< ExistNearPlayerPlayerPredicate, const WorldModel &, const PlayerPredicate *, double > );
+static_assert( ! std::is_constructible_v< ExistNearPlayerPlayerPredicate, const WorldModel &, PlayerPredicate::ConstPtr, double > );
+static_assert( ! std::is_constructible_v< ExistNearPlayerPlayerPredicate, const WorldModel &, PlayerPredicate::Ptr, double > );
+
+static_assert( std::is_constructible_v< AndPlayerPredicate, const CountedPredicate &, const CountedPredicate & > );
+static_assert( std::is_constructible_v< OrPlayerPredicate, const CountedPredicate &, const CountedPredicate & > );
+static_assert( std::is_constructible_v< NotPlayerPredicate, const CountedPredicate & > );
+static_assert( std::is_constructible_v< ExistNearPlayerPlayerPredicate, const WorldModel &, const CountedPredicate &, double > );
+
+// the functions of WorldModel
+template < typename Predicate >
+constexpr bool get_players_accepts = requires( const WorldModel & wm, Predicate predicate ) {
+    wm.getPlayers( predicate );
+};
+
+template < typename Predicate >
+constexpr bool get_players_to_accepts = requires( const WorldModel & wm,
+                                                  AbstractPlayerObject::Cont & result,
+                                                  Predicate predicate ) {
+    wm.getPlayers( result, predicate );
+};
+
+template < typename Predicate >
+constexpr bool count_player_accepts = requires( const WorldModel & wm, Predicate predicate ) {
+    wm.countPlayer( predicate );
+};
+
+static_assert( ! get_players_accepts< const PlayerPredicate * > );
+static_assert( ! get_players_accepts< CountedPredicate * > );
+static_assert( ! get_players_accepts< PlayerPredicate::ConstPtr > );
+static_assert( ! get_players_accepts< PlayerPredicate::Ptr > );
+static_assert( ! get_players_to_accepts< const PlayerPredicate * > );
+static_assert( ! get_players_to_accepts< CountedPredicate * > );
+static_assert( ! get_players_to_accepts< PlayerPredicate::ConstPtr > );
+static_assert( ! get_players_to_accepts< PlayerPredicate::Ptr > );
+static_assert( ! count_player_accepts< const PlayerPredicate * > );
+static_assert( ! count_player_accepts< CountedPredicate * > );
+static_assert( ! count_player_accepts< PlayerPredicate::ConstPtr > );
+static_assert( ! count_player_accepts< PlayerPredicate::Ptr > );
+
+static_assert( get_players_accepts< const CountedPredicate & > );
+static_assert( get_players_to_accepts< const CountedPredicate & > );
+static_assert( count_player_accepts< const CountedPredicate & > );
+
 }
 
 /*-------------------------------------------------------------------*/
@@ -176,9 +240,8 @@ class PlayerPredicateTest
     CPPUNIT_TEST_SUITE( PlayerPredicateTest );
     CPPUNIT_TEST( testComposite );
     CPPUNIT_TEST( testCompositeCopies );
-    CPPUNIT_TEST( testDeprecatedComposite );
     CPPUNIT_TEST( testWorldModel );
-    CPPUNIT_TEST( testDeprecatedWorldModel );
+    CPPUNIT_TEST( testExistNearPlayer );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -215,10 +278,12 @@ public:
           // a composite of composites, and the clones
           const AndPlayerPredicate nested( or2, NotPlayerPredicate( and2 ) );
           const PlayerPredicate::Ptr clone = nested.clone();
+          const PlayerPredicate::Ptr not_clone = not1.clone();
           for ( const AbstractPlayerObject * p : players.cont_ )
           {
               CPPUNIT_ASSERT_EQUAL( or2( *p ) && ! and2( *p ), nested( *p ) );
               CPPUNIT_ASSERT_EQUAL( nested( *p ), ( *clone )( *p ) );
+              CPPUNIT_ASSERT_EQUAL( not1( *p ), ( *not_clone )( *p ) );
           }
       }
 
@@ -245,37 +310,6 @@ public:
           }
       }
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-
-    // the deprecated constructors taking the raw pointers own the predicates as before
-    void testDeprecatedComposite()
-      {
-          const Players players;
-          int destroyed = 0;
-          {
-              const AndPlayerPredicate and2( new CountedPredicate( 0.0, &destroyed ),
-                                             new CountedPredicate( 20.0, &destroyed ) );
-              const OrPlayerPredicate or2( new CountedPredicate( -20.0, &destroyed ),
-                                           new XCoordinateForwardPlayerPredicate( 30.0 ) );
-              const NotPlayerPredicate not1( new CountedPredicate( 0.0, &destroyed ) );
-
-              const AndPlayerPredicate and2_ref( CountedPredicate( 0.0, nullptr ),
-                                                 CountedPredicate( 20.0, nullptr ) );
-              for ( const AbstractPlayerObject * p : players.cont_ )
-              {
-                  CPPUNIT_ASSERT_EQUAL( and2_ref( *p ), and2( *p ) );
-                  CPPUNIT_ASSERT_EQUAL( p->pos().x < -20.0 || 30.0 <= p->pos().x, or2( *p ) );
-                  CPPUNIT_ASSERT_EQUAL( ! ( p->pos().x < 0.0 ), not1( *p ) );
-              }
-              CPPUNIT_ASSERT_EQUAL( 0, destroyed );
-          }
-          // deleted by the composite predicates
-          CPPUNIT_ASSERT_EQUAL( 4, destroyed );
-      }
-
-#pragma GCC diagnostic pop
-
     // WorldModel does not delete the predicate given by reference
     void testWorldModel()
       {
@@ -297,46 +331,35 @@ public:
               CPPUNIT_ASSERT_EQUAL( 0, destroyed );
           }
           CPPUNIT_ASSERT_EQUAL( 1, destroyed );
+      }
 
-          // a shared predicate is deleted by the last owner
-          destroyed = 0;
+    // ExistNearPlayerPlayerPredicate keeps a copy of the given predicate (D11).
+    // The WorldModel made by the default constructor has no player, so no player
+    // exists near any player.
+    void testExistNearPlayer()
+      {
+          const Players players;
+          const WorldModel wm;
+          int destroyed = 0;
+          std::unique_ptr< ExistNearPlayerPlayerPredicate > near;
           {
-              const PlayerPredicate::ConstPtr shared = std::make_shared< CountedPredicate >( 0.0, &destroyed );
-              wm.getPlayers( shared );
-              wm.countPlayer( shared );
-              CPPUNIT_ASSERT_EQUAL( 0, destroyed );
+              const CountedPredicate less0( 0.0, &destroyed );
+              near = std::make_unique< ExistNearPlayerPlayerPredicate >( wm, less0, 100.0 );
+          }
+          // the given predicate is destroyed only by the caller
+          CPPUNIT_ASSERT_EQUAL( 1, destroyed );
+
+          // a temporary object, and the clone
+          const ExistNearPlayerPlayerPredicate near_temporary( wm, CountedPredicate( 0.0, nullptr ), 100.0 );
+          const PlayerPredicate::Ptr clone = near->clone();
+          for ( const AbstractPlayerObject * p : players.cont_ )
+          {
+              CPPUNIT_ASSERT( ! ( *near )( *p ) );
+              CPPUNIT_ASSERT( ! near_temporary( *p ) );
+              CPPUNIT_ASSERT( ! ( *clone )( *p ) );
           }
           CPPUNIT_ASSERT_EQUAL( 1, destroyed );
       }
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-
-    // the deprecated functions taking a raw pointer delete the predicate as before
-    void testDeprecatedWorldModel()
-      {
-          const WorldModel wm;
-          int destroyed = 0;
-
-          CPPUNIT_ASSERT( wm.getPlayers( CountedPredicate( 0.0, nullptr ) )
-                          == wm.getPlayers( new CountedPredicate( 0.0, &destroyed ) ) );
-          CPPUNIT_ASSERT_EQUAL( 1, destroyed );
-
-          AbstractPlayerObject::Cont cont;
-          wm.getPlayers( cont, new CountedPredicate( 0.0, &destroyed ) );
-          CPPUNIT_ASSERT_EQUAL( 2, destroyed );
-
-          CPPUNIT_ASSERT_EQUAL( wm.countPlayer( CountedPredicate( 0.0, nullptr ) ),
-                                wm.countPlayer( new CountedPredicate( 0.0, &destroyed ) ) );
-          CPPUNIT_ASSERT_EQUAL( 3, destroyed );
-
-          // nullptr
-          const PlayerPredicate * null_predicate = nullptr;
-          CPPUNIT_ASSERT( wm.getPlayers( null_predicate ).empty() );
-          CPPUNIT_ASSERT_EQUAL( size_t( 0 ), wm.countPlayer( null_predicate ) );
-      }
-
-#pragma GCC diagnostic pop
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( PlayerPredicateTest );

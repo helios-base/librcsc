@@ -100,7 +100,7 @@ public:
     explicit
     ResultPrinter( const std::string & input_file );
 
-    bool handleEOF();
+    bool handleEOF() override;
 
     bool handleShow( const rcsc::rcg::ShowInfoT & show ) override;
     bool handleMsg( const int time,

@@ -54,7 +54,6 @@ librcsc_playerinclude_HEADERS = \
 	player_command.h \
 	player_agent.h \
 	player_config.h \
-	player_evaluator.h \
 	player_object.h \
 	player_predicate.h \
 	player_state.h \

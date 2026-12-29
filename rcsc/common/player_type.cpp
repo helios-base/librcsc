@@ -510,7 +510,6 @@ PlayerType::parseV8( const char * msg )
 
     M_id = id;
 
-    int n_param = 0;
     while ( *msg != '\0' && *msg != ')' )
     {
         double val = 0.0;
@@ -646,11 +645,7 @@ PlayerType::parseV8( const char * msg )
                       << " ERROR: unsupported parameter name " << name << std::endl;
             break;
         }
-
-        ++n_param;
     }
-
-    //std::cerr << "  read " << n_param << " params" << endl;
 }
 
 /*-------------------------------------------------------------------*/

@@ -50,7 +50,7 @@ namespace rcsc {
   \class GZCompressorImpl
   \brief the implementation of gzip compressor
  */
-class GZCompressor::Impl {
+struct GZCompressor::Impl {
 private:
 #ifdef HAVE_LIBZ
     z_stream M_stream;
@@ -195,7 +195,7 @@ public:
   \class GZDecompressorImpl
   \brief the implementation of gzip decompressor
  */
-class GZDecompressor::Impl {
+struct GZDecompressor::Impl {
 private:
 #ifdef HAVE_LIBZ
     z_stream M_stream;

@@ -9,7 +9,9 @@
 #                      (e.g. no header file is missing in the installation)
 #   find_package       a CMake project can use the installed librcsc by
 #                      find_package(librcsc CONFIG) and librcsc::rcsc, and can
-#                      request the version
+#                      request the version. Its program is run without
+#                      LD_LIBRARY_PATH, and loads the installed librcsc (not
+#                      another librcsc of any version)
 #   installed_tools    the installed tools run without LD_LIBRARY_PATH and use
 #                      librcsc in the same installation (the recorded RPATH)
 #   installed_version  the installed librcsc reports the version in VERSION.txt

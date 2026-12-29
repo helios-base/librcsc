@@ -12,6 +12,50 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20261229.01
+
+- (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time
+  (`rcsc::version()`) is that of the header files used to compile the program (`RCSC_VERSION_STRING`).
+  Call it at the beginning of `main()` to detect another librcsc loaded by the dynamic linker, e.g. an old one in `LD_LIBRARY_PATH`
+  (see "Checking the version" in [docs/build.md](docs/build.md#checking-the-version)).
+  It is an inline function that calls only `rcsc::version()`, so it also detects an old librcsc without this function.
+  To use it, require this version or later when your program is built.
+  The `installed_version` test checks that it returns false with a fake librcsc of another version in `LD_LIBRARY_PATH`.
+- (2026-12-29) The player predicates are given only by reference. Removed all the forms taking a player predicate by pointer:
+  - the forms taking a raw pointer, which were deprecated in `20261225.01`: the constructors of `rcsc::AndPlayerPredicate`,
+    `OrPlayerPredicate` and `NotPlayerPredicate` taking `const PlayerPredicate *`,
+    and `rcsc::WorldModel::getPlayers()` and `countPlayer()` taking `const PlayerPredicate *`
+  - the forms taking `std::shared_ptr< const PlayerPredicate >` (`PlayerPredicate::ConstPtr`):
+    the constructor of `rcsc::NotPlayerPredicate`, and `rcsc::WorldModel::getPlayers()` and `countPlayer()`
+  - The constructor of `rcsc::ExistNearPlayerPlayerPredicate` takes the predicate by reference, instead of `PlayerPredicate::ConstPtr`,
+    e.g. `ExistNearPlayerPlayerPredicate( wm, OpponentPlayerPredicate( wm ), 3.0 )`.
+
+  Pass the predicates by reference instead, e.g. `wm.getPlayers( TeammatePlayerPredicate( wm ) )` (see `20261225.01`).
+  If you have a `PlayerPredicate::ConstPtr`, pass `*ptr`. The predicates keep the copies made by `clone()`.
+  A call with `new` or a `std::shared_ptr` does not compile.
+- (2026-12-29) Removed `rcsc/player/player_evaluator.h` (`rcsc::PlayerEvaluator`, its 6 derived classes,
+  and `rcsc::PlayerEvaluatorComparator`), which was deprecated in `20261225.01`. Use a lambda instead (see `20261225.01`).
+  If this librcsc is installed over an older one, the old `include/rcsc/player/player_evaluator.h` remains in the installation directory.
+  Remove it (e.g. `rm ~/.local/include/rcsc/player/player_evaluator.h`), so that it is not included by mistake.
+- (2026-12-29) `rcsc::TeamGraphic::XpmTile::height()` returns the height of the tile. It returned the width,
+  which is the same value for the tiles of 8x8 pixels made by librcsc.
+- (2026-12-29) librcsc is built with Clang 18 without warnings. The public headers `rcsc/common/team_graphic.h`
+  and `rcsc/player/ball_object.h` no longer cause the warnings of Clang in the programs using librcsc.
+  The CI also builds and tests librcsc with Clang (the CMake build on Ubuntu 24.04).
+- (2026-12-29) The API documents are generated in English (`OUTPUT_LANGUAGE` of `Doxyfile.in`),
+  and the include graphs of up to 100 files are drawn (`DOT_GRAPH_MAX_NODES`, e.g. the graph of `rcsc/geom/vector_2d.h`).
+- (2026-12-29) `rcsc::GradationColorProvider::convertToColor()` (`rcsc::ThermoColorProvider` and `rcsc::GrayScaleProvider`)
+  no longer reads out of its colors at 1.0 (Issue #158).
+  A value greater than 1.0 (including +inf) is the last color, and a value less than 0.0 (including -inf) and NaN are the first color.
+  Before, they gave wrong colors (e.g. black for 1.5 in the thermo colors), and the values far out of the range and NaN were undefined behavior.
+  The colors of the values in [0.0, 1.0) are not changed.
+- (2026-12-29) The constructor of `rcsc::RGBColor` treats NaN in the components and the alpha value as 0.0.
+  NaN was kept, and `name()` and `red8bit()` etc. were undefined behavior.
+- (2026-12-28) The `find_package` test of CTest runs its program without `LD_LIBRARY_PATH`,
+  and checks that the program loads the librcsc installed for the tests (Issue #161).
+  Another librcsc in `LD_LIBRARY_PATH` (e.g. an old one in `~/.local/lib`) was loaded,
+  so the test failed if its version was different, and passed with the wrong library if its version was the same.
+
 ## 20261227.01
 
 - (2026-12-27) `rcsc::Heatmap::setHeaderRange()` specifies the range written in the header of the text,

@@ -82,10 +82,14 @@ public:
     */
    void setAlpha( const double alpha );
 
-    /*
+    /*!
       \brief convert [0.0, 1.0] value to a color
       \param value value to convert, value range should be in [0.0, 1.0].
       \return converted color
+
+      A value out of [0.0, 1.0] is clamped: a value greater than 1.0
+      (including +inf) is the last color, and a value less than 0.0
+      (including -inf) is the first color. NaN is also the first color.
      */
     RGBColor convertToColor( const double value ) const;
 };

@@ -74,24 +74,6 @@ namespace {
 
 inline
 int
-grid_x_index( const double x )
-{
-    int ix = static_cast< int >( std::ceil( ( x + ViewGridMap::PITCH_MAX_X )
-                                            / ViewGridMap::GRID_LENGTH ) );
-    return bound( 0, ix, ViewGridMap::GRID_X_SIZE );
-}
-
-inline
-int
-grid_y_index( const double y )
-{
-    int iy = static_cast< int >( std::ceil( ( y + ViewGridMap::PITCH_MAX_Y )
-                                            / ViewGridMap::GRID_LENGTH ) );
-    return bound( 0, iy, ViewGridMap::GRID_Y_SIZE );
-}
-
-inline
-int
 grid_index( const Vector2D & pos )
 {
     int ix = static_cast< int >( std::ceil( ( pos.x + ViewGridMap::PITCH_MAX_X )
@@ -111,14 +93,6 @@ grid_center( const int ix,
 {
     return Vector2D( ix * ViewGridMap::GRID_LENGTH - ViewGridMap::PITCH_MAX_X,
                      iy * ViewGridMap::GRID_LENGTH - ViewGridMap::PITCH_MAX_Y );
-}
-
-inline
-Vector2D
-grid_center( const int idx )
-{
-    return grid_center( idx / ViewGridMap::GRID_Y_SIZE,
-                        idx % ViewGridMap::GRID_Y_SIZE );
 }
 
 }

@@ -33,6 +33,7 @@ The installed header files require C++20, so the programs using librcsc have to 
 
 librcsc is tested by GitHub Actions on Ubuntu 24.04 (GCC 13.3, CMake 3.31, Boost 1.83)
 and Ubuntu 26.04 (GCC 15.2, CMake 4.5, Boost 1.90) with both CMake and Autotools.
+The CMake build is also tested with Clang 18 on Ubuntu 24.04.
 
 ## Installing the dependencies on Ubuntu
 
@@ -46,6 +47,22 @@ sudo apt install libcppunit-dev                 # for the unit tests
 sudo apt install autoconf automake libtool      # for the Autotools build
 sudo apt install doxygen graphviz               # for the API documents
 ```
+
+To build with Clang, install it, and set `CXX` when librcsc is configured.
+For CMake, use a new build directory, because the compiler of a configured directory is not changed.
+
+```
+sudo apt install clang
+CXX=clang++ BUILD_DIR=build-clang ./cmake-helper.sh build    # CMake
+CXX=clang++ ./configure                                      # Autotools
+```
+
+Clang uses the libstdc++ of the newest GCC found in `/usr/lib/gcc/x86_64-linux-gnu/`
+(`clang++ -v` shows it as `Selected GCC installation`).
+On Ubuntu 24.04, Clang 18 may select GCC 14, whose libstdc++ is not installed with Clang.
+If the linking fails with `cannot find -lstdc++`, install it (`sudo apt install libstdc++-14-dev`).
+In the Autotools build, Clang warns `argument unused during compilation: '-pthread'` once when libtool links `librcsc.so`
+(libtool links it with `-nostdlib`). It is harmless: the library is linked with the same libraries as GCC.
 
 ## Building with CMake (recommended)
 
@@ -193,6 +210,7 @@ The tests of the CMake build are:
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, truncated gzip files, and a directory) (CppUnit) |
 | `run_test_gzfstream` | the unit test of `rcsc::gzofstream` and `rcsc::gzifstream` in `rcsc/gz` (e.g. the result of `close()`) (CppUnit) |
 | `run_test_param_map` | the unit test of the options of `rcsc::ParamMap` in `rcsc/param` (e.g. the same option given more than once) (CppUnit) |
+| `run_test_color_provider` | the unit test of `rcsc::GradationColorProvider` and `rcsc::RGBColor` in `rcsc/color` (e.g. the colors of the values out of [0.0, 1.0] and NaN). The sources of `rcsc/color` are compiled into the test with `_GLIBCXX_ASSERTIONS`, so that reading out of the colors stops the test (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the range in the header, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_logger` | the unit test of the heatmaps written by `rcsc::Logger::addHeatmap()` in `rcsc/common`, with a file in the temporary directory (CppUnit) |
@@ -201,20 +219,21 @@ The tests of the CMake build are:
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
 | `run_test_coach_debug_client` | the unit test of the shapes written by `rcsc::CoachDebugClient` in `rcsc/coach`, with a UDP socket on 127.0.0.1 as the debug server (CppUnit) |
-| `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects), and the deprecated forms taking a raw pointer (CppUnit) |
+| `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects). It also checks at compile time that a pointer to a predicate (a raw pointer or `std::shared_ptr`) is not accepted (CppUnit) |
 | `run_test_debug_client` | the unit test of the shapes and the heatmaps written by `rcsc::DebugClient` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
-| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found |
+| `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found. Its program is run without `LD_LIBRARY_PATH`, and checks that it loads the installed librcsc (the file found by `find_package()`), not another librcsc of any version |
 | `installed_tools` | the installed tools run without `LD_LIBRARY_PATH` and use librcsc in the same installation (the recorded library path) |
-| `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config |
+| `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config. `rcsc::check_library_version()` returns true with the installed librcsc, and false with a fake librcsc of another version and the same SOVERSION in `LD_LIBRARY_PATH` (only for an ELF `librcsc.so`, with `readelf`) |
 | `version_scripts` | `bump-version.sh` and `test/check_version_bump.sh`, which raise and check the version (see [versioning.md](versioning.md)), in a temporary git repository (skipped without git) |
 
 - The unit tests need CppUnit, which is found by pkg-config.
   Without CppUnit, they are not built (the configure output shows `unit tests: OFF`), and the other tests are run.
 - The unit tests are run with `LD_LIBRARY_PATH` set to the library directory in the build tree,
   so they test the built librcsc even if `LD_LIBRARY_PATH` contains an installed librcsc (e.g. `~/.local/lib`).
+  The tests of the installation (`find_package`, `installed_tools` and `installed_version`) run their programs without `LD_LIBRARY_PATH`.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.
 - `-DBUILD_TESTING=OFF` disables all the tests.
 
@@ -443,6 +462,36 @@ pkg-config --atleast-version=20261225.01 librcsc
 
 At run time, `rcsc::version()` returns the version of `librcsc.so` that is really loaded.
 If it differs from `RCSC_VERSION_STRING`, your program was compiled with the header files of another version.
+The file name of the library (`librcsc.so.20`) does not change with the version of librcsc ([SOVERSION](versioning.md#soversion)),
+so your program may load another librcsc, e.g. an old one in `LD_LIBRARY_PATH`,
+and then it may work wrongly without an error (e.g. if the size of a class is changed).
+`rcsc::check_library_version()` of `rcsc/version.h` compares the two versions. Call it at the beginning of `main()`:
+
+```cpp
+#include <rcsc/version.h>
+#include <iostream>
+
+int
+main()
+{
+    if ( ! rcsc::check_library_version() )
+    {
+        std::cerr << "librcsc " << rcsc::version() << " is loaded, but this program"
+                  << " is compiled with librcsc " << RCSC_VERSION_STRING << std::endl;
+        return 1;
+    }
+    // ...
+}
+```
+
+- It is an inline function, so `RCSC_VERSION_STRING` in it is the version of the header files used to compile your program.
+  It calls only `rcsc::version()`, which every librcsc has, so it also detects an old librcsc that does not have this function.
+- It was added in the version whose item in [RELEASE_NOTES.md](../RELEASE_NOTES.md) describes it.
+  Require that version or later when your program is built (see above).
+- It checks that the versions are equal, not that the loaded librcsc is new enough.
+  Do not accept a newer librcsc at run time: the ABI can change between the versions without changing the SOVERSION.
+  Check the required version when your program is built, as above. Then the loaded librcsc, which is the same version
+  as the header files, is also the required version or later.
 
 ### LD_LIBRARY_PATH
 
@@ -462,6 +511,7 @@ librcscenv ./your_program
 The tools of librcsc and soccerwindow2 record the library path, so `LD_LIBRARY_PATH` is not needed for them.
 Note that `LD_LIBRARY_PATH` is searched before the recorded library path (RUNPATH).
 Do not leave the directory of another (e.g. old) librcsc in `LD_LIBRARY_PATH`.
+Your program can detect such a librcsc by `rcsc::check_library_version()` (see [Checking the version](#checking-the-version)).
 
 ## Generating the API documents
 
@@ -479,8 +529,7 @@ make doc                               # Autotools: generated in doc
 - The API documents are not generated by the normal build. `make clean-doc` removes them in the Autotools build;
   in the CMake build, remove `build/doc`.
 - The bundled simdjson (`rcsc/rcg/simdjson`) is not documented (`EXCLUDE` of `Doxyfile.in`).
-  Doxygen 1.9.8 warns only about the members without documents (`is not documented`, about 1300),
-  the output language (Japanese), and the size of an include graph.
+  Doxygen 1.9.8 warns only about the members without documents (`is not documented`, about 1400).
 
 ## Example programs
 

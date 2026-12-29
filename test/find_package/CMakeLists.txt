@@ -4,6 +4,10 @@
 # This project is built and run by the "find_package" test of librcsc, with
 # CMAKE_PREFIX_PATH set to the installation for the tests.
 #
+# The program checks that it loads the library file of librcsc::rcsc, not
+# another librcsc (e.g. one in LD_LIBRARY_PATH). (Issue #161,
+# docs/plan/2026-12-28-00_maintenance.md S3)
+#
 # Optional variables:
 #   EXPECTED_LIBRCSC_DIR  the directory where librcscConfig.cmake must be found
 #                         (to check that no other installation is used)
@@ -44,7 +48,11 @@ if(EXPECTED_LIBRCSC_DIR)
 endif()
 
 add_executable(find_package_test main.cpp)
-target_link_libraries(find_package_test PRIVATE librcsc::rcsc)
+# dladdr() needs libdl before glibc 2.34
+target_link_libraries(find_package_test PRIVATE librcsc::rcsc ${CMAKE_DL_LIBS})
+target_compile_definitions(find_package_test PRIVATE
+  LIBRCSC_EXPECTED_LIBRARY="$<TARGET_FILE:librcsc::rcsc>"
+  )
 if(EXPECTED_VERSION)
   string(REPLACE "." "" expected_version_number "${EXPECTED_VERSION}")
   target_compile_definitions(find_package_test PRIVATE
