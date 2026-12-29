@@ -14,6 +14,13 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2026-12-29) `rcsc::TeamGraphic::XpmTile::height()` returns the height of the tile. It returned the width,
+  which is the same value for the tiles of 8x8 pixels made by librcsc.
+- (2026-12-29) librcsc is built with Clang 18 without warnings. The public headers `rcsc/common/team_graphic.h`
+  and `rcsc/player/ball_object.h` no longer cause the warnings of Clang in the programs using librcsc.
+  The CI also builds and tests librcsc with Clang (the CMake build on Ubuntu 24.04).
+- (2026-12-29) The API documents are generated in English (`OUTPUT_LANGUAGE` of `Doxyfile.in`),
+  and the include graphs of up to 100 files are drawn (`DOT_GRAPH_MAX_NODES`, e.g. the graph of `rcsc/geom/vector_2d.h`).
 - (2026-12-29) `rcsc::GradationColorProvider::convertToColor()` (`rcsc::ThermoColorProvider` and `rcsc::GrayScaleProvider`)
   no longer reads out of its colors at 1.0 (Issue #158).
   A value greater than 1.0 (including +inf) is the last color, and a value less than 0.0 (including -inf) and NaN are the first color.

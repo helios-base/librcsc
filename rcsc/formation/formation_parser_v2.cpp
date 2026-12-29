@@ -235,12 +235,10 @@ FormationParserV2::parseDataHeader( std::istream & is,
                                     int * data_size )
 {
     std::string line;
-    int n_line = 0;
 
     // read data header
     while ( detail::getline( is, line ) )
     {
-        ++n_line;
         if ( line.empty()
              || line[0] == '#'
              || line.starts_with( "//" ) )

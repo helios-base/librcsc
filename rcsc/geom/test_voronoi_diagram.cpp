@@ -188,7 +188,7 @@ VoronoiDiagramTest::testVoronoi()
     //
     // check points
     //
-    int n_points = 0;
+    [[maybe_unused]] int n_points = 0;
     for ( [[maybe_unused]] const Vector2D & p : v.vertices() )
     {
         n_points ++;

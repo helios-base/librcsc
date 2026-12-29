@@ -295,7 +295,6 @@ CoachAudioSensor::parseTeammateMessage( const HearMessage & message )
 
     const char * msg = message.str_.c_str();
 
-    int n_parsed = 0;
     while ( *msg != '\0' )
     {
         int len = 0;
@@ -318,7 +317,6 @@ CoachAudioSensor::parseTeammateMessage( const HearMessage & message )
             return;
         }
 
-        ++n_parsed;
         msg += len;
     }
 

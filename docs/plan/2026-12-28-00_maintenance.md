@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | 4.1.2 (2026-12-28) | https://github.com/helios-base/librcsc/issues/163 |
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | 4.2.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/164 |
-| 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、S10〜S13) | — | https://github.com/helios-base/librcsc/issues/165 |
+| 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、D10、S10〜S13) | 4.3.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/165 |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
 | 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、S15〜S18) | — | https://github.com/helios-base/librcsc/issues/167 |
 
@@ -187,6 +187,7 @@
 | D7 | ブランチは `feature/maintenance` とする。`docs/todo.md` は §2.4 のとおりに直す | 2026-12-28 | 計画の確認 |
 | D8 | `MAX_PROTOCOL_VERSION` は、この計画では直さない (S14 は採らない)。rcssserver の側で版 20 の用意ができてから上げる。todo に記録する | 2026-12-28 | 計画の確定 |
 | D9 | Phase 5 を足し、実行時に読み込んだ librcsc の版が、ビルドに使ったヘッダの版と同じかを確かめるインライン関数を `rcsc/version.h` に足す。Phase 1 は librcsc 自身のテストの修正で、利用側 (soccerwindow2、helios-base、helios) で要るのは、実行時の確かめである | 2026-12-29 | Phase 1 の後 |
+| D10 | CI に Clang の組を足す (S11 のとおり)。ユーザが、CI の時間が延びるなら Clang の CI を省きたいと問い、組は並んで動くので、全体の待ち時間はほとんど延びないこと (Phase 2 の CI では、最も長い Autotools の job が 1.8 分、CMake の job が 0.6〜0.8 分) を見て、足すと決めた | 2026-12-29 | Phase 3 の初め |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -318,6 +319,27 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - 文書: `docs/build.md` に、Clang でのビルドの注意 (Ubuntu 24.04 では、Clang が選ぶ GCC の libstdc++ が要る) を書く。`RELEASE_NOTES.md` の `## Unreleased` に、`XpmTile::height()` の修正、Clang の警告、CI の Clang の組、doxygen の設定を書く。
 - `docs/todo.md`: 「doxygen の設定に関わる 2 件の警告」と「Clang でのビルドの確かめ」の 2 項目にチェックを入れる。
 - 確かめ方: Clang (手元) で、警告 0 件、すべてのテスト、`check_library_contents.sh`。GCC で、警告 0 件とすべてのテスト。`make doc` (Autotools) と `doc` の target (CMake) で、設定に関わる 2 件の警告が出ず、`vector_2d.h` の図が作られる。CI の Clang の組が通る。
+
+#### 4.3.2 実装 (2026-12-29)
+
+- Clang の警告 (S10): §2.5 の 18 か所を直した。
+  - 数えるだけで使わない変数のうち、ほかで使っていない 5 か所を消した: `coach_audio_sensor.cpp` の `n_parsed`、`player_type.cpp` の `n_param` (コメントにした出力の行も消した)、`formation_parser_v2.cpp`・`v3.cpp` の `parseDataHeader()` の `n_line`、`intercept_simulator_self_v17.cpp` の `simulateOmniDashAny()` の `success_count` (同じファイルのほかの関数の `success_count` は使っているので変えていない)。
+  - 計画から決めたこと: `conf_file_parser.cpp`・`ini_parser.cpp`・`rcss_param_parser.cpp` の `n_params` と、`test_voronoi_diagram.cpp` の `n_points` は、`DEBUG`・`DEBUG_PRINT` を定義したときの出力で使うので、消さずに `[[maybe_unused]]` を付けた。4.3.1 の「数をほかで使っていないことを確かめてから消す」で、ほかで使っていた場合にあたる。
+  - `view_grid_map.cpp`: `grid_x_index()`・`grid_y_index()` と、番号から中心を返す `grid_center( int )` を消した。コンストラクタが使う `grid_center( int, int )` は残した。
+  - `team_graphic.h`: `XpmTile::height()` が `M_height` を返すようにした。
+  - `gzcompressor.cpp`: `GZCompressor::Impl` と `GZDecompressor::Impl` を、ヘッダの宣言と同じく `struct` で定義した。メンバの公開・非公開は、明示した `private:`・`public:` のままで変わらない。
+  - `ball_object.h`: コピーコンストラクタを `= default` で宣言し、コメントにしていた `= delete` の宣言を消した。
+  - `src/rcgverconv.cpp` の `handleShow()` と `src/resultprinter.cpp` の `handleEOF()` に `override` を付けた。
+- CI (S11、D10): `.github/workflows/build.yml` の matrix に `compiler: [ gcc ]` を足し、`include` で `ubuntu-24.04` / `cmake` / `clang` の組を足した。job の環境変数 `CXX` を、Clang の組では `clang++`、GCC の組では空にした (CMake と configure は、空の `CXX` を使わない)。Clang の組では `clang` と `libstdc++-14-dev` を入れ、`update-ccache-symlinks` で `/usr/lib/ccache` の `clang++` のリンクを作り直し、`clang++ --version` を表示する。job の名前、パッケージと ccache のキャッシュの鍵、成果物の名前に `compiler` を入れた。インストールしたファイルの一覧は GCC の組だけが上げ、`compare` の job は `-cmake-gcc` と `-autotools-gcc` の一覧を比べる。`develop` と `master` には、job の名前で指定した必須のチェックがない (GitHub の API で確かめた) ので、名前を変えても影響はない。
+- doxygen (S12): `Doxyfile.in` の `OUTPUT_LANGUAGE` を `English`、`DOT_GRAPH_MAX_NODES` を 100 にし、それぞれに理由のコメントを書いた。
+- SOVERSION (S13): `docs/versioning.md` に「SOVERSION」の節を足した (rcssserver のプロトコルの版であること、librcsc の変更では変えないこと、ABI は版の間で変わりうるので利用側を作り直すこと、同じ SOVERSION の別の librcsc を読み込みうること、変えるときの 2 か所)。`CMakeLists.txt` の `LIBRCSC_SOVERSION` と `rcsc/Makefile.am` の `-version-info` のコメントから、その節を指した。`rcsc/Makefile.am` の libtool の一般の手順のコメントを消した。
+- 文書: `docs/build.md` に、Clang でのビルドの手順と注意 (Clang が選ぶ GCC の libstdc++、Autotools の `-pthread` の警告)、CI の Clang の組を書き、文書の生成の節の警告の説明を直した。`RELEASE_NOTES.md` に 3 項目 (`XpmTile::height()`、Clang の警告と CI、doxygen の設定) を足した。`docs/todo.md` の 2 項目にチェックを入れた。
+- 確かめたこと (`.tmp/phase3-check.sh`、GCC 13.3.0、Clang 18.1.3、CMake 3.28.3、Doxygen 1.9.8、Graphviz 2.43.0、CppUnit 1.15.1、scratchpad):
+  - CMake (Clang、例のプログラムを含む): 警告 0 件。`check_cxx_standard.sh`、`check_library_contents.sh` が通り、CTest の 36 個がすべて通った。
+  - CMake (GCC、例のプログラムを含む): 警告 0 件。同じく `check_cxx_standard.sh`、`check_library_contents.sh`、CTest の 36 個が通った。
+  - doxygen (CMake の `doc` の target と Autotools の `make doc`): 警告は 1406 件で、すべて説明のないもの (`is not documented`) だった。設定に関わる 2 件の警告は出ず、`vector_2d.h` を読み込むファイルの図 (`vector__2d_8h__dep__incl.png`) が作られ、文書は英語 (`Main Page`) になった。§2.6 の 1401 件からの差は、Phase 2 で足した `test_color_provider.cpp` の 9 件と、Phase 2 で説明を `/*!` にした `convertToColor()` と `RGBColor` のコンストラクタの 4 件の減りで、Phase 3 の変更による差はない。
+  - Autotools (GCC、例のプログラムを含む): 警告 0 件。`make check` の 30 個がすべて通り、`make distcheck` も通った。ライブラリは `librcsc.so.20.0.0` で、CMake と同じ。
+  - Autotools (Clang、`CXX="ccache clang++"`): ソースのコンパイルの警告は 0 件で、`make check` の 30 個がすべて通った。libtool が `librcsc.la` を `-nostdlib` でリンクするため、`clang++: warning: argument unused during compilation: '-pthread'` が 1 件出た。リンクされたライブラリ (`readelf -d` の `NEEDED`) は GCC のビルドと同じで、害はないので直さず、`docs/build.md` に書いた。CI では Autotools を Clang でビルドしない (S11)。
 
 ### 4.4 Phase 4: 述語の生ポインタの形と `PlayerEvaluator` を消す
 
@@ -472,3 +494,12 @@ check_library_version()
 - `thermo_color_test` の出力が変わらないことを確かめた。CTest の 36 個、`make check` の 30 個、`make distcheck` が通った。
 
 この後: Phase 2 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 3 を始める。
+
+### 2026-12-29: Phase 3 を実装した
+
+- ユーザが Phase 2 の完了を確かめ、Phase 3 を始めると決めた。ユーザが、CI の時間が延びるなら Clang の CI を省きたいと問い、待ち時間はほとんど延びないことを見て、足すと決めた (D10)。
+- Clang の警告の 18 か所を直した (S10)。数えるだけの変数のうち、デバッグの出力で使う 4 か所は `[[maybe_unused]]` を付けて残した (4.3.2)。`XpmTile::height()` の不具合を直した。
+- CI に `ubuntu-24.04` / `cmake` / `clang` の組を足した (S11)。`Doxyfile.in` の 2 つの設定を変えた (S12)。SOVERSION の規則を `docs/versioning.md` に書いた (S13)。todo の 2 項目にチェックを入れた。
+- 手元で、CMake の Clang と GCC、Autotools の GCC で警告 0 件、CTest の 36 個と `make check` の 30 個、`check_library_contents.sh`、`make distcheck` が通った。doxygen の設定に関わる警告は出なくなった。Autotools を Clang でビルドすると、libtool のリンクで `-pthread` の警告が 1 件出るが、害はないので `docs/build.md` に書いた (4.3.2)。
+
+この後: Phase 3 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 4 を始める。

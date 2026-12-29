@@ -73,7 +73,7 @@ RCSSParamParser::parse( ParamMap & param_map )
         return false;
     }
 
-    int n_params = 0;
+    [[maybe_unused]] int n_params = 0;
     for ( const StrPairVec::value_type & name_value : M_str_pairs )
     {
         // get parameter entry from map

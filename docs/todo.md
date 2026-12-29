@@ -46,10 +46,12 @@
   - (2026-12-21) この計画の Phase 1 では、`rcsc/net` の公開 API を変えないため、`OnlineClient` が送り先を持つ形にし、`UDPSocket` の送り先 (`M_peer_address`) は初期化の送り先のまま残した。送り先を 2 か所で持つように見えるが、asio のソケットは接続しなければ相手を持たないため、置き換えれば解消する。受け取るたびに `HostAddress` (pimpl) を確保することもなくなる。
   - (2026-12-21) 参考: rcssserver (develop `9029fb5`) の `src/client.cpp` (rcssclient) は asio で、ソケットを接続せず、送り先の endpoint をクライアントが持つ。ただし、送り元が初期化のポートでも送り先を替える。
 - [ ] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
-- [ ] (2026-12-23) doxygen の設定に関わる 2 件の警告。出力の言語 (`OUTPUT_LANGUAGE = Japanese`) の翻訳が古いこと (Doxygen 1.9.8) と、`vector_2d.h` を読み込む図のノードの数が上限 (`DOT_GRAPH_MAX_NODES = 50`) を超えること。言語を英語にするか、上限を上げるかを決める。(D13、4.5.2)
+- [x] (2026-12-23) doxygen の設定に関わる 2 件の警告。出力の言語 (`OUTPUT_LANGUAGE = Japanese`) の翻訳が古いこと (Doxygen 1.9.8) と、`vector_2d.h` を読み込む図のノードの数が上限 (`DOT_GRAPH_MAX_NODES = 50`) を超えること。言語を英語にするか、上限を上げるかを決める。(D13、4.5.2)
   - (2026-12-28) 出力の言語を英語にし、上限を 100 にする (`vector_2d.h` の図は 65 個のノード)。`docs/plan/2026-12-28-00_maintenance.md` の Phase 3 で対応する。(S12、2.6)
-- [ ] (2026-12-21) Clang で librcsc をビルドし、Phase 2 の変更が効くことを確かめる。`-fmacro-prefix-map` の 2 つの対応の順 (古い Clang は長い接頭辞を、新しい Clang は後の対応を使うはず)、`parser_simdjson.cpp` の `#pragma GCC visibility` と `simdjson.cpp` の `-fvisibility=hidden` を、`test/check_library_contents.sh` で確かめる。Clang は手元にも CI にもなく、確かめていない。CI に Clang の job を足すことも考える。(4.2.2)
+  - (2026-12-29) `docs/plan/2026-12-28-00_maintenance.md` の Phase 3 で対応した。2 件の警告は出なくなった。(4.3.2)
+- [x] (2026-12-21) Clang で librcsc をビルドし、Phase 2 の変更が効くことを確かめる。`-fmacro-prefix-map` の 2 つの対応の順 (古い Clang は長い接頭辞を、新しい Clang は後の対応を使うはず)、`parser_simdjson.cpp` の `#pragma GCC visibility` と `simdjson.cpp` の `-fvisibility=hidden` を、`test/check_library_contents.sh` で確かめる。Clang は手元にも CI にもなく、確かめていない。CI に Clang の job を足すことも考える。(4.2.2)
   - (2026-12-28) Clang 18.1.3 (Ubuntu 24.04) で CMake のビルドを確かめ、`test/check_library_contents.sh` が通った。Clang 17 以前は確かめていない。Clang の警告が 18 か所あった (ユニットテストの 1 か所を含む)。`docs/plan/2026-12-28-00_maintenance.md` の Phase 3 で、警告を直し、CI に Clang の組を足す。(S10、S11、2.5)
+  - (2026-12-29) `docs/plan/2026-12-28-00_maintenance.md` の Phase 3 で、警告を直し、CI に Clang の組 (`ubuntu-24.04` の CMake) を足した。`check_library_contents.sh` は CI でも Clang のビルドに対して動く。(4.3.2)
 
 ## ヒートマップの形式の読み書きと、Logger・DebugClient からの書き出し (`docs/plan/2026-12-26-00_heatmap.md`)
 

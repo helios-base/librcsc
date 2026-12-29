@@ -96,7 +96,7 @@ IniParser::parse( ParamMap & param_map )
         section = &( it->second );
     }
 
-    std::size_t n_params = 0;
+    [[maybe_unused]] std::size_t n_params = 0;
     for ( const auto & entry : *section )
     {
         const std::string & name_str = entry.first;

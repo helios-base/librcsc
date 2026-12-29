@@ -99,14 +99,16 @@ private:
     double M_dist_from_self; //!< estimated distance from self
     AngleDeg M_angle_from_self; //!< estimated global angle from self
 
-    // not used
-    // BallObject( const BallObject & ball ) = delete;
-
 public:
     /*!
       \brief constructor. initialize member variables
     */
     BallObject();
+
+    /*!
+      \brief copy constructor
+     */
+    BallObject( const BallObject & ball ) = default;
 
     /*!
       \brief substitition operator

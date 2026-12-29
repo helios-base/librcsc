@@ -38,7 +38,7 @@ jobs:
         run: test/check_version_bump.sh "$BASE"
 
   build:
-    name: ${{ matrix.os }} / ${{ matrix.build }}
+    name: ${{ matrix.os }} / ${{ matrix.build }} / ${{ matrix.compiler }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -46,6 +46,14 @@ jobs:
         # ubuntu-26.04 has Boost 1.90, in which the Boost.System library was removed.
         os: [ ubuntu-24.04, ubuntu-26.04 ]
         build: [ cmake, autotools ]
+        compiler: [ gcc ]
+        # Clang only for one CMake build, so that the warnings of Clang and the
+        # contents of librcsc.so built by Clang are checked without many more jobs
+        # (docs/plan/2026-12-28-00_maintenance.md S11)
+        include:
+          - os: ubuntu-24.04
+            build: cmake
+            compiler: clang
 
     # The compiled files are kept by ccache, and the downloaded packages are also
     # kept, in the cache of GitHub Actions (https://github.com/helios-base/librcsc/issues/156)
@@ -55,6 +63,8 @@ jobs:
       CCACHE_NOHASHDIR: 1
       CCACHE_DIR: /home/runner/.cache/ccache
       CCACHE_MAXSIZE: 300M
+      # The C++ compiler used by CMake and configure (an empty value is not used)
+      CXX: ${{ matrix.compiler == 'clang' && 'clang++' || '' }}
 
     steps:
       - name: Check out librcsc
@@ -70,7 +80,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/packages
-          key: packages-${{ matrix.os }}-${{ matrix.build }}-${{ steps.image.outputs.version }}-${{ hashFiles('.github/workflows/build.yml') }}
+          key: packages-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}-${{ steps.image.outputs.version }}-${{ hashFiles('.github/workflows/build.yml') }}
 
       # apt is used only if the packages are not in the cache, because the mirror
       # used by the runner is sometimes very slow.
@@ -85,6 +95,11 @@ jobs:
           # with GCC 13 and 15 (docs/plan/2026-11-24-02_rcg-parser-speedup.md D8)
           if [ "${{ matrix.build }}" = cmake ]; then
             packages="$packages libdeflate-dev"
+          fi
+          # Clang of Ubuntu 24.04 uses the libstdc++ of GCC 14, which is not
+          # installed with Clang (docs/plan/2026-12-28-00_maintenance.md 2.5, S11)
+          if [ "${{ matrix.compiler }}" = clang ]; then
+            packages="$packages clang libstdc++-14-dev"
           fi
           mkdir -p ~/packages
           sudo apt-get update
@@ -106,13 +121,17 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ matrix.os }}-${{ matrix.build }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: ccache-${{ matrix.os }}-${{ matrix.build }}-
+          key: ccache-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}-
 
-      # /usr/lib/ccache has the links of g++ and gcc to ccache.
+      # /usr/lib/ccache has the links of g++ and gcc to ccache. The links of
+      # clang++ and clang are made again, in case Clang is installed after ccache.
       - name: Install the packages
         run: |
           sudo dpkg -i ~/packages/*.deb
+          if [ "${{ matrix.compiler }}" = clang ]; then
+            sudo update-ccache-symlinks
+          fi
           echo /usr/lib/ccache >> "$GITHUB_PATH"
           ccache --zero-stats
 
@@ -121,6 +140,10 @@ jobs:
           command -v g++ # ccache
           ccache --version | head -n 1
           g++ --version | head -n 1
+          if [ "${{ matrix.compiler }}" = clang ]; then
+            command -v clang++ # ccache
+            clang++ --version | head -n 1
+          fi
           cmake --version | head -n 1
           grep -m 1 'define BOOST_LIB_VERSION' /usr/include/boost/version.hpp
           pkg-config --modversion cppunit
@@ -230,16 +253,18 @@ jobs:
         if: matrix.build == 'autotools'
         run: make distcheck -j"$(nproc)" DISTCHECK_CONFIGURE_FLAGS="--enable-unit-test --enable-example"
 
-      # The lists are compared by the "compare" job.
+      # The lists are compared by the "compare" job. Only the lists of GCC are
+      # compared, because the installed files do not depend on the compiler.
       - name: Save the list of the installed files
         run: |
           (cd "$RUNNER_TEMP/install" && find . \( -type f -o -type l \) | sed 's|^\./||' | sort) > installed-files.txt
           cat installed-files.txt
 
       - name: Upload the list of the installed files
+        if: matrix.compiler == 'gcc'
         uses: actions/upload-artifact@v7
         with:
-          name: installed-files-${{ matrix.os }}-${{ matrix.build }}
+          name: installed-files-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}
           path: installed-files.txt
 
       - name: Uninstall (CMake)
@@ -273,7 +298,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ matrix.os }}-${{ matrix.build }}
+          name: logs-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}
           path: |
             build/CMakeFiles/CMakeOutput.log
             build/CMakeFiles/CMakeError.log
@@ -303,10 +328,10 @@ jobs:
       - name: Compare the installed files of CMake and Autotools
         run: |
           status=0
-          for cmake_list in installed-files/installed-files-*-cmake/installed-files.txt; do
+          for cmake_list in installed-files/installed-files-*-cmake-gcc/installed-files.txt; do
             os=${cmake_list#installed-files/installed-files-}
-            os=${os%-cmake/installed-files.txt}
-            autotools_list=installed-files/installed-files-$os-autotools/installed-files.txt
+            os=${os%-cmake-gcc/installed-files.txt}
+            autotools_list=installed-files/installed-files-$os-autotools-gcc/installed-files.txt
             echo "== $os"
             if diff <(grep -v '^lib/cmake/librcsc/' "$cmake_list") <(grep -v '\.la$' "$autotools_list"); then
               echo "The same $(grep -c -v '^lib/cmake/librcsc/' "$cmake_list") files are installed."

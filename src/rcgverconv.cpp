@@ -70,7 +70,7 @@ public:
 
     bool handleEOF() override;
 
-    bool handleShow( const rcsc::rcg::ShowInfoT & show );
+    bool handleShow( const rcsc::rcg::ShowInfoT & show ) override;
     bool handleMsg( const int time,
                     const int board,
                     const std::string & msg ) override;
