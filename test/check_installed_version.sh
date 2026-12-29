@@ -19,6 +19,17 @@
 # The version of the CMake package (librcscConfigVersion.cmake, only in the
 # CMake build) is checked by the "find_package" test.
 #
+# rcsc::check_library_version() of rcsc/version.h is also checked:
+#   - it returns true with the installed library (the small program above)
+#   - it returns false with another librcsc in LD_LIBRARY_PATH: a fake library,
+#     which defines only rcsc::version() returning another version, is made
+#     with the SONAME of the installed library (librcsc.so.SOVERSION, read by
+#     readelf). A program linked with the installed library is run with
+#     LD_LIBRARY_PATH set to the directory of the fake library, as a program
+#     using librcsc loads another librcsc of the same SOVERSION.
+#     This is done only for librcsc.so (ELF), and skipped without readelf.
+#   (docs/plan/2026-12-28-00_maintenance.md S15, S17)
+#
 # The compiler is c++, or the environment variable CXX.
 #
 # This is run by the "installed_version" test of CTest, and by
@@ -96,7 +107,8 @@ main()
     std::cout << RCSC_VERSION_NUMBER << '\n'
               << RCSC_VERSION_STRING << '\n'
               << rcsc::version() << '\n'
-              << ( std::strstr( rcsc::copyright(), RCSC_VERSION_STRING ) ? "yes" : "no" ) << '\n';
+              << ( std::strstr( rcsc::copyright(), RCSC_VERSION_STRING ) ? "yes" : "no" ) << '\n'
+              << ( rcsc::check_library_version() ? "yes" : "no" ) << '\n';
     return 0;
 }
 EOF
@@ -108,10 +120,61 @@ if compile -o "$work_dir/version" "$work_dir/version.cpp" \
     check "RCSC_VERSION_STRING" "$(echo "$output" | sed -n 2p)" "$expected"
     check "rcsc::version()" "$(echo "$output" | sed -n 3p)" "$expected"
     check "the version is in rcsc::copyright()" "$(echo "$output" | sed -n 4p)" "yes"
+    check "rcsc::check_library_version()" "$(echo "$output" | sed -n 5p)" "yes"
 else
     echo "  ERROR: the program using rcsc/version.h cannot be compiled"
     status=1
 fi
+
+# rcsc::check_library_version() with another librcsc of the same SOVERSION in
+# LD_LIBRARY_PATH (docs/plan/2026-12-28-00_maintenance.md S17)
+fake_version=19700101.01
+case $library in
+    *.so)
+        if readelf --version >/dev/null 2>&1; then
+            soname=$(LC_ALL=C readelf -d "$library" | sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p')
+            if [ -z "$soname" ]; then
+                echo "  ERROR: the SONAME of $library is not found"
+                status=1
+            else
+                mkdir "$work_dir/fake"
+                cat > "$work_dir/fake.cpp" <<EOF
+#include <rcsc/version.h>
+namespace rcsc {
+const char * version() { return "$fake_version"; }
+}
+EOF
+                cat > "$work_dir/check.cpp" <<'EOF'
+#include <rcsc/version.h>
+#include <iostream>
+
+int
+main()
+{
+    std::cout << rcsc::version() << '\n'
+              << ( rcsc::check_library_version() ? "yes" : "no" ) << '\n';
+    return 0;
+}
+EOF
+                # no recorded library path: only LD_LIBRARY_PATH is searched
+                if compile -shared -fPIC -o "$work_dir/fake/$soname" -Wl,-soname,"$soname" "$work_dir/fake.cpp" \
+                        && compile -o "$work_dir/check" "$work_dir/check.cpp" -L"$lib_dir" -lrcsc; then
+                    output=$(env LD_LIBRARY_PATH="$work_dir/fake" "$work_dir/check")
+                    check "rcsc::version() with a fake $soname" "$(echo "$output" | sed -n 1p)" "$fake_version"
+                    check "rcsc::check_library_version() with a fake $soname" "$(echo "$output" | sed -n 2p)" "no"
+                else
+                    echo "  ERROR: the fake $soname or the program using it cannot be compiled"
+                    status=1
+                fi
+            fi
+        else
+            echo "  rcsc::check_library_version() with a fake librcsc: readelf is not found (skipped)"
+        fi
+        ;;
+    *)
+        echo "  rcsc::check_library_version() with a fake librcsc: $(basename "$library") is not ELF (skipped)"
+        ;;
+esac
 
 # #if, as the programs using librcsc do
 cat > "$work_dir/require.cpp" <<'EOF'

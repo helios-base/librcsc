@@ -26,6 +26,8 @@ It is changed only for a new version of the protocol, not for the changes of lib
   (e.g. the size of a class). After installing a new librcsc, rebuild the programs that use it.
 - The dynamic linker does not distinguish two librcsc of the same SOVERSION. A program can load another librcsc,
   e.g. an old one in `LD_LIBRARY_PATH` (see [LD_LIBRARY_PATH](build.md#ld_library_path) in `docs/build.md`).
+  The program can detect it by `rcsc::check_library_version()`
+  (see [Checking the version](build.md#checking-the-version) in `docs/build.md`).
 - To change it, change `LIBRCSC_SOVERSION` in `CMakeLists.txt` and `-version-info` in `rcsc/Makefile.am` together.
   `-version-info` is `<SOVERSION>:0:0`, so that libtool makes `librcsc.so.<SOVERSION>.0.0` as CMake does.
 

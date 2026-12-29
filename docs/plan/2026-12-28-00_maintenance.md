@@ -18,7 +18,7 @@
 | 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | 4.2.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/164 |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、D10、S10〜S13) | 4.3.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/165 |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、D11、S7、S8、S9、S19) | 4.4.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/166 |
-| 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、S15〜S18) | — | https://github.com/helios-base/librcsc/issues/167 |
+| 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、D12、S15〜S18) | 4.5.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/167 |
 
 ## 1. 目的と方針
 
@@ -189,6 +189,7 @@
 | D9 | Phase 5 を足し、実行時に読み込んだ librcsc の版が、ビルドに使ったヘッダの版と同じかを確かめるインライン関数を `rcsc/version.h` に足す。Phase 1 は librcsc 自身のテストの修正で、利用側 (soccerwindow2、helios-base、helios) で要るのは、実行時の確かめである | 2026-12-29 | Phase 1 の後 |
 | D10 | CI に Clang の組を足す (S11 のとおり)。ユーザが、CI の時間が延びるなら Clang の CI を省きたいと問い、組は並んで動くので、全体の待ち時間はほとんど延びないこと (Phase 2 の CI では、最も長い Autotools の job が 1.8 分、CMake の job が 0.6〜0.8 分) を見て、足すと決めた | 2026-12-29 | Phase 3 の初め |
 | D11 | 述語をポインタで渡す形を、`std::shared_ptr` の形も含めてすべて消し、述語は参照だけで渡すようにする (S7 の「`std::shared_ptr` の形は残す」を変える)。ユーザは、利用側に残っていた、`std::shared_ptr` で述語を渡す呼び出しも消した。helios-base は自身の `PredictState::getPlayers()` (https://github.com/helios-base/helios-base/pull/56 、`develop` の `80f8f9e`)、helios は `PlayerGraph::updateNode()` (https://github.com/helios-base/helios/pull/861 、`develop` の `9196de4`)。利用側の追従 Issue は作らない | 2026-12-29 | Phase 4 の実装の後、コミットの前 |
+| D12 | 実行時に、読み込んだ librcsc が特定の版以降であることを確かめる関数は足さない。版の下限は、ビルドのときに確かめる (`#if RCSC_VERSION_NUMBER`、`find_package(librcsc <版>)`、pkg-config)。ユーザが、完全な一致のほかに下限を確かめる関数も要るかを問い、SOVERSION が版で変わらず ABI が版の間で変わりうるので、実行時に新しい版を受け入れるのは安全でないこと (S16)、ビルドのときにヘッダの下限を、実行時に一致を確かめれば、読み込んだライブラリも下限以上になることを見て、足さないと決めた。`docs/build.md` に、実行時に新しい版を受け入れない理由を書く | 2026-12-29 | Phase 5 の実装の後、コミットの前 |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -399,6 +400,24 @@ check_library_version()
 - 文書: `docs/build.md` の「Checking the version」に、実行のときの確かめの例 (ビルドのときに、この関数を足した版以上を要求し、`main()` の初めで呼ぶ) を書く。関数を足した版は、PR の前に `./bump-version.sh` で決まるので、`RELEASE_NOTES.md` の項目の見出しの版を見るように書き、版の数は書かない。`LD_LIBRARY_PATH` の節からも、この確かめを指す。テストの一覧の `installed_version` の行を直す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
 - 確かめ方: CMake の CTest (`installed_version`、`find_package`、`installed_headers` を含む) と、Autotools の `make check` と、Autotools でインストールしたものへの `cmake-helper.sh check-version`。手元では、Phase 1 と同じく前の版の librcsc を `LD_LIBRARY_PATH` に入れ、この関数を呼ぶ小さなプログラムが false を返すこと、同じ版の別の librcsc では true を返すことも確かめる。
 
+#### 4.5.2 実装 (2026-12-29)
+
+- `rcsc/version.h.in`: `<cstring>` を読み込み、`rcsc::version()` の宣言の後に、インライン関数 `rcsc::check_library_version()` を足した (S15、S16)。説明には、インライン関数なので `RCSC_VERSION_STRING` が呼ぶ側のヘッダの版になること、SOVERSION が版で変わらないので別の librcsc を読み込みうること、`main()` の初めで呼ぶ例、この関数のない古い librcsc も検出できることを書いた。`RCSC_VERSION_STRING` と `version()` の説明から、この関数を指した。
+- `test/check_installed_version.sh` (S17):
+  - インストールした librcsc にリンクしたプログラムで、`rcsc::check_library_version()` が `yes` を返すことを確かめる行を足した。
+  - 偽のライブラリの確かめを足した。`rcsc::version()` だけを定義し、`19700101.01` を返す偽のライブラリを作業のディレクトリに作り、`rcsc::version()` と `rcsc::check_library_version()` だけを呼ぶプログラムを、インストールしたライブラリにリンクしてコンパイルする。`LD_LIBRARY_PATH` を偽のライブラリの場所にして動かし、`rcsc::version()` が偽の版を返すこと (偽のライブラリを読み込んだこと) と、`rcsc::check_library_version()` が `no` を返すことを確かめる。
+  - 計画から決めたこと: 偽のライブラリの名前は、インストールしたライブラリの SONAME を `readelf -d` で読んで決める。インストールの場所に、古い SOVERSION のファイル (`librcsc.so.19` など) が残っていることがあり、ファイルの名前からは、プログラムが読み込む名前を決められないため。`readelf` がなければ、この確かめを飛ばしたと出す (Ubuntu では、コンパイラが依存する binutils に含まれる)。`librcsc.so` でない (ELF でない) ときも飛ばす。
+  - 計画から決めたこと: 偽のライブラリを読み込ませるプログラムには、ライブラリの場所を記録しない (`-rpath` を付けない)。リンカが `DT_RPATH` を書くと、`LD_LIBRARY_PATH` より先に探され、偽のライブラリが読み込まれないため。プログラムが `rcsc::version()` のほかの関数を呼ぶと、偽のライブラリにない記号で起動できないので (手元でコンパイルしたプログラムにも `BIND_NOW` が付いていた)、2 つの関数だけを呼ぶ。`readelf` は `LC_ALL=C` で動かす (手元の `readelf` は日本語で出力した)。
+  - 冒頭の説明に、この 2 つの確かめを書き足した。
+- `test/find_package/main.cpp`: `rcsc::version()` と `RCSC_VERSION_STRING` の `std::strcmp` での比べを、`rcsc::check_library_version()` に置き換えた。メッセージは変えていない。`<cstring>` は、`LIBRCSC_EXPECTED_VERSION` の比べに使うので残した。
+- 文書: `docs/build.md` の「Checking the version」に、実行のときの確かめの説明と例を書いた。関数を足した版は、`RELEASE_NOTES.md` でこの関数を説明する項目の版を見るように書き、版の数は書いていない。D12 により、実行時に新しい版を受け入れない理由も書いた。「LD_LIBRARY_PATH」の節と、テストの一覧の `installed_version` の行を直した。計画から決めたこと: `docs/versioning.md` の「SOVERSION」の節の、別の librcsc を読み込みうるという項目からも、この関数を指した。`RELEASE_NOTES.md` に項目を足した。
+- 確かめたこと (`.tmp/phase5-check.sh`、GCC 13.3.0、Clang 18.1.3、CMake 3.28.3、binutils 2.42、scratchpad):
+  - CMake の GCC と Clang のビルドで、警告 0 件、CTest の 36 個がすべて通った。`installed_version` は、`rcsc::check_library_version()` が、インストールした librcsc では `yes`、偽の `librcsc.so.20` (`19700101.01`) では `no` を返すことを確かめた。
+  - Autotools: 警告 0 件、`make check` の 30 個が通った。`make install` でインストールしたものへの `cmake-helper.sh check-version` は、偽の `librcsc.so.20` の確かめを含めて通った。`make distcheck` も通った。
+  - `docs/build.md` の例と同じプログラムを、変更の後の librcsc (`20261227.01`) で `-W -Wall -Wextra` で警告なくコンパイルし、ライブラリの場所を記録して動かした。`LD_LIBRARY_PATH` がなければ通り、前の版 (`VERSION.txt` を `20261226.02` に変えた `HEAD`) の librcsc を `LD_LIBRARY_PATH` に入れると、`librcsc 20261226.02 is loaded, but this program is compiled with librcsc 20261227.01` を出して終了の状態 1 で終わった。同じ版の別の librcsc (`HEAD`) では通った。
+  - 新しい `check_installed_version.sh` は、`HEAD` の librcsc のインストール (`rcsc/version.h` にこの関数がない) では、コンパイルのエラーで失敗した。
+  - doxygen: 生成した `rcsc/version.h` に警告はなく、`check_library_version()` の説明が作られた。警告は 1390 件で、すべて説明のないもの (`is not documented`) だった。
+
 ### 4.6 利用側への影響
 
 - Phase 1: テストだけの変更で、影響はない。
@@ -535,3 +554,13 @@ check_library_version()
 - 手元で、CMake の GCC と Clang、Autotools で警告 0 件、CTest の 36 個と `make check` の 30 個、`make distcheck` が通った。インストールしたファイルに `player_evaluator.h` はなかった。新しいテストは、変更の前のヘッダでは、消した形を受け付けないことを確かめる 22 個の `static_assert` が失敗した。soccerwindow2 と、ユーザが直した後の helios-base、helios の `develop` は、変更の前と後のどちらの librcsc でも、警告 0 件でビルドできた (S9)。
 
 この後: Phase 4 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 5 を始める。
+
+### 2026-12-29: Phase 5 を実装した
+
+- ユーザが Phase 4 の完了を確かめ、Phase 5 を始めると決めた。
+- `rcsc/version.h` にインライン関数 `rcsc::check_library_version()` を足した (S15、S16)。`test/check_installed_version.sh` で、インストールした librcsc では true を返すことと、インストールしたライブラリの SONAME で作った偽のライブラリを `LD_LIBRARY_PATH` で読み込ませると false を返すことを確かめるようにした。`test/find_package/main.cpp` の版の比べを、この関数に置き換えた (S17、4.5.2)。
+- `docs/build.md` に実行のときの確かめの説明と例を書き、`docs/versioning.md` の SOVERSION の節からも指した。`RELEASE_NOTES.md` に項目を足した。
+- 実装の後、ユーザが、実行時に版の下限を確かめる関数は足さないと決めた (D12)。`docs/build.md` の「Checking the version」に、この関数は一致を確かめること、実行時に新しい版を受け入れない理由、下限はビルドのときに確かめれば読み込んだ librcsc も下限以上になることを書いた。
+- 手元で、CMake の GCC と Clang、Autotools で警告 0 件、CTest の 36 個と `make check` の 30 個、Autotools のインストールへの `check-version`、`make distcheck` が通った。例のプログラムは、前の版の librcsc を `LD_LIBRARY_PATH` に入れるとメッセージを出して止まり、同じ版の別の librcsc では通った (4.5.2)。
+
+この後: Phase 5 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、`git fetch origin` と `./bump-version.sh` で版を上げ、PR の案を示す。

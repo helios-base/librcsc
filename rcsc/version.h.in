@@ -32,6 +32,8 @@
 #ifndef RCSC_VERSION_H
 #define RCSC_VERSION_H
 
+#include <cstring>
+
 /*
   rcsc/version.h is generated from rcsc/version.h.in by CMake or configure.
   The version is written only in VERSION.txt in the top directory.
@@ -62,6 +64,7 @@
 
   This is the version of the header files used to compile the program.
   rcsc::version() returns the version of the library used at run time.
+  rcsc::check_library_version() compares them.
 */
 #define RCSC_VERSION_STRING "@RCSC_VERSION_STRING@"
 
@@ -83,10 +86,53 @@ copyright();
   \brief get the package version number string.
   \return package version number string, "YYYYMMDD.NN". It is equal to
   RCSC_VERSION_STRING, if the header files and the library used at run time
-  are those of the same version.
+  are those of the same version (see check_library_version()).
  */
 const char *
 version();
+
+/*-------------------------------------------------------------------*/
+/*!
+  \brief check that the library loaded at run time is the same version as the
+  header files used to compile the program.
+  \return true if version() is equal to RCSC_VERSION_STRING.
+
+  This function is defined in this header file (inline), so
+  RCSC_VERSION_STRING is the version of the header files used to compile the
+  program that calls this function, and version() returns the version of the
+  library loaded at run time.
+
+  The file name of the library (librcsc.so.SOVERSION) does not change with the
+  version of librcsc, so the dynamic linker may load another librcsc, e.g. an
+  old one in LD_LIBRARY_PATH. Then the program may work wrongly without an
+  error, e.g. if the size of a class is changed. Call this function at the
+  beginning of main(), and stop the program if it returns false:
+  \code
+  #include <rcsc/version.h>
+  #include <iostream>
+
+  int
+  main()
+  {
+      if ( ! rcsc::check_library_version() )
+      {
+          std::cerr << "librcsc " << rcsc::version() << " is loaded, but this program"
+                    << " is compiled with librcsc " << RCSC_VERSION_STRING << std::endl;
+          return 1;
+      }
+      ...
+  }
+  \endcode
+  This function calls only version(), which every librcsc has, so it also
+  detects an old librcsc that does not have this function.
+  (docs/plan/2026-12-28-00_maintenance.md S15, S16)
+ */
+inline
+bool
+check_library_version()
+{
+    return std::strcmp( version(), RCSC_VERSION_STRING ) == 0;
+}
 
 }
 

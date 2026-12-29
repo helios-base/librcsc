@@ -102,7 +102,8 @@ main()
 #endif
 
     // the header files and the library are those of the same version
-    if ( std::strcmp( rcsc::version(), RCSC_VERSION_STRING ) != 0 )
+    // (docs/plan/2026-12-28-00_maintenance.md S17)
+    if ( ! rcsc::check_library_version() )
     {
         std::cerr << "the version of the library " << rcsc::version()
                   << " differs from that of the header files " << RCSC_VERSION_STRING << std::endl;

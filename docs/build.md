@@ -226,7 +226,7 @@ The tests of the CMake build are:
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found. Its program is run without `LD_LIBRARY_PATH`, and checks that it loads the installed librcsc (the file found by `find_package()`), not another librcsc of any version |
 | `installed_tools` | the installed tools run without `LD_LIBRARY_PATH` and use librcsc in the same installation (the recorded library path) |
-| `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config |
+| `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config. `rcsc::check_library_version()` returns true with the installed librcsc, and false with a fake librcsc of another version and the same SOVERSION in `LD_LIBRARY_PATH` (only for an ELF `librcsc.so`, with `readelf`) |
 | `version_scripts` | `bump-version.sh` and `test/check_version_bump.sh`, which raise and check the version (see [versioning.md](versioning.md)), in a temporary git repository (skipped without git) |
 
 - The unit tests need CppUnit, which is found by pkg-config.
@@ -462,6 +462,36 @@ pkg-config --atleast-version=20261225.01 librcsc
 
 At run time, `rcsc::version()` returns the version of `librcsc.so` that is really loaded.
 If it differs from `RCSC_VERSION_STRING`, your program was compiled with the header files of another version.
+The file name of the library (`librcsc.so.20`) does not change with the version of librcsc ([SOVERSION](versioning.md#soversion)),
+so your program may load another librcsc, e.g. an old one in `LD_LIBRARY_PATH`,
+and then it may work wrongly without an error (e.g. if the size of a class is changed).
+`rcsc::check_library_version()` of `rcsc/version.h` compares the two versions. Call it at the beginning of `main()`:
+
+```cpp
+#include <rcsc/version.h>
+#include <iostream>
+
+int
+main()
+{
+    if ( ! rcsc::check_library_version() )
+    {
+        std::cerr << "librcsc " << rcsc::version() << " is loaded, but this program"
+                  << " is compiled with librcsc " << RCSC_VERSION_STRING << std::endl;
+        return 1;
+    }
+    // ...
+}
+```
+
+- It is an inline function, so `RCSC_VERSION_STRING` in it is the version of the header files used to compile your program.
+  It calls only `rcsc::version()`, which every librcsc has, so it also detects an old librcsc that does not have this function.
+- It was added in the version whose item in [RELEASE_NOTES.md](../RELEASE_NOTES.md) describes it.
+  Require that version or later when your program is built (see above).
+- It checks that the versions are equal, not that the loaded librcsc is new enough.
+  Do not accept a newer librcsc at run time: the ABI can change between the versions without changing the SOVERSION.
+  Check the required version when your program is built, as above. Then the loaded librcsc, which is the same version
+  as the header files, is also the required version or later.
 
 ### LD_LIBRARY_PATH
 
@@ -481,6 +511,7 @@ librcscenv ./your_program
 The tools of librcsc and soccerwindow2 record the library path, so `LD_LIBRARY_PATH` is not needed for them.
 Note that `LD_LIBRARY_PATH` is searched before the recorded library path (RUNPATH).
 Do not leave the directory of another (e.g. old) librcsc in `LD_LIBRARY_PATH`.
+Your program can detect such a librcsc by `rcsc::check_library_version()` (see [Checking the version](#checking-the-version)).
 
 ## Generating the API documents
 

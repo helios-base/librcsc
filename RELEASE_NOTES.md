@@ -14,6 +14,13 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time
+  (`rcsc::version()`) is that of the header files used to compile the program (`RCSC_VERSION_STRING`).
+  Call it at the beginning of `main()` to detect another librcsc loaded by the dynamic linker, e.g. an old one in `LD_LIBRARY_PATH`
+  (see "Checking the version" in [docs/build.md](docs/build.md#checking-the-version)).
+  It is an inline function that calls only `rcsc::version()`, so it also detects an old librcsc without this function.
+  To use it, require this version or later when your program is built.
+  The `installed_version` test checks that it returns false with a fake librcsc of another version in `LD_LIBRARY_PATH`.
 - (2026-12-29) The player predicates are given only by reference. Removed all the forms taking a player predicate by pointer:
   - the forms taking a raw pointer, which were deprecated in `20261225.01`: the constructors of `rcsc::AndPlayerPredicate`,
     `OrPlayerPredicate` and `NotPlayerPredicate` taking `const PlayerPredicate *`,
