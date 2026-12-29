@@ -12,7 +12,7 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
-## Unreleased
+## 20261229.01
 
 - (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time
   (`rcsc::version()`) is that of the header files used to compile the program (`RCSC_VERSION_STRING`).

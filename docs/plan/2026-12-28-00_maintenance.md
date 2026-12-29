@@ -564,3 +564,11 @@ check_library_version()
 - 手元で、CMake の GCC と Clang、Autotools で警告 0 件、CTest の 36 個と `make check` の 30 個、Autotools のインストールへの `check-version`、`make distcheck` が通った。例のプログラムは、前の版の librcsc を `LD_LIBRARY_PATH` に入れるとメッセージを出して止まり、同じ版の別の librcsc では通った (4.5.2)。
 
 この後: Phase 5 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、`git fetch origin` と `./bump-version.sh` で版を上げ、PR の案を示す。
+
+### 2026-12-29: 版を付けた
+
+- ユーザが Phase 5 の完了を確認し、取り込みの準備を指示した。
+- `git fetch origin` の後、`develop` に新しいコミットはなかった (`55d8094` のまま)。`./bump-version.sh` で、この計画の版を `20261229.01` にした。`rcsc::check_library_version()` を使うプログラムが求める版は、この番号になる (§4.5)。
+- 版を変えた後に、手元で確かめた (`.tmp/bump-check.sh`)。CMake (GCC) で警告 0 件、CTest の 36 個が通った。Autotools で警告 0 件、`make check` の 30 個、インストールしたものへの `check-version`、`make distcheck` が通った。CI の版の検査 (`test/check_version_bump.sh origin/develop`) も通った (ライブラリのファイルの変更は 21 個)。
+
+この後: PR を作り、`develop` に取り込む。取り込みの後に、`rcsc::check_library_version()` を足した版を、利用側の追従 Issue (§4.6) に知らせる。
