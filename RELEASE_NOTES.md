@@ -14,6 +14,13 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2026-12-29) `rcsc::GradationColorProvider::convertToColor()` (`rcsc::ThermoColorProvider` and `rcsc::GrayScaleProvider`)
+  no longer reads out of its colors at 1.0 (Issue #158).
+  A value greater than 1.0 (including +inf) is the last color, and a value less than 0.0 (including -inf) and NaN are the first color.
+  Before, they gave wrong colors (e.g. black for 1.5 in the thermo colors), and the values far out of the range and NaN were undefined behavior.
+  The colors of the values in [0.0, 1.0) are not changed.
+- (2026-12-29) The constructor of `rcsc::RGBColor` treats NaN in the components and the alpha value as 0.0.
+  NaN was kept, and `name()` and `red8bit()` etc. were undefined behavior.
 - (2026-12-28) The `find_package` test of CTest runs its program without `LD_LIBRARY_PATH`,
   and checks that the program loads the librcsc installed for the tests (Issue #161).
   Another librcsc in `LD_LIBRARY_PATH` (e.g. an old one in `~/.local/lib`) was loaded,

@@ -31,6 +31,7 @@
 #include "gradation_color_provider.h"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 
@@ -74,10 +75,16 @@ GradationColorProvider::convertToColor( const double value ) const
     //
     // calculate color index and rate
     //
+    // The value is clamped to [0.0, 1.0] before it is converted to int.
+    // std::clamp() returns NaN as it is, so NaN is treated as 0.0. The index n
+    // is at most n_color_range - 1, because M_colors[ n + 1 ] is read. Then
+    // 1.0 is the last color, as before. (Issue #158,
+    // docs/plan/2026-12-28-00_maintenance.md S4)
+    const double v = ( std::isnan( value ) ? 0.0 : std::clamp( value, 0.0, 1.0 ) );
     const int n_color_range = n_colors - 1;
     const double rate_split_width = 1.0 / n_color_range;
-    const int n = std::clamp( static_cast< int >( value / rate_split_width ), 0, n_color_range );
-    const double rate = std::clamp( ( value - rate_split_width * n ) * n_color_range, 0.0, 1.0 );
+    const int n = std::min( static_cast< int >( v / rate_split_width ), n_color_range - 1 );
+    const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.0, 1.0 );
 
     //
     // blend colors

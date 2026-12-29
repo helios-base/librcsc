@@ -15,7 +15,7 @@
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
 | 1 | CTest の `find_package` が別の librcsc を読み込まないようにする (§4.1、Issue #161、S1、S2、S3) | 4.1.2 (2026-12-28) | https://github.com/helios-base/librcsc/issues/163 |
-| 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | — | https://github.com/helios-base/librcsc/issues/164 |
+| 2 | `GradationColorProvider::convertToColor()` の範囲の外の読み出し (§4.2、Issue #158、D4、S4、S5、S6) | 4.2.2 (2026-12-29) | https://github.com/helios-base/librcsc/issues/164 |
 | 3 | Clang でのビルド、doxygen の設定、SOVERSION の規則 (§4.3、D2、D3、D5、S10〜S13) | — | https://github.com/helios-base/librcsc/issues/165 |
 | 4 | 述語の生ポインタの形と `PlayerEvaluator` を消す (§4.4、S7、S8、S9) | — | https://github.com/helios-base/librcsc/issues/166 |
 | 5 | 実行時に読み込んだ librcsc の版を確かめる関数 (§4.5、D9、S15〜S18) | — | https://github.com/helios-base/librcsc/issues/167 |
@@ -279,6 +279,27 @@ const double rate = std::clamp( ( v - rate_split_width * n ) * n_color_range, 0.
 - 直す前のソースで、新しいテストが失敗する (値 1.0 で止まる) ことを確かめる。
 - 文書: `docs/build.md` のテストの一覧に `run_test_color_provider` を足す。`RELEASE_NOTES.md` の `## Unreleased` に項目を足す。
 
+#### 4.2.2 実装 (2026-12-29)
+
+- `rcsc/color/gradation_color_provider.cpp`: `convertToColor()` を 4.2.1 の形にした (S4)。値を `int` に変換する前に [0.0, 1.0] に収め、NaN は 0.0 とする。区間の番号の上限を `n_color_range - 1` にした。理由をコメントに書いた。
+  - 計画から決めたこと: 値を収める式は、4.2.1 の `( 0.0 < value ? std::min( value, 1.0 ) : 0.0 )` ではなく、`( std::isnan( value ) ? 0.0 : std::clamp( value, 0.0, 1.0 ) )` にした。ユーザが、4.2.1 の書き方は読みにくいと示したため。`std::max( 0.0, std::min( value, 1.0 ) )` も NaN を 0.0 にするが、それは引数の順による (`std::min()` と `std::max()` は、比べが偽なら 1 つ目の引数を返す) ので、NaN の扱いを `std::isnan()` で明示した。`std::clamp()` は NaN をそのまま返す。`RGBColor` の `clamp_component()` も同じ形にした。
+- `rcsc/color/gradation_color_provider.h`: `convertToColor()` の説明を `/*!` にし、範囲の外の値と NaN の扱いを書いた。
+- `rcsc/color/rgb_color.cpp`: 無名名前空間に `clamp_component()` を足し、コンストラクタで成分と alpha を [0.0, 1.0] に収め、NaN を 0.0 にした (S5)。`rcsc/color/rgb_color.h` のコンストラクタの説明を `/*!` にし、そのことを書いた。
+- `rcsc/color/test_color_provider.cpp` (新規、S6): 次の 6 つのテスト。色は、成分ごとに 1e-9 の誤差で比べ、範囲の外の値では `name()` も比べる。
+  - `testBoundaries`: `ThermoColorProvider` と `GrayScaleProvider` で、k / (色の数 - 1) で k 番目の色になる (0.0 と 1.0 を含む)。
+  - `testMiddle`: 区間の中ほどで、両端の色の平均になる。
+  - `testGreaterThanOne`: 1.0、`nextafter( 1.0, 2.0 )`、1.5、2.0、1e10、+inf で最後の色になる。
+  - `testLessThanZeroAndNaN`: 0.0、-0.0、`nextafter( 0.0, -1.0 )`、-0.5、-2.0、-1e10、-inf、NaN で最初の色になる。
+  - `testAlpha`: コンストラクタと `setAlpha()` の alpha が色の alpha になる (範囲の外の値でも)。`setAlpha()` に NaN を渡すと、色の alpha は 0.0 になる。
+  - `testRGBColor`: `RGBColor` の成分が [0.0, 1.0] に収まり、NaN が 0.0 になる。`blend()` の割合が NaN でも、決まった色になる。
+- `rcsc/color/CMakeLists.txt`・`Makefile.am`: `run_test_color_provider` を足した。`rcsc/color` の 4 つのソースを直接コンパイルし、`_GLIBCXX_ASSERTIONS` を定義する。librcsc にはリンクしない。
+- 文書: `docs/build.md` のテストの一覧に `run_test_color_provider` を足した。`RELEASE_NOTES.md` に 2 項目を足した。
+- 確かめたこと (`.tmp/phase2-check.sh`、GCC 13.3.0、Clang 18.1.3、CMake 3.28.3、CppUnit 1.15.1、scratchpad):
+  - 直す前のソース (`HEAD` の `rcsc/color` の 4 つのファイル) で新しいテストを動かすと、`_GLIBCXX_ASSERTIONS` の版は、`testBoundaries` の値 1.0 で `operator[]` の検査に止められた (`Assertion '__n < this->size()' failed`)。UBSan の版 (`_GLIBCXX_ASSERTIONS` なし) は、`testGreaterThanOne`、`testLessThanZeroAndNaN`、`testAlpha`、`testRGBColor` の 4 つが失敗し、`gradation_color_provider.cpp` の `int` への変換のあふれ (`-5e+10 is outside the range of representable values of type 'int'`) が報告された。
+  - 直した後は、`_GLIBCXX_ASSERTIONS` の版 (GCC と Clang) と、UBSan の版 (`-fno-sanitize-recover=all`) の、どれも 6 つのテストが通った。UBSan の報告はなかった。GCC と Clang のどちらでも、テストのコンパイルの警告は 0 件だった。
+  - `thermo_color_test` の出力 (0.0 から 0.999 までの色、8994 行) は、直す前と後で同じだった。
+  - CMake のビルド (GCC) の警告は 0 件で、CTest の 36 個 (`run_test_color_provider` を含む) がすべて通った。Autotools の `make check` の 30 個 (同じ) がすべて通り、コンパイラの警告は 0 件だった。`make distcheck` も通った。
+
 ### 4.3 Phase 3: Clang でのビルド、doxygen の設定、SOVERSION の規則
 
 #### 4.3.1 設計
@@ -442,3 +463,12 @@ check_library_version()
 - Phase 5 のサブ Issue と、soccerwindow2、helios-base、helios の追従 Issue を作り、追従 Issue に Phase 5 の Issue の blocked by を付けた (冒頭の表、「Phase と Issue」の表、§4.6)。
 
 この後: Phase 1 の完了をユーザが確かめた後、ユーザの確認を受けてから Phase 2 を始める。
+
+### 2026-12-29: Phase 2 を実装した
+
+- ユーザが Phase 1 の完了を確かめ、Phase 2 を始めると決めた。
+- `GradationColorProvider::convertToColor()` で、値を初めに [0.0, 1.0] に収め (NaN は 0.0)、区間の番号の上限を直した (S4)。`RGBColor` のコンストラクタで、NaN を 0.0 にした (S5)。ユーザの指摘で、値を収める式を `std::isnan()` と `std::clamp()` で書いた (4.2.2)。
+- テスト `run_test_color_provider` を足した。`rcsc/color` のソースを `_GLIBCXX_ASSERTIONS` を付けて直接コンパイルする (S6)。直す前のソースでは値 1.0 で止まり、直した後は、GCC と Clang と UBSan のどれでも通った (4.2.2)。
+- `thermo_color_test` の出力が変わらないことを確かめた。CTest の 36 個、`make check` の 30 個、`make distcheck` が通った。
+
+この後: Phase 2 をプッシュし、CI を workflow_dispatch で動かす。ユーザの確認を受けてから、Phase 3 を始める。

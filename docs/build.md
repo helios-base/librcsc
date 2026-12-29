@@ -193,6 +193,7 @@ The tests of the CMake build are:
 | `run_test_gzread_file` | the unit test of `rcsc::gzread_file()` in `rcsc/gz` (e.g. gzip files of more than one member, truncated gzip files, and a directory) (CppUnit) |
 | `run_test_gzfstream` | the unit test of `rcsc::gzofstream` and `rcsc::gzifstream` in `rcsc/gz` (e.g. the result of `close()`) (CppUnit) |
 | `run_test_param_map` | the unit test of the options of `rcsc::ParamMap` in `rcsc/param` (e.g. the same option given more than once) (CppUnit) |
+| `run_test_color_provider` | the unit test of `rcsc::GradationColorProvider` and `rcsc::RGBColor` in `rcsc/color` (e.g. the colors of the values out of [0.0, 1.0] and NaN). The sources of `rcsc/color` are compiled into the test with `_GLIBCXX_ASSERTIONS`, so that reading out of the colors stops the test (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the range in the header, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_logger` | the unit test of the heatmaps written by `rcsc::Logger::addHeatmap()` in `rcsc/common`, with a file in the temporary directory (CppUnit) |
