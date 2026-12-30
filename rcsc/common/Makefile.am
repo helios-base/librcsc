@@ -6,6 +6,7 @@ librcsc_common_la_SOURCES = \
 	abstract_client.cpp \
 	audio_codec.cpp \
 	audio_memory.cpp \
+	client_transport.cpp \
 	heatmap.cpp \
 	logger.cpp \
 	offline_client.cpp \
@@ -41,8 +42,10 @@ librcsc_commoninclude_HEADERS = \
 	stamina_model.h \
 	team_graphic.h
 
-# used only by the unit tests (not installed)
+# not installed: the connection to the server (used in the library), and the
+# helpers of the unit tests
 noinst_HEADERS = \
+	detail/client_transport.h \
 	detail/test_support.h
 
 AM_CPPFLAGS = -I$(top_srcdir)

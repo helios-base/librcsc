@@ -12,6 +12,16 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## Unreleased
+
+- (2026-12-30) `rcsc::OnlineClient` uses an internal class for the connection to the server, so that the implementation can be replaced
+  (the first step to replace `rcsc/net` with Boost.Asio). Its behavior is not changed, except one case:
+  if `connectTo()` is called again during `run()` (e.g. in an event handler), `run()` now waits for the messages on the new connection
+  (before, `run()` usually ended because `select()` failed on the closed socket).
+  The private members of `OnlineClient` are changed, so rebuild the programs that use librcsc.
+  `rcsc/common/online_client.h` no longer includes `rcsc/net/host_address.h`:
+  include it yourself if your source file uses `rcsc::HostAddress` and has relied on that.
+
 ## 20261229.01
 
 - (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time

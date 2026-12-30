@@ -33,13 +33,14 @@
 #define RCSC_COMMON_ONLINE_CLIENT_H
 
 #include <rcsc/common/abstract_client.h>
-#include <rcsc/net/host_address.h>
 
 #include <fstream>
+#include <memory>
+#include <string>
 
 namespace rcsc {
 
-class UDPSocket;
+class ClientTransport;
 
 /*!
   \class OnlineClient
@@ -58,14 +59,11 @@ class OnlineClient
     : public AbstractClient {
 private:
 
-    //! udp connection
-    std::shared_ptr< UDPSocket > M_socket;
+    //! the connection to the server (the class is not installed)
+    std::shared_ptr< ClientTransport > M_transport;
 
-    //! the initial port of the server, given to connectTo()
-    HostAddress M_init_address;
-
-    //! the destination of the messages
-    HostAddress M_server_address;
+    //! the received message before decompress()
+    std::string M_receive_buffer;
 
     //! output file for offline logging
     std::ofstream M_offline_out;
@@ -87,8 +85,7 @@ public:
       \param agent pointer to the soccer agent instance.
 
       Thie method keep infinite loop while client can estimate server is alive.
-      To handle server message, select() is used.
-      Timeout interval of select() is specified by M_interval_msec member variable.
+      The client waits for the server message with the timeout of intervalMSec().
       When server message is received, handleMessage() is called.
       When timeout occurs, handleTimeout() is called.
       When server is not alive, loop is end and handleExit() is called.

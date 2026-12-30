@@ -3,6 +3,7 @@ add_library(rcsc_common OBJECT
   abstract_client.cpp
   audio_codec.cpp
   audio_memory.cpp
+  client_transport.cpp
   heatmap.cpp
   logger.cpp
   offline_client.cpp

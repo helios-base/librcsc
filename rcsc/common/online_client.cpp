@@ -36,17 +36,10 @@
 #include "online_client.h"
 
 #include "soccer_agent.h"
-
-#include <rcsc/net/udp_socket.h>
+#include "detail/client_transport.h"
 
 #include <iostream>
-#include <cstring>
 #include <cassert>
-
-#include <unistd.h> // select()
-#include <sys/select.h> // select()
-#include <sys/time.h> // select()
-#include <sys/types.h> // select()
 
 namespace rcsc {
 
@@ -90,32 +83,18 @@ OnlineClient::run( SoccerAgent * agent )
         return;
     }
 
-    // set interval timeout
-    struct timeval interval;
-
-    fd_set read_fds;
-    fd_set read_fds_back;
-
-    FD_ZERO( &read_fds );
-    FD_SET( M_socket->fd(), &read_fds );
-    read_fds_back = read_fds;
-
     int timeout_count = 0;
     int waited_msec = 0;
 
-    while ( isServerAlive() )
+    // The transport is read in every iteration: a handler may call connectTo().
+    while ( M_transport
+            && isServerAlive() )
     {
-        read_fds = read_fds_back;
-        interval.tv_sec = intervalMSec() / 1000;
-        interval.tv_usec = ( intervalMSec() % 1000 ) * 1000;
-
-        int ret = ::select( M_socket->fd() + 1, &read_fds,
-                            static_cast< fd_set * >( 0 ),
-                            static_cast< fd_set * >( 0 ),
-                            &interval );
+        // 1: a message can be received, 0: timeout, -1: failure
+        // (the legacy implementation prints the error of select())
+        const int ret = M_transport->wait( intervalMSec() );
         if ( ret < 0 )
         {
-            perror( "select" );
             break;
         }
         else if ( ret == 0 )
@@ -145,19 +124,18 @@ bool
 OnlineClient::connectTo( const char * hostname,
                          const int port )
 {
-    M_socket = std::make_shared< UDPSocket >( hostname, port );
+    // The transport is kept even if open() fails: the later sendMessage()
+    // returns -1, as before the transports.
+    M_transport = ClientTransport::create( "udp" );
 
-    if ( ! M_socket
-         || M_socket->fd() == -1 )
+    if ( ! M_transport
+         || ! M_transport->open( hostname, port ) )
     {
         std::cerr << "(OnlineClinet::connectTo) Failed to create connection."
                   << std::endl;
         setServerAlive( false );
         return false;
     }
-
-    M_init_address = M_socket->peerAddress();
-    M_server_address = M_init_address;
 
     setServerAlive( true );
     return true;
@@ -170,7 +148,7 @@ OnlineClient::connectTo( const char * hostname,
 int
 OnlineClient::sendMessage( const char * msg )
 {
-    if ( ! M_socket )
+    if ( ! M_transport )
     {
         return 0;
     }
@@ -179,9 +157,8 @@ OnlineClient::sendMessage( const char * msg )
 
     if ( ! M_sent_message.empty() )
     {
-        return M_socket->writeDatagram( M_sent_message.data(),
-                                        M_sent_message.length(),
-                                        M_server_address );
+        return M_transport->send( M_sent_message.data(),
+                                  M_sent_message.length() );
     }
 
     return 0;
@@ -199,29 +176,18 @@ OnlineClient::sendMessage( const char * msg )
 int
 OnlineClient::receiveMessage()
 {
-    static char msg[MAX_MESG];
-
-    if ( ! M_socket )
+    if ( ! M_transport )
     {
         return 0;
     }
 
-    HostAddress from;
-    int n = M_socket->readDatagram( msg, MAX_MESG, &from );
+    // The transport switches the destination to the port dedicated to this
+    // client. (ClientTransport in rcsc/common/client_transport.cpp)
+    const int n = M_transport->receive( M_receive_buffer );
 
-    if ( n > 0 )
+    if ( 0 < n )
     {
-        // The server replies to the init command from the port dedicated to this client,
-        // and the later messages are sent there. The server sends from the initial port
-        // only the errors to the messages sent there by mistake. Such an error must not
-        // switch the destination back to the initial port, where the server rejects
-        // every command. (docs/plan/2026-12-21-00_maintenance.md 4.1, S2)
-        if ( ! from.equals( M_init_address ) )
-        {
-            M_server_address = from;
-        }
-
-        decompress( msg, n );
+        decompress( M_receive_buffer.data(), n );
 
         if ( M_offline_out.is_open() )
         {
