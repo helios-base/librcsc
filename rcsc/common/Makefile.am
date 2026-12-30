@@ -41,6 +41,10 @@ librcsc_commoninclude_HEADERS = \
 	stamina_model.h \
 	team_graphic.h
 
+# used only by the unit tests (not installed)
+noinst_HEADERS = \
+	detail/test_support.h
+
 AM_CPPFLAGS = -I$(top_srcdir)
 AM_CFLAGS = -Wall -W
 AM_CXXFLAGS = -Wall -W
@@ -53,7 +57,8 @@ TESTS = \
 	run_test_server_param \
 	run_test_heatmap \
 	run_test_logger \
-	run_test_online_client
+	run_test_online_client \
+	run_test_online_client_signal
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -86,13 +91,28 @@ run_test_logger_LDADD = \
 	$(top_builddir)/rcsc/geom/librcsc_geom.la \
 	$(CPPUNIT_LIBS)
 
-# the destination of rcsc::OnlineClient (UDP sockets on 127.0.0.1).
-# librcsc.la is built after this directory. Link the convenience libraries used by OnlineClient.
+# rcsc::OnlineClient: the destination of the messages, and the loop of run()
+# (UDP sockets on 127.0.0.1). A test uses a thread to send during the wait.
+# librcsc.la is built after this directory. Link the convenience libraries used by
+# OnlineClient, and librcsc_util.la for rcsc::copyright() used by SoccerAgent.
 run_test_online_client_SOURCES = test_online_client.cpp
-run_test_online_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_online_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_online_client_LDFLAGS = -pthread
 run_test_online_client_LDADD = \
 	librcsc_common.la \
 	$(top_builddir)/rcsc/net/librcsc_net.la \
 	$(top_builddir)/rcsc/gz/librcsc_gz.la \
 	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
 	$(CPPUNIT_LIBS)
+
+# rcsc::OnlineClient::run() interrupted by a signal, in child processes (without CppUnit).
+# The same libraries as run_test_online_client.
+run_test_online_client_signal_SOURCES = test_online_client_signal.cpp
+run_test_online_client_signal_CXXFLAGS = -Wall -W
+run_test_online_client_signal_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la

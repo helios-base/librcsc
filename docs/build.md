@@ -27,7 +27,8 @@ For a quick start, see [README.md](../README.md).
 | Doxygen / Graphviz | | optional; for the API documents |
 
 The installed header files of librcsc do not include the Boost headers,
-so the programs using librcsc do not need Boost unless they use it themselves.
+so the programs using librcsc do not need Boost unless they use it themselves
+(the `installed_headers` test and `./cmake-helper.sh check-headers` check it).
 The installed header files require C++20, so the programs using librcsc have to be compiled with C++20
 (see [Using librcsc in other programs](#using-librcsc-in-other-programs)).
 
@@ -89,7 +90,7 @@ All the commands:
 | `test` | build and run the tests | `cd build && ctest --output-on-failure` |
 | `install [--prefix DIR]` | build and install | `cmake --install build [--prefix DIR]` |
 | `uninstall` | remove the files installed from the build directory | `cmake --build build --target uninstall` |
-| `check-headers PREFIX` | check that each header file installed in `PREFIX` can be compiled alone (also for librcsc installed by Autotools) | `cmake -S test/installed_headers -B build/check-headers -DLIBRCSC_PREFIX=PREFIX` and `cmake --build build/check-headers` |
+| `check-headers PREFIX` | check that each header file installed in `PREFIX` can be compiled alone, and that none of them includes the Boost headers (also for librcsc installed by Autotools) | `cmake -S test/installed_headers -B build/check-headers -DLIBRCSC_PREFIX=PREFIX` and `cmake --build build/check-headers` |
 | `check-tools PREFIX` | check that the tools installed in `PREFIX` run without `LD_LIBRARY_PATH` (also for librcsc installed by Autotools) | `cmake -DPREFIX=PREFIX -P test/CheckInstalledTools.cmake` |
 | `check-version PREFIX` | check that the version of librcsc installed in `PREFIX` is the one in `VERSION.txt` (also for librcsc installed by Autotools) | (none; it runs `test/check_installed_version.sh PREFIX .`) |
 | `doc` | configure (if needed) and generate the API documents in `build/doc` (see [Generating the API documents](#generating-the-api-documents)) | `cmake --build build --target doc` |
@@ -214,7 +215,8 @@ The tests of the CMake build are:
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the range in the header, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_logger` | the unit test of the heatmaps written by `rcsc::Logger::addHeatmap()` in `rcsc/common`, with a file in the temporary directory (CppUnit) |
-| `run_test_online_client` | the unit test of the destination of the messages of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the initial port and the dedicated port of the server (CppUnit) |
+| `run_test_online_client` | the unit test of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the server: the destination of the messages (the initial port and the dedicated port of the server), and the loop of `run()` with an agent that records the calls of its event handlers (e.g. the arguments of the timeouts, the messages that arrive before and during the wait, the messages read in the handlers, and the CPU time of the wait) (CppUnit) |
+| `run_test_online_client_signal` | `rcsc::OnlineClient::run()` interrupted by SIGINT, in child processes, with a UDP socket on 127.0.0.1 as the server: a signal handler that sends `(bye)` and calls `std::exit()` in the handler (as the agents of helios-base and helios), and a signal handler that only returns (without CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
@@ -223,7 +225,7 @@ The tests of the CMake build are:
 | `run_test_debug_client` | the unit test of the shapes and the heatmaps written by `rcsc::DebugClient` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
-| `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation) |
+| `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation), and none of them includes the Boost headers |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found. Its program is run without `LD_LIBRARY_PATH`, and checks that it loads the installed librcsc (the file found by `find_package()`), not another librcsc of any version |
 | `installed_tools` | the installed tools run without `LD_LIBRARY_PATH` and use librcsc in the same installation (the recorded library path) |
 | `installed_version` | the version of the installed librcsc is the one in `VERSION.txt`: the macros of `rcsc/version.h`, `rcsc::version()`, `librcsc-config`, and pkg-config. `rcsc::check_library_version()` returns true with the installed librcsc, and false with a fake librcsc of another version and the same SOVERSION in `LD_LIBRARY_PATH` (only for an ELF `librcsc.so`, with `readelf`) |
@@ -234,13 +236,16 @@ The tests of the CMake build are:
 - The unit tests are run with `LD_LIBRARY_PATH` set to the library directory in the build tree,
   so they test the built librcsc even if `LD_LIBRARY_PATH` contains an installed librcsc (e.g. `~/.local/lib`).
   The tests of the installation (`find_package`, `installed_tools` and `installed_version`) run their programs without `LD_LIBRARY_PATH`.
+- The tests that use UDP sockets send only to 127.0.0.1, and use the ports chosen by the system, so they can be run in parallel (e.g. `make check -j`).
+  The test programs of `OnlineClient` (`run_test_online_client` and `run_test_online_client_signal`) stop themselves by `alarm()` after 120 seconds if they hang,
+  and CTest stops them after 180 seconds.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.
 - `-DBUILD_TESTING=OFF` disables all the tests.
 
 To check librcsc installed anywhere (e.g. by Autotools), run:
 
 ```
-./cmake-helper.sh check-headers ~/.local    # each header file can be compiled alone
+./cmake-helper.sh check-headers ~/.local    # each header file can be compiled alone, and includes no Boost header
 ./cmake-helper.sh check-tools ~/.local      # the tools run without LD_LIBRARY_PATH
 ./cmake-helper.sh check-version ~/.local    # the version is the one in VERSION.txt
 ```

@@ -20,7 +20,8 @@ Commands:
   install [--prefix DIR]        build and install (default prefix: $HOME/.local)
   uninstall                     remove the files installed from the build directory
   check-headers PREFIX          check that each header file of librcsc installed
-                                in PREFIX can be compiled alone (also for librcsc
+                                in PREFIX can be compiled alone, and that none of
+                                them includes the Boost headers (also for librcsc
                                 installed by Autotools)
   check-tools PREFIX            check that the tools installed in PREFIX run
                                 without LD_LIBRARY_PATH (also for Autotools)
@@ -166,7 +167,7 @@ case "$command" in
         check_dir="$build_dir/check-headers"
         run_cmd cmake -S test/installed_headers -B "$check_dir" -DLIBRCSC_PREFIX="$prefix"
         run_cmd cmake --build "$check_dir" --parallel "$JOBS"
-        echo "All the header files in $prefix/include/rcsc can be compiled alone."
+        echo "All the header files in $prefix/include/rcsc can be compiled alone, and do not include the Boost headers."
         ;;
     check-tools)
         [ $# -ge 1 ] || die "check-tools requires the installation directory (PREFIX)"
