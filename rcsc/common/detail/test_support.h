@@ -42,7 +42,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdio> // fflush()
-#include <cstdlib> // mkstemp()
+#include <cstdlib> // mkstemp(), mkdtemp()
+#include <cstring> // memset()
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -50,11 +51,15 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
+#include <arpa/inet.h> // htonl(), ntohs()
 #include <fcntl.h> // fcntl()
-#include <sys/socket.h> // MSG_NOSIGNAL
+#include <netinet/in.h> // struct sockaddr_in
+#include <poll.h>
+#include <sys/socket.h>
 #include <time.h> // clock_gettime()
 #include <unistd.h> // alarm()
 
@@ -257,6 +262,448 @@ public:
           M_file_fd = -1;
 
           return M_text;
+      }
+};
+
+/*!
+  \brief a temporary directory made by mkdtemp(), removed by the destructor
+*/
+class TempDir {
+private:
+    std::string M_path;
+
+    // nocopyable
+    TempDir( const TempDir & ) = delete;
+    TempDir & operator=( const TempDir & ) = delete;
+
+public:
+    TempDir()
+      {
+          // the temporary directory of the system, as the other tests
+          // (std::filesystem::temp_directory_path(): e.g. TMPDIR, or /tmp)
+          const std::string templ = ( std::filesystem::temp_directory_path()
+                                      / "rcsc_test_online_client_XXXXXX" ).string();
+          std::vector< char > buf( templ.begin(), templ.end() );
+          buf.push_back( '\0' );
+          if ( ::mkdtemp( buf.data() ) )
+          {
+              M_path = buf.data();
+          }
+      }
+
+    ~TempDir()
+      {
+          if ( ! M_path.empty() )
+          {
+              std::error_code ec;
+              std::filesystem::remove_all( M_path, ec );
+          }
+      }
+
+    const std::string & path() const
+      {
+          return M_path;
+      }
+};
+
+/*!
+  \brief get the milliseconds to the deadline for poll()
+  \return the milliseconds (rounded up), or 0 after the deadline
+*/
+inline
+int
+msec_until( const std::chrono::steady_clock::time_point & deadline )
+{
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if ( deadline <= now )
+    {
+        return 0;
+    }
+    return static_cast< int >( std::chrono::ceil< std::chrono::milliseconds >( deadline - now ).count() );
+}
+
+/*!
+  \brief wait for an event of a descriptor by poll(), retrying on EINTR
+  \param fd the descriptor
+  \param events the events to wait for (POLLIN or POLLOUT)
+  \param deadline the time to give up
+  \return true if the descriptor is ready (or has an error or a hang up)
+*/
+inline
+bool
+poll_until( const int fd,
+            const short events,
+            const std::chrono::steady_clock::time_point & deadline )
+{
+    while ( true )
+    {
+        struct pollfd pfd;
+        pfd.fd = fd;
+        pfd.events = events;
+        pfd.revents = 0;
+        const int ret = ::poll( &pfd, 1, msec_until( deadline ) );
+        if ( 0 < ret )
+        {
+            return true;
+        }
+        if ( ret < 0 && errno == EINTR )
+        {
+            continue;
+        }
+        if ( ret == 0
+             && std::chrono::steady_clock::now() < deadline )
+        {
+            continue; // rounded down by the system
+        }
+        return false;
+    }
+}
+
+/*!
+  \class FakeTCPServer
+  \brief a fake server of TCP on 127.0.0.1 with a port chosen by the system,
+  written with the POSIX sockets (not with rcsc/net), so that the test and the
+  library do not share the same mistakes. It accepts one connection.
+
+  It sends with MSG_NOSIGNAL, and does not change how the process handles
+  SIGPIPE (T9 checks that the client does not raise SIGPIPE). The accepted
+  socket is non-blocking: the bytes that cannot be written now are kept, and
+  written by flush(), which the test calls in the event handlers of the client
+  (the client runs in the same thread).
+*/
+class FakeTCPServer {
+private:
+    int M_listen_fd;
+    int M_fd;
+    int M_port;
+    std::string M_input; //!< the received bytes not taken yet
+    std::string M_output; //!< the bytes not written yet
+    bool M_input_end; //!< the client closed the connection, or an error
+    bool M_output_failed; //!< a write failed (e.g. the client closed the connection)
+
+    // nocopyable
+    FakeTCPServer( const FakeTCPServer & ) = delete;
+    FakeTCPServer & operator=( const FakeTCPServer & ) = delete;
+
+public:
+
+    /*!
+      \brief open the listening socket
+      \param backlog the argument of listen()
+     */
+    explicit
+    FakeTCPServer( const int backlog = 8 )
+        : M_listen_fd( -1 ),
+          M_fd( -1 ),
+          M_port( 0 ),
+          M_input_end( false ),
+          M_output_failed( false )
+      {
+          M_listen_fd = ::socket( AF_INET, SOCK_STREAM, 0 );
+          if ( M_listen_fd == -1 )
+          {
+              return;
+          }
+          ::fcntl( M_listen_fd, F_SETFD, FD_CLOEXEC );
+
+          struct sockaddr_in addr;
+          std::memset( &addr, 0, sizeof( addr ) );
+          addr.sin_family = AF_INET;
+          addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
+          addr.sin_port = 0;
+          socklen_t len = sizeof( addr );
+          if ( ::bind( M_listen_fd, reinterpret_cast< struct sockaddr * >( &addr ), sizeof( addr ) ) != 0
+               || ::listen( M_listen_fd, backlog ) != 0
+               || ::getsockname( M_listen_fd, reinterpret_cast< struct sockaddr * >( &addr ), &len ) != 0 )
+          {
+              closeListener();
+              return;
+          }
+          M_port = ntohs( addr.sin_port );
+      }
+
+    ~FakeTCPServer()
+      {
+          closeConnection();
+          closeListener();
+      }
+
+    //! \return true if the listening socket is open
+    bool isListening() const
+      {
+          return M_listen_fd != -1;
+      }
+
+    //! \return the port number of the listening socket
+    int port() const
+      {
+          return M_port;
+      }
+
+    //! \return the descriptor of the accepted connection, or -1
+    int connectionFD() const
+      {
+          return M_fd;
+      }
+
+    //! \return true if the client closed the connection (or an error) was found
+    bool inputEnded() const
+      {
+          return M_input_end;
+      }
+
+    /*!
+      \brief accept a connection
+      \param timeout_msec how long to wait for the connection
+      \return true if a connection is accepted
+    */
+    bool accept( const int timeout_msec = 1000 )
+      {
+          if ( M_listen_fd == -1
+               || M_fd != -1 )
+          {
+              return false;
+          }
+
+          const std::chrono::steady_clock::time_point deadline
+              = std::chrono::steady_clock::now() + std::chrono::milliseconds( timeout_msec );
+          if ( ! poll_until( M_listen_fd, POLLIN, deadline ) )
+          {
+              return false;
+          }
+
+          int fd = ::accept( M_listen_fd, nullptr, nullptr );
+          while ( fd == -1 && errno == EINTR )
+          {
+              fd = ::accept( M_listen_fd, nullptr, nullptr );
+          }
+          if ( fd == -1 )
+          {
+              return false;
+          }
+          ::fcntl( fd, F_SETFD, FD_CLOEXEC );
+          const int flags = ::fcntl( fd, F_GETFL, 0 );
+          ::fcntl( fd, F_SETFL, flags | O_NONBLOCK );
+
+          M_fd = fd;
+          M_input.clear();
+          M_output.clear();
+          M_input_end = false;
+          M_output_failed = false;
+          return true;
+      }
+
+    /*!
+      \brief read the bytes that have arrived, without waiting
+      \return the number of the bytes read
+    */
+    std::size_t readAvailable()
+      {
+          std::size_t total = 0;
+          if ( M_fd == -1 )
+          {
+              return total;
+          }
+
+          char buf[65536];
+          while ( ! M_input_end )
+          {
+              const ssize_t n = ::recv( M_fd, buf, sizeof( buf ), 0 );
+              if ( 0 < n )
+              {
+                  M_input.append( buf, static_cast< std::size_t >( n ) );
+                  total += static_cast< std::size_t >( n );
+                  continue;
+              }
+              if ( n < 0 && errno == EINTR )
+              {
+                  continue;
+              }
+              if ( n < 0
+                   && ( errno == EAGAIN || errno == EWOULDBLOCK ) )
+              {
+                  break;
+              }
+              // 0: the client closed the connection. or an error
+              M_input_end = true;
+          }
+          return total;
+      }
+
+    /*!
+      \brief receive the bytes until the given size has arrived
+      \param bytes the received bytes (the first len bytes)
+      \param len the number of the bytes
+      \param timeout_msec how long to wait for the bytes
+      \return true if the bytes are received
+    */
+    bool receiveBytes( std::string * bytes,
+                       const std::size_t len,
+                       const int timeout_msec = 1000 )
+      {
+          const std::chrono::steady_clock::time_point deadline
+              = std::chrono::steady_clock::now() + std::chrono::milliseconds( timeout_msec );
+          while ( M_input.size() < len )
+          {
+              if ( M_fd == -1
+                   || M_input_end
+                   || ! poll_until( M_fd, POLLIN, deadline ) )
+              {
+                  return false;
+              }
+              readAvailable();
+          }
+          bytes->assign( M_input, 0, len );
+          M_input.erase( 0, len );
+          return true;
+      }
+
+    /*!
+      \brief receive a message terminated by a null character
+      \param msg the message without the null character
+      \param timeout_msec how long to wait for the message
+      \return true if a message is received
+    */
+    bool receiveMessage( std::string * msg,
+                         const int timeout_msec = 1000 )
+      {
+          const std::chrono::steady_clock::time_point deadline
+              = std::chrono::steady_clock::now() + std::chrono::milliseconds( timeout_msec );
+          while ( true )
+          {
+              const std::string::size_type pos = M_input.find( '\0' );
+              if ( pos != std::string::npos )
+              {
+                  msg->assign( M_input, 0, pos );
+                  M_input.erase( 0, pos + 1 );
+                  return true;
+              }
+              if ( M_fd == -1
+                   || M_input_end
+                   || ! poll_until( M_fd, POLLIN, deadline ) )
+              {
+                  return false;
+              }
+              readAvailable();
+          }
+      }
+
+    /*!
+      \brief get the received bytes not taken yet, and clear them
+    */
+    std::string takeInput()
+      {
+          std::string bytes;
+          bytes.swap( M_input );
+          return bytes;
+      }
+
+    /*!
+      \brief keep the bytes to send. They are written by flush().
+    */
+    void queue( const std::string & data )
+      {
+          M_output += data;
+      }
+
+    /*!
+      \brief write the kept bytes as many as possible, without waiting
+      \return the number of the bytes not written yet
+    */
+    std::size_t flush()
+      {
+          while ( M_fd != -1
+                  && ! M_output.empty() )
+          {
+              const ssize_t n = ::send( M_fd, M_output.data(), M_output.size(), SEND_FLAGS );
+              if ( 0 < n )
+              {
+                  M_output.erase( 0, static_cast< std::size_t >( n ) );
+                  continue;
+              }
+              if ( n < 0 && errno == EINTR )
+              {
+                  continue;
+              }
+              if ( n == 0
+                   || ( errno != EAGAIN && errno != EWOULDBLOCK ) )
+              {
+                  // e.g. the client closed the connection
+                  M_output_failed = true;
+              }
+              // the rest is written later, if the write did not fail
+              break;
+          }
+          return M_output.size();
+      }
+
+    /*!
+      \brief send the bytes, waiting until all of them are written
+      \param data the bytes
+      \param timeout_msec how long to wait
+      \return true if all the bytes are written. false after the time limit, or
+      if the client closed the connection
+    */
+    bool send( const std::string & data,
+               const int timeout_msec = 1000 )
+      {
+          queue( data );
+          const std::chrono::steady_clock::time_point deadline
+              = std::chrono::steady_clock::now() + std::chrono::milliseconds( timeout_msec );
+          while ( flush() != 0 )
+          {
+              if ( M_fd == -1
+                   || M_output_failed
+                   || ! poll_until( M_fd, POLLOUT, deadline ) )
+              {
+                  return false;
+              }
+          }
+          return true;
+      }
+
+    /*!
+      \brief close the connection normally (FIN). The bytes that have arrived
+      are read before, so that the system does not reset the connection.
+    */
+    void closeConnection()
+      {
+          if ( M_fd != -1 )
+          {
+              readAvailable();
+              ::close( M_fd );
+              M_fd = -1;
+          }
+          M_output.clear();
+      }
+
+    /*!
+      \brief reset the connection (RST), by SO_LINGER with the zero time
+    */
+    void resetConnection()
+      {
+          if ( M_fd != -1 )
+          {
+              struct linger lg;
+              lg.l_onoff = 1;
+              lg.l_linger = 0;
+              ::setsockopt( M_fd, SOL_SOCKET, SO_LINGER, &lg, sizeof( lg ) );
+              ::close( M_fd );
+              M_fd = -1;
+          }
+          M_output.clear();
+      }
+
+    /*!
+      \brief close the listening socket
+    */
+    void closeListener()
+      {
+          if ( M_listen_fd != -1 )
+          {
+              ::close( M_listen_fd );
+              M_listen_fd = -1;
+          }
       }
 };
 

@@ -36,6 +36,11 @@
 // A UDP socket on 127.0.0.1 acts as the server. The server replies from the
 // same port here, because the destination of rcsc::OnlineClient is not the
 // subject of this test (test_online_client.cpp).
+//
+// CoachAgentTransportTest: the option --transport of the coach (O1-O4 of
+// docs/plan/2026-12-31-00_tcp-posix.md 6.1). A fake server of TCP
+// (rcsc::test::FakeTCPServer) accepts the connection of the client made by
+// createConsoleClient(), as the programs of helios-base and helios.
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -44,6 +49,8 @@
 #include "coach_agent.h"
 
 #include <rcsc/common/online_client.h>
+#include <rcsc/common/server_param.h>
+#include <rcsc/common/detail/test_support.h>
 #include <rcsc/net/udp_socket.h>
 #include <rcsc/net/host_address.h>
 #include <rcsc/param/cmd_line_parser.h>
@@ -314,6 +321,158 @@ public:
 CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentTest );
 
 /*-------------------------------------------------------------------*/
+/*!
+  \class CoachAgentTransportTest
+  \brief the option --transport of the coach (O1-O4)
+*/
+class CoachAgentTransportTest
+    : public CPPUNIT_NS::TestFixture {
+
+    CPPUNIT_TEST_SUITE( CoachAgentTransportTest );
+    CPPUNIT_TEST( testDefaultTransport );
+    CPPUNIT_TEST( testTCP );
+    CPPUNIT_TEST( testTransportValues );
+    CPPUNIT_TEST( testLongMessage );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+    std::unique_ptr< rcsc::test::FakeTCPServer > M_server;
+    std::unique_ptr< TestCoach > M_coach;
+    std::shared_ptr< rcsc::AbstractClient > M_client;
+
+public:
+
+    void setUp() override
+      {
+          M_server = std::make_unique< rcsc::test::FakeTCPServer >();
+          CPPUNIT_ASSERT( M_server->isListening() );
+          M_coach = std::make_unique< TestCoach >();
+      }
+
+    void tearDown() override
+      {
+          M_coach.reset();
+          M_client.reset();
+          M_server.reset();
+      }
+
+    /*!
+      \brief initialize the coach with the options
+      \param transport the value of --transport, or nullptr to omit the option
+      \return the result of init()
+    */
+    bool initCoach( const char * transport )
+      {
+          std::list< std::string > args = { "--host", "127.0.0.1",
+                                            "--port", std::to_string( M_server->port() ) };
+          if ( transport )
+          {
+              args.push_back( "--transport" );
+              args.push_back( transport );
+          }
+          rcsc::CmdLineParser cmd_parser( args );
+          CoutSilencer silencer;
+          return M_coach->init( cmd_parser );
+      }
+
+    /*!
+      \brief create the client as the programs of helios-base and helios, connect
+      the coach, and receive its init command by the fake server
+    */
+    void start()
+      {
+          M_client = M_coach->createConsoleClient();
+          CPPUNIT_ASSERT( M_client );
+          M_coach->setClient( M_client );
+          CPPUNIT_ASSERT( M_coach->start() );
+
+          CPPUNIT_ASSERT( M_server->accept() );
+          std::string msg;
+          CPPUNIT_ASSERT( M_server->receiveMessage( &msg ) );
+          CPPUNIT_ASSERT( msg.starts_with( "(init " ) );
+      }
+
+    // O1
+    void testDefaultTransport()
+      {
+          CPPUNIT_ASSERT( initCoach( nullptr ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "udp" ), M_coach->config().transport() );
+      }
+
+    // O2
+    void testTCP()
+      {
+          CPPUNIT_ASSERT( initCoach( "tcp" ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "tcp" ), M_coach->config().transport() );
+          start();
+      }
+
+    // O3
+    void testTransportValues()
+      {
+          // case-insensitive
+          CPPUNIT_ASSERT( initCoach( "TCP" ) );
+          start();
+
+          // an unknown value
+          M_coach = std::make_unique< TestCoach >();
+          rcsc::test::StderrCapture capture;
+          CPPUNIT_ASSERT( ! initCoach( "sctp" ) );
+          const std::string text = capture.stop();
+          CPPUNIT_ASSERT_EQUAL_MESSAGE( text, 1, rcsc::test::count_lines_containing( text, "Unsupported transport: sctp" ) );
+      }
+
+    // O4: a message longer than 8192 bytes through the parser of the agent
+    void testLongMessage()
+      {
+          rcsc::ServerParam & param = rcsc::ServerParam::instance();
+          const std::string old_text_log_dir = param.textLogDir();
+          const std::string old_game_log_dir = param.gameLogDir();
+
+          CPPUNIT_ASSERT( initCoach( "tcp" ) );
+          start();
+
+          // the value of game_log_dir is after the 8192nd byte
+          const std::string text_log_dir = "/" + std::string( 9000, 't' );
+          const std::string game_log_dir = "/rcsc/test/after/8192";
+          const std::string msg = "(server_param (text_log_dir \"" + text_log_dir + "\")"
+              + "(game_log_dir \"" + game_log_dir + "\"))";
+          CPPUNIT_ASSERT( 8192 < msg.find( game_log_dir ) );
+          CPPUNIT_ASSERT( M_server->send( rcsc::test::null_terminated( msg ) ) );
+
+          bool parsed = false;
+          {
+              rcsc::test::StderrCapture capture; // the lines of the parser
+              for ( int i = 0; i < 1000 && ! parsed; ++i )
+              {
+                  M_coach->receive();
+                  parsed = ( param.gameLogDir() == game_log_dir );
+                  if ( ! parsed )
+                  {
+                      std::this_thread::sleep_for( std::chrono::milliseconds( 1 ) );
+                  }
+              }
+          }
+          const std::string parsed_text_log_dir = param.textLogDir();
+
+          // restore the parameters for the other tests
+          const std::string restore = "(server_param (text_log_dir \"" + old_text_log_dir + "\")"
+              + "(game_log_dir \"" + old_game_log_dir + "\"))";
+          {
+              rcsc::test::StderrCapture capture;
+              param.parse( restore.c_str(), M_coach->config().version() );
+          }
+
+          CPPUNIT_ASSERT( parsed );
+          CPPUNIT_ASSERT( text_log_dir == parsed_text_log_dir );
+          CPPUNIT_ASSERT( old_game_log_dir == param.gameLogDir() );
+          CPPUNIT_ASSERT( old_text_log_dir == param.textLogDir() );
+      }
+};
+
+CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentTransportTest );
+
+/*-------------------------------------------------------------------*/
 
 #include <cppunit/BriefTestProgressListener.h>
 #include <cppunit/CompilerOutputter.h>
@@ -325,6 +484,8 @@ CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentTest );
 int
 main( int, char ** )
 {
+    rcsc::test::start_watchdog();
+
     // create the event manager and test controller
     CPPUNIT_NS::TestResult controller;
 

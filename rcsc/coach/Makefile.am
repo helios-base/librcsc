@@ -61,8 +61,8 @@ run_test_coach_visual_sensor_LDADD = \
 	$(top_builddir)/rcsc/geom/librcsc_geom.la \
 	$(CPPUNIT_LIBS)
 
-# the decision timing of rcsc::CoachAgent before the reply to the init command
-# (a UDP socket on 127.0.0.1 acts as the server).
+# the decision timing of rcsc::CoachAgent before the reply to the init command,
+# and the option --transport (a UDP or TCP socket on 127.0.0.1 acts as the server).
 # librcsc.la is built after this directory. Link the convenience libraries used by CoachAgent.
 run_test_coach_agent_SOURCES = test_coach_agent.cpp
 run_test_coach_agent_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W

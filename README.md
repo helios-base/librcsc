@@ -72,6 +72,9 @@ target_link_libraries(your_program PRIVATE librcsc::rcsc)
 See [docs/build.md](docs/build.md#using-librcsc-in-other-programs) for pkg-config, `librcsc-config`, `LD_LIBRARY_PATH`,
 and how to check that librcsc is new enough for your program.
 
+See [docs/network.md](docs/network.md) for the connection of the agents to rcssserver
+(e.g. connecting by TCP with the option `--transport`).
+
 ## References
 
 - Hidehisa Akiyama, Tomoharu Nakashima, HELIOS Base: An Open Source Package for the RoboCup Soccer 2D Simulation, In Sven Behnke, Manuela Veloso, Arnoud Visser, and Rong Xiong editors, RoboCup2013: Robot World XVII, Lecture Notes in Artificial Intelligence, Springer Verlag, Berlin, 2014. http://dx.doi.org/10.1007/978-3-662-44468-9_46

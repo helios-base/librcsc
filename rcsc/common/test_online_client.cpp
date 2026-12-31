@@ -73,9 +73,7 @@
 
 #include <cerrno>
 #include <chrono>
-#include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -100,6 +98,7 @@ using rcsc::HostAddress;
 using rcsc::OnlineClient;
 using rcsc::UDPSocket;
 using rcsc::test::ScriptedAgent;
+using rcsc::test::TempDir;
 using rcsc::test::open_descriptors;
 
 // A copy would close the descriptor of the original socket.
@@ -229,47 +228,6 @@ client_receive( OnlineClient & client )
     }
     return std::string();
 }
-
-/*!
-  \brief a temporary directory made by mkdtemp(), removed by the destructor
-*/
-class TempDir {
-private:
-    std::string M_path;
-
-    // nocopyable
-    TempDir( const TempDir & ) = delete;
-    TempDir & operator=( const TempDir & ) = delete;
-
-public:
-    TempDir()
-      {
-          // the temporary directory of the system, as the other tests
-          // (std::filesystem::temp_directory_path(): e.g. TMPDIR, or /tmp)
-          const std::string templ = ( std::filesystem::temp_directory_path()
-                                      / "rcsc_test_online_client_XXXXXX" ).string();
-          std::vector< char > buf( templ.begin(), templ.end() );
-          buf.push_back( '\0' );
-          if ( ::mkdtemp( buf.data() ) )
-          {
-              M_path = buf.data();
-          }
-      }
-
-    ~TempDir()
-      {
-          if ( ! M_path.empty() )
-          {
-              std::error_code ec;
-              std::filesystem::remove_all( M_path, ec );
-          }
-      }
-
-    const std::string & path() const
-      {
-          return M_path;
-      }
-};
 
 }
 

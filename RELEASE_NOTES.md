@@ -14,6 +14,22 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2027-01-01) The agents can connect to rcssserver by TCP (rcssserver 20, not released yet, whose TCP ports are disabled by default).
+  The new option `--transport udp|tcp` of the players, the online coaches and the trainers selects the connection.
+  The default is `udp`. The option can also be written in the configuration files, e.g. `transport : tcp`.
+  See [docs/network.md](docs/network.md) for the parameters of rcssserver and the rules of TCP: e.g. the compression is not used,
+  a command longer than 8191 bytes is not sent, a message longer than 8192 bytes is given to the agent whole,
+  and the agent waits for the connection at most 5 seconds.
+  When the server closes the connection, `rcsc::OnlineClient` takes the server as stopped, and `run()` ends.
+  On TCP, as on UDP, the log of the commands of rcssserver (`.rcl`) may not contain the `(bye)` of some agents at the end of a game.
+  rcssserver takes the end of the connection as `(bye)`, so the game is not affected.
+  - Added the constructor `rcsc::OnlineClient( const std::string & transport )` and `OnlineClient::isSupportedTransport()`.
+    The constructor without arguments uses UDP, as before.
+  - Added `transport()` to `rcsc::PlayerConfig`, `CoachConfig` and `TrainerConfig`.
+    `PlayerAgent`, `CoachAgent` and `TrainerAgent` fail `init()` with an unknown value.
+  - The sizes of `rcsc::OnlineClient`, the three Config classes and the three agent classes are changed. Rebuild all the programs
+    that use librcsc, also if they do not use TCP: the SOVERSION is not changed, so the dynamic linker does not detect
+    a program built with the old header files.
 - (2026-12-31) `rcsc::OnlineClient::run()` waits for the messages by `poll()` instead of `select()`.
   The calls of the event handlers and their arguments are not changed. The differences are:
   - The error printed when the wait fails (e.g. interrupted by a signal) begins with `poll:` instead of `select:`.
