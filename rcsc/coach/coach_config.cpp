@@ -76,6 +76,7 @@ CoachConfig::setDefaultParam()
 
     M_rcssserver_host = "localhost";
     M_rcssserver_port = 6002;
+    M_rcssserver_transport = "udp";
 
     M_compression = -1;
 
@@ -166,6 +167,10 @@ CoachConfig::createParamMap()
 
         ( "host", "h",  &M_rcssserver_host )
         ( "port", "p", &M_rcssserver_port )
+        ( "transport", "", &M_rcssserver_transport,
+          "specifies the transport to connect to the rcssserver: udp or tcp."
+          " The TCP port of rcssserver for the coach is disabled by default:"
+          " set server::tcp_olcoach_port of rcssserver, and give it by --port." )
 
         ( "compression", "", &M_compression )
 

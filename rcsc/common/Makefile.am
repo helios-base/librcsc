@@ -19,8 +19,10 @@ librcsc_common_la_SOURCES = \
 	audio_codec.cpp \
 	audio_memory.cpp \
 	client_transport.cpp \
+	client_transport_posix.cpp \
 	heatmap.cpp \
 	logger.cpp \
+	message_splitter.cpp \
 	offline_client.cpp \
 	online_client.cpp \
 	player_param.cpp \
@@ -29,6 +31,7 @@ librcsc_common_la_SOURCES = \
 	server_param.cpp \
 	soccer_agent.cpp \
 	stamina_model.cpp \
+	tcp_message_stream.cpp \
 	team_graphic.cpp
 
 librcsc_commonincludedir = $(includedir)/rcsc/common
@@ -58,6 +61,8 @@ librcsc_commoninclude_HEADERS = \
 # helpers of the unit tests
 noinst_HEADERS = \
 	detail/client_transport.h \
+	detail/message_splitter.h \
+	detail/tcp_message_stream.h \
 	detail/test_support.h
 
 # -pthread: Boost.Asio (client_transport_asio.cpp) uses the threads library
@@ -74,7 +79,9 @@ TESTS = \
 	run_test_heatmap \
 	run_test_logger \
 	run_test_online_client \
-	run_test_online_client_signal
+	run_test_online_client_signal \
+	run_test_message_splitter \
+	run_test_online_client_tcp
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -133,3 +140,23 @@ run_test_online_client_signal_LDADD = \
 	$(top_builddir)/rcsc/gz/librcsc_gz.la \
 	$(top_builddir)/rcsc/param/librcsc_param.la \
 	$(top_builddir)/rcsc/util/librcsc_util.la
+
+# rcsc::MessageSplitter: the messages of TCP, split at the null characters
+run_test_message_splitter_SOURCES = test_message_splitter.cpp
+run_test_message_splitter_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_message_splitter_LDADD = \
+	librcsc_common.la \
+	$(CPPUNIT_LIBS)
+
+# rcsc::OnlineClient over TCP (TCP sockets on 127.0.0.1), with the POSIX and
+# the Boost.Asio implementations. The same libraries as run_test_online_client.
+run_test_online_client_tcp_SOURCES = test_online_client_tcp.cpp
+run_test_online_client_tcp_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_online_client_tcp_LDFLAGS = -pthread
+run_test_online_client_tcp_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)

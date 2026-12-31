@@ -432,7 +432,7 @@ CoachAgent::createConsoleClient()
     }
     else
     {
-        ptr = std::make_shared< OnlineClient >();
+        ptr = std::make_shared< OnlineClient >( config().transport() );
     }
 
     return ptr;
@@ -511,6 +511,13 @@ CoachAgent::initImpl( CmdLineParser & cmd_parser )
     {
         std::cerr << "(CoachAgent::initImpl) Unsupported client version: " << config().version()
                   << std::endl;
+        return false;
+    }
+
+    if ( ! OnlineClient::isSupportedTransport( config().transport() ) )
+    {
+        std::cerr << "(CoachAgent::initImpl) Unsupported transport: " << config().transport()
+                  << ". Set udp or tcp." << std::endl;
         return false;
     }
 

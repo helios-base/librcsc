@@ -84,6 +84,7 @@ PlayerConfig::setDefaultParam()
 
     M_rcssserver_host = "localhost";
     M_rcssserver_port = 6000;
+    M_rcssserver_transport = "udp";
 
     M_compression = -1;
 
@@ -199,6 +200,10 @@ PlayerConfig::createParamMap()
 
         ( "host", "h", &M_rcssserver_host )
         ( "port", "p", &M_rcssserver_port )
+        ( "transport", "", &M_rcssserver_transport,
+          "specifies the transport to connect to the rcssserver: udp or tcp."
+          " The TCP port of rcssserver for the players is disabled by default:"
+          " set server::tcp_port of rcssserver, and give it by --port." )
 
         ( "compression", "", &M_compression )
 

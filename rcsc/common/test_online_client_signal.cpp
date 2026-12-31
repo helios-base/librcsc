@@ -43,8 +43,9 @@
 // The child sends the init command by the last statement of handleStart(),
 // and waits in run() with an interval longer than the time limit of the test.
 // The parent receives the init command, waits without sending anything (a
-// datagram arriving with the signal could make select() return 1 instead of
-// failing with EINTR), and sends SIGINT.
+// message arriving with the signal could make poll() return 1 instead of
+// failing with EINTR), waits until the child sleeps in the wait (on Linux, by
+// the state in /proc/<pid>/stat), and sends SIGINT.
 //
 //   X1: the handler sends "(bye)" and calls std::exit( 1 ), as the agents of
 //       helios-base and helios. "(bye)" must arrive, and the child must exit
@@ -54,20 +55,23 @@
 //       The child reports it by the exit code. The expectation differs by the
 //       implementation of the UDP connection (a known difference,
 //       docs/plan/2026-12-30-00_net-asio.md 4.3.1):
-//       - legacy (select()): select() fails with EINTR and run() ends, so
+//       - posix (poll()): poll() fails with EINTR and run() ends, so
 //         handleExit() is the first. The parent sends the signal again every
 //         SIGNAL_DELAY_MSEC, in case the first one arrived before the child
-//         entered select() under a heavy load.
+//         entered poll() under a heavy load.
 //       - asio: the wait continues. The parent sends a datagram
 //         SIGNAL_DELAY_MSEC after the signal, so handleMessage() is the
 //         first, and it reads the datagram. (A datagram sent with the signal
 //         could end the wait without the interruption, and would not show
 //         that the wait continues. A wait that ends by the signal itself
 //         calls handleMessage() with nothing to read.)
+//   X3: X1 over TCP. The parent acts as the fake server with a POSIX TCP
+//       socket (rcsc::test::FakeTCPServer). (docs/plan/2026-12-30-00_net-asio.md 4.4)
 //
 // main() runs the cases for each implementation, selected by the environment
-// variable RCSC_NET_BACKEND before fork(). The child checks that the expected
-// implementation is made. (docs/plan/2026-12-30-00_net-asio.md 4.3, S20)
+// variable RCSC_NET_BACKEND (posix, then asio) before fork(). The child checks
+// that the expected implementation is made.
+// (docs/plan/2026-12-30-00_net-asio.md 4.3, 4.4, S20, D16)
 //
 // The parent stops a child that remains (by SIGKILL) and waits for it on every
 // path, by ChildProcess. Each child calls alarm() by itself, because a child
@@ -88,6 +92,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -113,7 +118,7 @@ const unsigned int CHILD_ALARM_SECONDS = 8;
 const int CHILD_INTERVAL_MSEC = 60000;
 
 //! the time between the init command and SIGINT, between the resent SIGINTs
-//! (X2, legacy), and between SIGINT and the datagram (X2, asio)
+//! (X2, posix), and between SIGINT and the datagram (X2, asio)
 const int SIGNAL_DELAY_MSEC = 300;
 
 //! the exit codes of the child
@@ -126,19 +131,44 @@ enum ChildExit {
     CHILD_SETUP_FAILED = 20, //!< the signal handler cannot be installed
     CHILD_NO_SIGNAL = 21, //!< run() ended without the signal (e.g. handleStart() failed)
     CHILD_UNEXPECTED_EVENT = 22, //!< handleMessage() or handleTimeout() is called before the signal
-    CHILD_WRONG_IMPLEMENTATION = 23, //!< the implementation of the UDP connection is not the expected one
+    CHILD_WRONG_IMPLEMENTATION = 23, //!< the implementation of the connection is not the expected one
 };
 
 //! the cases
 enum Case {
     X1,
     X2,
+    X3,
 };
 
 const char *
 case_name( const Case c )
 {
-    return ( c == X1 ? "X1" : "X2" );
+    switch ( c ) {
+    case X1:
+        return "X1";
+    case X2:
+        return "X2";
+    case X3:
+        return "X3";
+    }
+    return "?";
+}
+
+//! \return the transport of the case
+const char *
+case_transport( const Case c )
+{
+    return ( c == X3 ? "tcp" : "udp" );
+}
+
+//! \return the name of the implementation that the case expects
+std::string
+expected_transport_name( const Case c )
+{
+    return ( c == X3
+             ? rcsc::test::expected_tcp_transport_name()
+             : rcsc::test::expected_udp_transport_name() );
 }
 
 //
@@ -222,7 +252,7 @@ run_child( const Case c,
     ::alarm( CHILD_ALARM_SECONDS );
 
     // RCSC_NET_BACKEND is set by the parent, and the expected name is copied by fork()
-    if ( rcsc::test::created_udp_transport_name() != rcsc::test::expected_udp_transport_name() )
+    if ( rcsc::test::created_transport_name( case_transport( c ) ) != expected_transport_name( c ) )
     {
         return CHILD_WRONG_IMPLEMENTATION;
     }
@@ -231,7 +261,7 @@ run_child( const Case c,
     // (they do not initialize sa_mask; it is emptied here)
     struct sigaction sa;
     std::memset( &sa, 0, sizeof( sa ) );
-    sa.sa_handler = ( c == X1 ? sig_exit_handler : sig_flag_handler );
+    sa.sa_handler = ( c == X2 ? sig_flag_handler : sig_exit_handler );
     sigemptyset( &sa.sa_mask );
     sa.sa_flags = 0;
     if ( ::sigaction( SIGINT, &sa, nullptr ) != 0 )
@@ -239,7 +269,7 @@ run_child( const Case c,
         return CHILD_SETUP_FAILED;
     }
 
-    g_client = std::make_shared< rcsc::OnlineClient >();
+    g_client = std::make_shared< rcsc::OnlineClient >( case_transport( c ) );
 
     g_agent.setStartHandler( [port]() -> bool
                              {
@@ -278,7 +308,7 @@ run_child( const Case c,
     g_agent.setClient( g_client );
     g_client->run( &g_agent );
 
-    // X1 does not reach here if the signal handler is called
+    // X1 and X3 do not reach here if the signal handler is called
     return g_child_exit;
 }
 
@@ -492,6 +522,46 @@ public:
       }
 
     /*!
+      \brief wait until the child sleeps (in the wait of run()), up to the
+      deadline. On Linux, the state in /proc/<pid>/stat is read. Elsewhere,
+      it returns at once.
+      \param deadline the time to give up
+      \return false if the child has not slept until the deadline (Linux)
+    */
+    bool waitUntilSleeping( const std::chrono::steady_clock::time_point & deadline ) const
+      {
+#ifdef __linux__
+          const std::string path = "/proc/" + std::to_string( M_pid ) + "/stat";
+          while ( true )
+          {
+              // "pid (comm) state ...": comm can contain spaces and parentheses
+              std::ifstream in( path.c_str() );
+              std::string line;
+              if ( in
+                   && std::getline( in, line ) )
+              {
+                  const std::string::size_type pos = line.rfind( ')' );
+                  if ( pos != std::string::npos
+                       && pos + 2 < line.size()
+                       && line[pos + 2] == 'S' )
+                  {
+                      return true;
+                  }
+              }
+
+              if ( deadline <= std::chrono::steady_clock::now() )
+              {
+                  return false;
+              }
+              std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
+          }
+#else
+          (void)deadline;
+          return true;
+#endif
+      }
+
+    /*!
       \brief check if the child has exited, without waiting
       \return true if the child has exited
     */
@@ -587,14 +657,120 @@ public:
 };
 
 /*!
-  \brief run a case
+  \brief flush the outputs before fork(): the child must not output what the
+  parent has buffered
+*/
+void
+flush_outputs()
+{
+    std::cout.flush();
+    std::cerr.flush();
+    std::fflush( nullptr );
+}
+
+/*!
+  \brief run X3 (X1 over TCP)
+  \return true if the case passes
+*/
+bool
+run_tcp_case()
+{
+    const Case c = X3;
+    const std::string name = std::string( case_name( c ) )
+        + " (" + expected_transport_name( c ) + ")";
+
+    rcsc::test::FakeTCPServer server;
+    if ( ! server.isListening() )
+    {
+        std::cout << name << ": FAILED (cannot open the socket of the fake server)" << std::endl;
+        return false;
+    }
+
+    flush_outputs();
+
+    const pid_t pid = ::fork();
+    if ( pid < 0 )
+    {
+        std::perror( "fork" );
+        std::cout << name << ": FAILED (fork)" << std::endl;
+        return false;
+    }
+
+    if ( pid == 0 )
+    {
+        // the child
+        server.closeListener();
+        std::exit( run_child( c, server.port() ) );
+    }
+
+    // the parent
+    ChildProcess child( pid );
+    const std::chrono::steady_clock::time_point deadline
+        = std::chrono::steady_clock::now() + std::chrono::milliseconds( CHILD_LIMIT_MSEC );
+
+    std::string msg;
+    if ( ! server.accept( rcsc::test::msec_until( deadline ) )
+         || ! server.receiveMessage( &msg, rcsc::test::msec_until( deadline ) )
+         || msg != "(init test)" )
+    {
+        child.stop();
+        std::cout << name << ": FAILED (no init command. the child " << child.describe() << ")" << std::endl;
+        return false;
+    }
+
+    // no reply. send the signal while the child waits. On TCP, "(bye)" sent
+    // while the child is still in send() of the init command would not be
+    // sent (docs/plan/2026-12-30-00_net-asio.md S31), so the parent waits
+    // until the child sleeps in the wait.
+    std::this_thread::sleep_for( std::chrono::milliseconds( SIGNAL_DELAY_MSEC ) );
+    if ( ! child.waitUntilSleeping( deadline ) )
+    {
+        child.stop();
+        std::cout << name << ": FAILED (the child does not sleep in the wait)" << std::endl;
+        return false;
+    }
+    child.signal( SIGINT );
+
+    if ( ! server.receiveMessage( &msg, rcsc::test::msec_until( deadline ) )
+         || msg != "(bye)" )
+    {
+        child.stop();
+        std::cout << name << ": FAILED (no \"(bye)\". the child " << child.describe() << ")" << std::endl;
+        return false;
+    }
+
+    if ( ! child.wait( deadline, 0 ) )
+    {
+        child.stop();
+        std::cout << name << ": FAILED (the child did not exit within the limit)" << std::endl;
+        return false;
+    }
+
+    if ( child.exitCode() != EXIT_IN_SIGNAL_HANDLER )
+    {
+        std::cout << name << ": FAILED (the child " << child.describe()
+                  << ", expected " << EXIT_IN_SIGNAL_HANDLER << ")" << std::endl;
+        return false;
+    }
+
+    std::cout << name << ": OK (the child " << child.describe() << ")" << std::endl;
+    return true;
+}
+
+/*!
+  \brief run a case over UDP (X1, X2)
   \return true if the case passes
 */
 bool
 run_case( const Case c )
 {
+    if ( c == X3 )
+    {
+        return run_tcp_case();
+    }
+
     const std::string name = std::string( case_name( c ) )
-        + " (" + rcsc::test::expected_udp_transport_name() + ")";
+        + " (" + expected_transport_name( c ) + ")";
     const bool asio = ( rcsc::test::expected_udp_transport_name() == "asio-udp" );
 
     ServerSocket server;
@@ -604,10 +780,7 @@ run_case( const Case c )
         return false;
     }
 
-    // the child must not output what the parent has buffered
-    std::cout.flush();
-    std::cerr.flush();
-    std::fflush( nullptr );
+    flush_outputs();
 
     const pid_t pid = ::fork();
     if ( pid < 0 )
@@ -642,6 +815,12 @@ run_case( const Case c )
 
     // no reply. send the signal while the child waits.
     std::this_thread::sleep_for( std::chrono::milliseconds( SIGNAL_DELAY_MSEC ) );
+    if ( ! child.waitUntilSleeping( deadline ) )
+    {
+        child.stop();
+        std::cout << name << ": FAILED (the child does not sleep in the wait)" << std::endl;
+        return false;
+    }
     child.signal( SIGINT );
 
     if ( c == X1 )
@@ -682,8 +861,8 @@ run_case( const Case c )
             }
         }
 
-        // legacy: the signal is sent again, in case the first one arrived
-        // before the child entered select() under a heavy load.
+        // posix: the signal is sent again, in case the first one arrived
+        // before the child entered poll() under a heavy load.
         if ( ! child.wait( deadline, ( asio ? 0 : SIGINT ) ) )
         {
             child.stop();
@@ -728,19 +907,18 @@ main()
     }
 
     const bool result
-        = rcsc::test::run_for_each_udp_backend( []() -> bool
+        = rcsc::test::run_for_each_backend( []() -> bool
+                                            {
+                                                bool ok = true;
+                                                for ( const Case c : { X1, X2, X3 } )
                                                 {
-                                                    bool ok = true;
-                                                    if ( ! run_case( X1 ) )
+                                                    if ( ! run_case( c ) )
                                                     {
                                                         ok = false;
                                                     }
-                                                    if ( ! run_case( X2 ) )
-                                                    {
-                                                        ok = false;
-                                                    }
-                                                    return ok;
-                                                } );
+                                                }
+                                                return ok;
+                                            } );
 
     std::cout << ( result ? "OK" : "FAILED" ) << std::endl;
     return result ? 0 : 1;

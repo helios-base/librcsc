@@ -73,7 +73,7 @@ See [docs/build.md](docs/build.md#using-librcsc-in-other-programs) for pkg-confi
 and how to check that librcsc is new enough for your program.
 
 See [docs/network.md](docs/network.md) for the connection of the agents to rcssserver
-(e.g. selecting the implementation of the UDP connection by the environment variable `RCSC_NET_BACKEND`).
+(e.g. connecting by TCP with the option `--transport`, and selecting the implementation of the connection by the environment variable `RCSC_NET_BACKEND`).
 
 ## References
 

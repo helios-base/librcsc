@@ -73,6 +73,7 @@ TrainerConfig::setDefaultParam()
 
     M_rcssserver_host = "localhost";
     M_rcssserver_port = 6001;
+    M_rcssserver_transport = "udp";
 
     M_compression = -1;
 
@@ -139,6 +140,10 @@ TrainerConfig::createParamMap()
 
         ( "host", "h", &M_rcssserver_host )
         ( "port", "p", &M_rcssserver_port )
+        ( "transport", "", &M_rcssserver_transport,
+          "specifies the transport to connect to the rcssserver: udp or tcp."
+          " The TCP port of rcssserver for the trainer is disabled by default:"
+          " set server::tcp_coach_port of rcssserver, and give it by --port." )
 
         ( "compression", "", &M_compression )
 

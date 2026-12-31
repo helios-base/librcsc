@@ -50,10 +50,12 @@
 //
 // The implementations of the UDP connection: main() runs these tests and
 // OnlineClientBackendTest (B4-B7) for each implementation, selected by the
-// environment variable RCSC_NET_BACKEND (legacy, then asio). Each fixture
+// environment variable RCSC_NET_BACKEND (posix, then asio). Each fixture
 // checks that the expected implementation is made. ClientTransportSelectionTest
 // (B1-B3) checks the selection by the variable, and runs once.
-// (docs/plan/2026-12-30-00_net-asio.md 4.3, S8, S20)
+// (docs/plan/2026-12-30-00_net-asio.md 4.3, 4.4, S8, S20, D16)
+//
+// The connections over TCP are tested by test_online_client_tcp.cpp.
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -93,7 +95,9 @@
 using rcsc::HostAddress;
 using rcsc::OnlineClient;
 using rcsc::UDPSocket;
+using rcsc::test::BackendVariable;
 using rcsc::test::ScriptedAgent;
+using rcsc::test::open_descriptors;
 
 namespace {
 
@@ -196,72 +200,6 @@ server_receive_raw( UDPSocket & sock,
     return true;
 }
 #endif
-
-/*!
-  \brief get the open descriptors of this process (B4).
-  The descriptors below 1024 are checked: the tests open only a few.
-*/
-std::set< int >
-open_descriptors()
-{
-    std::set< int > fds;
-    for ( int fd = 0; fd < 1024; ++fd )
-    {
-        if ( ::fcntl( fd, F_GETFD ) != -1 )
-        {
-            fds.insert( fd );
-        }
-    }
-    return fds;
-}
-
-/*!
-  \class BackendVariable
-  \brief keeps the value of RCSC_NET_BACKEND, and restores it by the destructor
-*/
-class BackendVariable {
-private:
-    bool M_set;
-    std::string M_value;
-
-    // nocopyable
-    BackendVariable( const BackendVariable & ) = delete;
-    BackendVariable & operator=( const BackendVariable & ) = delete;
-
-public:
-    BackendVariable()
-        : M_set( false )
-      {
-          const char * value = std::getenv( "RCSC_NET_BACKEND" );
-          if ( value )
-          {
-              M_set = true;
-              M_value = value;
-          }
-      }
-
-    ~BackendVariable()
-      {
-          if ( M_set )
-          {
-              ::setenv( "RCSC_NET_BACKEND", M_value.c_str(), 1 );
-          }
-          else
-          {
-              ::unsetenv( "RCSC_NET_BACKEND" );
-          }
-      }
-
-    void set( const char * value )
-      {
-          ::setenv( "RCSC_NET_BACKEND", value, 1 );
-      }
-
-    void unset()
-      {
-          ::unsetenv( "RCSC_NET_BACKEND" );
-      }
-};
 
 /*!
   \brief receive a message by the client, waiting for it up to about one second
@@ -1037,9 +975,9 @@ private:
     std::unique_ptr< OnlineClient > M_client;
 
     static
-    bool is_legacy()
+    bool is_posix()
       {
-          return rcsc::test::expected_udp_transport_name() == "legacy-udp";
+          return rcsc::test::expected_udp_transport_name() == "posix-udp";
       }
 
 public:
@@ -1096,7 +1034,7 @@ public:
     void testPortOutOfRange()
       {
           const int port = local_port( *M_server ) + 65536;
-          if ( is_legacy() )
+          if ( is_posix() )
           {
               // truncated to 16 bits: the datagram reaches the server
               CPPUNIT_ASSERT( M_client->connectTo( "127.0.0.1", port ) );
@@ -1206,26 +1144,30 @@ class ClientTransportSelectionTest
 private:
 
     //! the implementation used when RCSC_NET_BACKEND is not set or empty.
-    //! (DEFAULT_UDP_BACKEND in client_transport.cpp, changed in Phase 6 of
+    //! (DEFAULT_BACKEND in client_transport.cpp, changed in Phase 6 of
     //! docs/plan/2026-12-30-00_net-asio.md)
-    static constexpr const char * DEFAULT_TRANSPORT_NAME = "legacy-udp";
+    static constexpr const char * DEFAULT_TRANSPORT_NAME = "posix-udp";
 
 public:
 
-    // B1
+    // B1. "legacy" (the name in Phase 3) is not accepted either. (D16)
     void testUnknownValue()
       {
           BackendVariable variable;
           UDPSocket server( 0 );
           CPPUNIT_ASSERT( server.fd() != -1 );
 
-          variable.set( "select" );
-          CPPUNIT_ASSERT( ! rcsc::ClientTransport::create( "udp" ) );
+          const char * const unknown_values[] = { "select", "legacy", "LEGACY" };
+          for ( const char * value : unknown_values )
+          {
+              variable.set( value );
+              CPPUNIT_ASSERT_MESSAGE( value, ! rcsc::ClientTransport::create( "udp" ) );
 
-          OnlineClient client;
-          CPPUNIT_ASSERT( ! client.connectTo( "127.0.0.1", local_port( server ) ) );
-          CPPUNIT_ASSERT( ! client.isServerAlive() );
-          CPPUNIT_ASSERT_EQUAL( 0, client.sendMessage( "(init test)" ) );
+              OnlineClient client;
+              CPPUNIT_ASSERT_MESSAGE( value, ! client.connectTo( "127.0.0.1", local_port( server ) ) );
+              CPPUNIT_ASSERT_MESSAGE( value, ! client.isServerAlive() );
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( value, 0, client.sendMessage( "(init test)" ) );
+          }
       }
 
     // B2
@@ -1247,12 +1189,12 @@ public:
       {
           BackendVariable variable;
 
-          const char * const legacy_values[] = { "legacy", "LEGACY", "Legacy" };
-          for ( const char * value : legacy_values )
+          const char * const posix_values[] = { "posix", "POSIX", "Posix" };
+          for ( const char * value : posix_values )
           {
               variable.set( value );
               CPPUNIT_ASSERT_EQUAL_MESSAGE( value,
-                                            std::string( "legacy-udp" ),
+                                            std::string( "posix-udp" ),
                                             rcsc::test::created_udp_transport_name() );
           }
 
@@ -1327,10 +1269,10 @@ main( int, char ** )
     }
 
     // the other tests: for each implementation of the UDP connection
-    if ( ! rcsc::test::run_for_each_udp_backend( []() -> bool
-                                                 {
-                                                     return run_registry( "All Tests" );
-                                                 } ) )
+    if ( ! rcsc::test::run_for_each_backend( []() -> bool
+                                             {
+                                                 return run_registry( "All Tests" );
+                                             } ) )
     {
         result = false;
     }

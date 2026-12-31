@@ -47,17 +47,28 @@ class ClientTransport;
   \brief standard soccer clientt class.
 
   This class
-   - supplies UDP connection interfece to the rcssserver.
+   - supplies UDP or TCP connection interfece to the rcssserver.
    - bridges socket event to the agent.
-   - supplies an automated gzip compressor/decompressor.
+   - supplies an automated gzip compressor/decompressor (not on TCP).
 
-  The messages are sent to the initial port of the server (the port given to
-  connectTo()) until a message arrives from another port, the port dedicated to
-  this client. A message from the initial port does not change the destination.
+  UDP: the messages are sent to the initial port of the server (the port given
+  to connectTo()) until a message arrives from another port, the port
+  dedicated to this client. A message from the initial port does not change
+  the destination.
+
+  TCP: the messages are terminated by a null character on one connection.
+  When the server closes the connection, the server is regarded as not alive,
+  after all the received messages are given to the agent.
+
+  The implementation of the connection is selected by the environment variable
+  RCSC_NET_BACKEND: "posix" or "asio" (docs/network.md).
  */
 class OnlineClient
     : public AbstractClient {
 private:
+
+    //! the transport: "udp" or "tcp" (lower case), or an unknown name given to the constructor
+    std::string M_transport_name;
 
     //! the connection to the server (the class is not installed)
     std::shared_ptr< ClientTransport > M_transport;
@@ -68,12 +79,31 @@ private:
     //! output file for offline logging
     std::ofstream M_offline_out;
 
+    //! true after the notice that the compression is not used on TCP
+    bool M_compression_notified;
+
 public:
 
     /*!
-      \brief default constructor.
+      \brief default constructor: UDP
      */
     OnlineClient();
+
+    /*!
+      \brief construct with the transport
+      \param transport "udp" or "tcp", case-insensitive. connectTo() fails for
+      another name (see isSupportedTransport()).
+     */
+    explicit
+    OnlineClient( const std::string & transport );
+
+    /*!
+      \brief check if the transport is supported
+      \param name the name of the transport
+      \return true for "udp" and "tcp", case-insensitive
+     */
+    static
+    bool isSupportedTransport( const std::string & name );
 
     /*!
       \brief destructor.
@@ -94,7 +124,7 @@ public:
     void run( SoccerAgent * agent );
 
     /*!
-      \brief connect to the soccer server with timeout value for select()
+      \brief connect to the soccer server by the transport given to the constructor
       \param hostname server host name
       \param port server port number
       \return true if connection is created.
@@ -134,6 +164,19 @@ public:
     virtual
     void printOfflineThink();
 
+private:
+
+    /*!
+      \brief called when the connection returned -1. If the connection is
+      closed (TCP), the server is regarded as not alive.
+     */
+    void checkConnection();
+
+    /*!
+      \brief on TCP, set the compression level to 0, because compressed data
+      breaks the null-terminated messages
+     */
+    void disableCompressionOnTCP();
 };
 
 }

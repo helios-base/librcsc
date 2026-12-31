@@ -5,8 +5,10 @@ add_library(rcsc_common OBJECT
   audio_memory.cpp
   client_transport.cpp
   client_transport_asio.cpp
+  client_transport_posix.cpp
   heatmap.cpp
   logger.cpp
+  message_splitter.cpp
   offline_client.cpp
   online_client.cpp
   player_param.cpp
@@ -15,6 +17,7 @@ add_library(rcsc_common OBJECT
   server_param.cpp
   soccer_agent.cpp
   stamina_model.cpp
+  tcp_message_stream.cpp
   team_graphic.cpp
   )
 
@@ -95,4 +98,18 @@ if(LIBRCSC_UNIT_TESTS)
   add_test(NAME run_test_online_client_signal COMMAND run_test_online_client_signal)
   librcsc_set_unit_test_environment(run_test_online_client_signal)
   set_tests_properties(run_test_online_client_signal PROPERTIES TIMEOUT 180)
+
+  # rcsc::MessageSplitter: the messages of TCP, split at the null characters
+  add_executable(run_test_message_splitter test_message_splitter.cpp)
+  target_link_libraries(run_test_message_splitter PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_message_splitter COMMAND run_test_message_splitter)
+  librcsc_set_unit_test_environment(run_test_message_splitter)
+
+  # rcsc::OnlineClient over TCP (TCP sockets on 127.0.0.1), with the POSIX and
+  # the Boost.Asio implementations (docs/plan/2026-12-30-00_net-asio.md 4.4)
+  add_executable(run_test_online_client_tcp test_online_client_tcp.cpp)
+  target_link_libraries(run_test_online_client_tcp PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT Threads::Threads)
+  add_test(NAME run_test_online_client_tcp COMMAND run_test_online_client_tcp)
+  librcsc_set_unit_test_environment(run_test_online_client_tcp)
+  set_tests_properties(run_test_online_client_tcp PROPERTIES TIMEOUT 300)
 endif()

@@ -65,6 +65,8 @@ private:
     std::string M_rcssserver_host;
     //! server port number
     int         M_rcssserver_port;
+    //! server connection transport: "udp" or "tcp"
+    std::string M_rcssserver_transport;
 
     //! zlib compression level for the compression command
     int M_compression;
@@ -200,6 +202,12 @@ public:
       \return connection port number
      */
     int port() const { return M_rcssserver_port; }
+
+    /*!
+      \brief get the transport of the connection to the server
+      \return "udp" (default) or "tcp", as given (case-insensitive)
+     */
+    const std::string & transport() const { return M_rcssserver_transport; }
 
     /*!
       \brief get the message compression level

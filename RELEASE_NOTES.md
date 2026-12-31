@@ -21,16 +21,37 @@ The first version also has all the changes made since 2026-11-21, when the versi
   The private members of `OnlineClient` are changed, so rebuild the programs that use librcsc.
   `rcsc/common/online_client.h` no longer includes `rcsc/net/host_address.h`:
   include it yourself if your source file uses `rcsc::HostAddress` and has relied on that.
-- (2026-12-31) Added the implementation of the UDP connection to rcssserver by Boost.Asio (headers only).
+- (2026-12-31) Added the implementation of the connection to rcssserver by Boost.Asio (headers only).
   The environment variable `RCSC_NET_BACKEND` selects the implementation of `rcsc::OnlineClient` at run time:
-  `asio` (Boost.Asio) or `legacy` (`rcsc/net` and `select()`, as before). The default is not changed (`legacy`),
+  `asio` (Boost.Asio) or `posix` (POSIX sockets, as before). The default is not changed (`posix`),
   so the agents work as before unless the variable is set. An unknown value makes `connectTo()` fail.
+  The `posix` implementation now waits for the messages by `poll()` instead of `select()`:
+  a socket whose descriptor number is `FD_SETSIZE` (1024) or more can be used,
+  and a signal during the wait prints `poll: Interrupted system call` (before, `select: Interrupted system call`).
   See [docs/network.md](docs/network.md) for the known differences between the implementations
   (e.g. with `asio`, a signal whose handler returns does not end `run()`).
   librcsc now uses Boost.Asio in one source file, compiled so that `librcsc.so` does not export the symbols of Boost.Asio;
   the installed header files still do not include Boost.
   `librcsc.so` still exports some symbols of Boost (e.g. those of Boost.System used by Boost.Asio, as well as those of the other parts of Boost used before),
   so build a program that also uses Boost with the same version of Boost as librcsc.
+- (2026-12-31) The agents can connect to rcssserver by TCP (rcssserver 20, not released yet, whose TCP ports are disabled by default).
+  The new option `--transport udp|tcp` of the players, the online coaches and the trainers selects the connection
+  (the default is `udp`; it can also be written in the configuration files, e.g. `transport : tcp`).
+  Both implementations (`posix` and `asio`) support TCP, and `RCSC_NET_BACKEND` selects the implementation for UDP and TCP (the default is `posix` for both).
+  See [docs/network.md](docs/network.md) for the parameters of rcssserver and the rules of TCP:
+  e.g. the compression is not used, a command longer than 8191 bytes is not sent,
+  a message longer than 8192 bytes is given to the agent whole, and the connection waits for the server at most 5 seconds.
+  When the server closes the connection, `OnlineClient` takes the server as stopped, and `run()` ends.
+  A command sent by a signal handler in the middle of sending another command is not sent on TCP, so that the two commands are not mixed.
+  On TCP, the log of the commands of rcssserver (`.rcl`) may not contain the `(bye)` of some agents at the end of a game;
+  rcssserver takes the end of the connection as `(bye)`, so the game is not affected.
+  - Added the constructor `rcsc::OnlineClient( const std::string & transport )` and `OnlineClient::isSupportedTransport()`.
+    The constructor without arguments uses UDP, as before.
+  - Added `transport()` to `rcsc::PlayerConfig`, `CoachConfig` and `TrainerConfig`.
+    `PlayerAgent`, `CoachAgent` and `TrainerAgent` fail `init()` with an unknown value, and make the client by it.
+  - The members of the three Config classes are changed, so the sizes of the three agent classes are changed: rebuild all the programs that use librcsc.
+  - Tests: added `run_test_online_client_tcp` and `run_test_message_splitter`, and the cases of TCP to `run_test_coach_agent` and `run_test_online_client_signal`.
+    `run_test_coach_agent` now stops itself by `alarm()`, as the other tests of the connection.
 
 ## 20261229.01
 
