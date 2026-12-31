@@ -38,16 +38,23 @@
 #include <rcsc/common/abstract_client.h>
 #include <rcsc/common/soccer_agent.h>
 
+#include <cerrno>
 #include <chrono>
 #include <cstddef>
+#include <cstdio> // fflush()
+#include <cstdlib> // mkstemp()
+#include <filesystem>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <set>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <fcntl.h> // fcntl()
+#include <sys/socket.h> // MSG_NOSIGNAL
 #include <time.h> // clock_gettime()
 #include <unistd.h> // alarm()
 
@@ -68,6 +75,16 @@ constexpr unsigned int WATCHDOG_SECONDS = 120;
   that does not arrive makes a timeout, which the test detects.
 */
 constexpr int WAIT_LIMIT_MSEC = 5000;
+
+/*!
+  \brief the flag of send() of the tests: a write to a closed connection does
+  not raise SIGPIPE
+*/
+#ifdef MSG_NOSIGNAL
+constexpr int SEND_FLAGS = MSG_NOSIGNAL;
+#else
+constexpr int SEND_FLAGS = 0;
+#endif
 
 /*!
   \brief start the watchdog. call it at the beginning of the test program.
@@ -115,6 +132,133 @@ open_descriptors()
     }
     return fds;
 }
+
+/*!
+  \brief count the lines that contain a string
+  \param text the lines
+  \param str the string to find
+  \return the number of the lines
+*/
+inline
+int
+count_lines_containing( const std::string & text,
+                        const std::string & str )
+{
+    int count = 0;
+    std::istringstream is( text );
+    std::string line;
+    while ( std::getline( is, line ) )
+    {
+        if ( line.find( str ) != std::string::npos )
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+/*!
+  \brief the bytes of a message terminated by a null character
+*/
+inline
+std::string
+null_terminated( const std::string & msg )
+{
+    std::string data = msg;
+    data.push_back( '\0' );
+    return data;
+}
+
+/*!
+  \class StderrCapture
+  \brief redirect the standard error (the descriptor 2) to a temporary file
+  while this object is alive, so that a test can check the printed lines.
+*/
+class StderrCapture {
+private:
+    int M_saved_fd; //!< the original standard error
+    int M_file_fd; //!< the temporary file
+    std::string M_text; //!< the captured text after stop()
+
+    // nocopyable
+    StderrCapture( const StderrCapture & ) = delete;
+    StderrCapture & operator=( const StderrCapture & ) = delete;
+
+public:
+    StderrCapture()
+        : M_saved_fd( -1 ),
+          M_file_fd( -1 )
+      {
+          // the temporary directory of the system, as the other tests
+          const std::string templ = ( std::filesystem::temp_directory_path()
+                                      / "rcsc_test_stderr_XXXXXX" ).string();
+          std::vector< char > buf( templ.begin(), templ.end() );
+          buf.push_back( '\0' );
+          M_file_fd = ::mkstemp( buf.data() );
+          if ( M_file_fd == -1 )
+          {
+              return;
+          }
+          // the file is removed now: it is kept while the descriptor is open,
+          // and no file remains on any path
+          ::unlink( buf.data() );
+          ::fcntl( M_file_fd, F_SETFD, FD_CLOEXEC );
+
+          std::cerr.flush();
+          std::fflush( stderr );
+          M_saved_fd = ::fcntl( 2, F_DUPFD_CLOEXEC, 3 );
+          if ( M_saved_fd == -1 )
+          {
+              ::close( M_file_fd );
+              M_file_fd = -1;
+              return;
+          }
+          ::dup2( M_file_fd, 2 );
+      }
+
+    ~StderrCapture()
+      {
+          stop();
+      }
+
+    /*!
+      \brief restore the standard error, and get the captured text
+      \return the text printed to the standard error while capturing
+    */
+    const std::string & stop()
+      {
+          if ( M_saved_fd == -1 )
+          {
+              return M_text;
+          }
+
+          std::cerr.flush();
+          std::fflush( stderr );
+          ::dup2( M_saved_fd, 2 );
+          ::close( M_saved_fd );
+          M_saved_fd = -1;
+
+          ::lseek( M_file_fd, 0, SEEK_SET );
+          char buf[4096];
+          while ( true )
+          {
+              const ssize_t n = ::read( M_file_fd, buf, sizeof( buf ) );
+              if ( n < 0 && errno == EINTR )
+              {
+                  continue;
+              }
+              if ( n <= 0 )
+              {
+                  break;
+              }
+              M_text.append( buf, static_cast< std::size_t >( n ) );
+          }
+          ::close( M_file_fd );
+          M_file_fd = -1;
+
+          return M_text;
+      }
+};
 
 /*!
   \class ScriptedAgent

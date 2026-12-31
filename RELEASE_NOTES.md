@@ -34,6 +34,15 @@ The first version also has all the changes made since 2026-11-21, when the versi
   - If close-on-exec cannot be set to the descriptor, the constructors fail. The failure was ignored.
 
   If you install librcsc over an older version, remove the old `include/rcsc/net/abstract_socket.h` in the install directory by hand.
+- (2026-12-31) Rewrote `rcsc::TCPSocket` (`rcsc/net/tcp_socket.h`). It is not compatible with the old one, which waited in its
+  constructor and in `readFromStream()` without a time limit. If its descriptor was made non-blocking,
+  `readFromStream()` returned 0 both for a closed connection and for no data.
+  - `TCPSocket::connect( hostname, port, timeout_msec, &failure )` returns the connected socket, or a closed one with the reason.
+  - `write()` and `read()` never wait. Their result tells whether some bytes are written or read, nothing can be done now,
+    the peer closed the connection, or the operation failed. A write to a closed connection does not raise `SIGPIPE`.
+  - It can be moved, but not copied.
+  - Removed the constructor with a host name and a port, `connect()` without arguments, `writeToStream()`, `readFromStream()`,
+    and the functions of `rcsc::AbstractSocket` other than `fd()`, `isOpen()` and `close()`.
 
 ## 20261229.01
 

@@ -58,7 +58,8 @@ TESTS = \
 	run_test_heatmap \
 	run_test_logger \
 	run_test_online_client \
-	run_test_online_client_signal
+	run_test_online_client_signal \
+	run_test_online_client_tcp
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -117,3 +118,14 @@ run_test_online_client_signal_LDADD = \
 	$(top_builddir)/rcsc/gz/librcsc_gz.la \
 	$(top_builddir)/rcsc/param/librcsc_param.la \
 	$(top_builddir)/rcsc/util/librcsc_util.la
+
+# the TCP connection of rcsc::OnlineClient. The same libraries as run_test_online_client.
+run_test_online_client_tcp_SOURCES = test_online_client_tcp.cpp
+run_test_online_client_tcp_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_online_client_tcp_LDADD = \
+	librcsc_common.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)

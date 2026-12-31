@@ -81,4 +81,11 @@ if(LIBRCSC_UNIT_TESTS)
   add_test(NAME run_test_online_client_signal COMMAND run_test_online_client_signal)
   librcsc_set_unit_test_environment(run_test_online_client_signal)
   set_tests_properties(run_test_online_client_signal PROPERTIES TIMEOUT 180)
+
+  # the TCP connection of rcsc::OnlineClient
+  add_executable(run_test_online_client_tcp test_online_client_tcp.cpp)
+  target_link_libraries(run_test_online_client_tcp PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_online_client_tcp COMMAND run_test_online_client_tcp)
+  librcsc_set_unit_test_environment(run_test_online_client_tcp)
+  set_tests_properties(run_test_online_client_tcp PROPERTIES TIMEOUT 180)
 endif()

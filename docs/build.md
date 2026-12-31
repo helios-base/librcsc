@@ -212,11 +212,13 @@ The tests of the CMake build are:
 | `run_test_gzfstream` | the unit test of `rcsc::gzofstream` and `rcsc::gzifstream` in `rcsc/gz` (e.g. the result of `close()`) (CppUnit) |
 | `run_test_param_map` | the unit test of the options of `rcsc::ParamMap` in `rcsc/param` (e.g. the same option given more than once) (CppUnit) |
 | `run_test_color_provider` | the unit test of `rcsc::GradationColorProvider` and `rcsc::RGBColor` in `rcsc/color` (e.g. the colors of the values out of [0.0, 1.0] and NaN). The sources of `rcsc/color` are compiled into the test with `_GLIBCXX_ASSERTIONS`, so that reading out of the colors stops the test (CppUnit) |
+| `run_test_message_splitter` | the unit test of splitting the messages of TCP at the null characters in `rcsc/net` (`rcsc/net/detail/message_splitter.h`, not installed): the bytes split at any position, empty messages, newlines, the limit of the length of a message, and the CPU time for a long message given one byte at a time (CppUnit) |
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the range in the header, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_logger` | the unit test of the heatmaps written by `rcsc::Logger::addHeatmap()` in `rcsc/common`, with a file in the temporary directory (CppUnit) |
 | `run_test_online_client` | the unit test of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the server: the destination of the messages (the initial port and the dedicated port of the server), the loop of `run()` with an agent that records the calls of its event handlers (e.g. the arguments of the timeouts, the messages that arrive before and during the wait, the messages read in the handlers, and the CPU time of the wait), the UDP socket of the client (the flags of the descriptor, an IPv6 address that is refused, and the compressed messages, with zlib only), the failures of the constructors of `rcsc::UDPSocket` (e.g. a null host name and a port that is already used), and the wait by `poll()` (e.g. a descriptor that is not open, or is 1024 or more) (CppUnit) |
 | `run_test_online_client_signal` | `rcsc::OnlineClient::run()` interrupted by SIGINT, in child processes, with a UDP socket on 127.0.0.1 as the server: a signal handler that sends `(bye)` and calls `std::exit()` in the handler (as the agents of helios-base and helios), and a signal handler that only returns (without CppUnit) |
+| `run_test_online_client_tcp` | the unit test of the TCP connection to rcssserver in `rcsc/common` (`rcsc/net/detail/tcp_connection.h`, not installed), with a pair of connected sockets: a command that cannot be written, or only a part of it is, no `SIGPIPE`, the limit of the reads, a command sent in the middle of another (e.g. `(bye)` sent by a signal handler), and the descriptor of `rcsc::TCPSocket` (CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
@@ -237,8 +239,9 @@ The tests of the CMake build are:
   so they test the built librcsc even if `LD_LIBRARY_PATH` contains an installed librcsc (e.g. `~/.local/lib`).
   The tests of the installation (`find_package`, `installed_tools` and `installed_version`) run their programs without `LD_LIBRARY_PATH`.
 - The tests that use UDP sockets send only to 127.0.0.1, and use the ports chosen by the system, so they can be run in parallel (e.g. `make check -j`).
-  The test programs of `OnlineClient` (`run_test_online_client` and `run_test_online_client_signal`) stop themselves by `alarm()` after 120 seconds if they hang,
-  and CTest stops them after 180 seconds.
+  The test programs of `OnlineClient` (`run_test_online_client`, `run_test_online_client_signal` and `run_test_online_client_tcp`)
+  stop themselves by `alarm()` after 120 seconds if they hang, and CTest stops them after 180 seconds.
+  `run_test_message_splitter` also stops itself by `alarm()` after 120 seconds.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.
 - `-DBUILD_TESTING=OFF` disables all the tests.
 
