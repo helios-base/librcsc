@@ -11,6 +11,12 @@
 # installed header file (PREFIX/include/rcsc/**/*.h), and all of them are
 # compiled with C++20 and only PREFIX/include as the include directory of
 # librcsc.
+#
+# The configuration fails if an installed header file includes a Boost header
+# (#include <boost/...>): the programs using librcsc must not need Boost unless
+# they use it themselves. Compiling the header files does not show it, if Boost
+# is in the standard include directories.
+# (docs/plan/2026-12-31-00_tcp-posix.md 4.1, 6.1)
 
 cmake_minimum_required(VERSION 3.16)
 project(librcsc_installed_headers LANGUAGES CXX)
@@ -28,6 +34,20 @@ endif()
 list(SORT headers)
 list(LENGTH headers num_headers)
 message(STATUS "Checking ${num_headers} header files in ${include_dir}/rcsc")
+
+# no installed header file includes a Boost header
+set(headers_with_boost)
+foreach(header IN LISTS headers)
+  file(STRINGS "${include_dir}/${header}" boost_includes
+    REGEX "^[ \t]*#[ \t]*include[ \t]*[<\"]boost/")
+  if(boost_includes)
+    list(APPEND headers_with_boost "${header}")
+  endif()
+endforeach()
+if(headers_with_boost)
+  list(JOIN headers_with_boost "\n  " headers_with_boost_text)
+  message(FATAL_ERROR "The installed header files must not include the Boost headers:\n  ${headers_with_boost_text}")
+endif()
 
 set(sources)
 foreach(header IN LISTS headers)

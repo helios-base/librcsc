@@ -63,9 +63,22 @@ if(LIBRCSC_UNIT_TESTS)
   add_test(NAME run_test_logger COMMAND run_test_logger)
   librcsc_set_unit_test_environment(run_test_logger)
 
-  # the destination of rcsc::OnlineClient (UDP sockets on 127.0.0.1)
+  # rcsc::OnlineClient: the destination of the messages, the loop of run(), and
+  # the UDP socket (UDP sockets on 127.0.0.1). A test uses a thread to send
+  # during the wait.
+  # The tests of the network have a time limit, in addition to the watchdog
+  # (alarm) in the test programs. (docs/plan/2026-12-31-00_tcp-posix.md 4.1, 6.1)
   add_executable(run_test_online_client test_online_client.cpp)
-  target_link_libraries(run_test_online_client PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  target_link_libraries(run_test_online_client PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT Threads::Threads)
   add_test(NAME run_test_online_client COMMAND run_test_online_client)
   librcsc_set_unit_test_environment(run_test_online_client)
+  set_tests_properties(run_test_online_client PROPERTIES TIMEOUT 180)
+
+  # rcsc::OnlineClient::run() interrupted by a signal, in child processes
+  # (without CppUnit)
+  add_executable(run_test_online_client_signal test_online_client_signal.cpp)
+  target_link_libraries(run_test_online_client_signal PRIVATE rcsc_build_settings rcsc)
+  add_test(NAME run_test_online_client_signal COMMAND run_test_online_client_signal)
+  librcsc_set_unit_test_environment(run_test_online_client_signal)
+  set_tests_properties(run_test_online_client_signal PROPERTIES TIMEOUT 180)
 endif()
