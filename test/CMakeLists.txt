@@ -6,7 +6,8 @@
 # The "install" test installs librcsc into a directory in the build directory
 # (test-install), and the other tests use it:
 #   installed_headers  each installed header file can be compiled alone
-#                      (e.g. no header file is missing in the installation)
+#                      (e.g. no header file is missing in the installation),
+#                      and none of them includes the Boost headers
 #   find_package       a CMake project can use the installed librcsc by
 #                      find_package(librcsc CONFIG) and librcsc::rcsc, and can
 #                      request the version. Its program is run without

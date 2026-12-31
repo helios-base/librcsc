@@ -12,6 +12,54 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20270101.01
+
+- (2027-01-01) The agents can connect to rcssserver by TCP (rcssserver 20, not released yet, whose TCP ports are disabled by default).
+  The new option `--transport udp|tcp` of the players, the online coaches and the trainers selects the connection.
+  The default is `udp`. The option can also be written in the configuration files, e.g. `transport : tcp`.
+  See [docs/network.md](docs/network.md) for the parameters of rcssserver and the rules of TCP: e.g. the compression is not used,
+  a command longer than 8191 bytes is not sent, a message longer than 8192 bytes is given to the agent whole,
+  and the agent waits for the connection at most 5 seconds.
+  When the server closes the connection, `rcsc::OnlineClient` takes the server as stopped, and `run()` ends.
+  On TCP, as on UDP, the log of the commands of rcssserver (`.rcl`) may not contain the `(bye)` of some agents at the end of a game.
+  rcssserver takes the end of the connection as `(bye)`, so the game is not affected.
+  - Added the constructor `rcsc::OnlineClient( const std::string & transport )` and `OnlineClient::isSupportedTransport()`.
+    The constructor without arguments uses UDP, as before.
+  - Added `transport()` to `rcsc::PlayerConfig`, `CoachConfig` and `TrainerConfig`.
+    `PlayerAgent`, `CoachAgent` and `TrainerAgent` fail `init()` with an unknown value.
+  - The sizes of `rcsc::OnlineClient`, the three Config classes and the three agent classes are changed. Rebuild all the programs
+    that use librcsc, also if they do not use TCP: the SOVERSION is not changed, so the dynamic linker does not detect
+    a program built with the old header files.
+- (2026-12-31) `rcsc::OnlineClient::run()` waits for the messages by `poll()` instead of `select()`.
+  The calls of the event handlers and their arguments are not changed. The differences are:
+  - The error printed when the wait fails (e.g. interrupted by a signal) begins with `poll:` instead of `select:`.
+  - A socket whose descriptor is 1024 or more can be used. `select()` could not wait for it.
+  - If an event handler calls `connectTo()` again, the loop waits for the new connection.
+  - If the agent calls `setServerAlive( true )` without a connection (`connectTo()` is not called, or failed),
+    the loop ends and `handleExit()` is called. It was undefined behavior.
+- (2026-12-31) Removed `rcsc::AbstractSocket` (`rcsc/net/abstract_socket.h`). `rcsc::UDPSocket` has all of its public functions,
+  and the messages are sent and received as before. The other changes of `rcsc::UDPSocket` are:
+  - Removed `readDatagram( buf, len )`, which overwrote the destination of `writeDatagram( data, len )`
+    with the sender of the received datagram. Use `readDatagram( buf, len, &from )`.
+  - It can be neither copied nor derived from.
+  - Its size is changed. A program that uses `rcsc::UDPSocket` directly must be rebuilt: the SOVERSION is not changed,
+    so the dynamic linker does not detect a program built with the old header file.
+  - The error printed by the constructors is one line that begins with `(UDPSocket)` and has the reason,
+    instead of 1 to 3 lines that begin with `(AbstractSocket::...)`.
+  - A null host name is an ordinary error. The output to `std::cerr` was lost after it.
+  - If close-on-exec cannot be set to the descriptor, the constructors fail. The failure was ignored.
+
+  If you install librcsc over an older version, remove the old `include/rcsc/net/abstract_socket.h` in the install directory by hand.
+- (2026-12-31) Rewrote `rcsc::TCPSocket` (`rcsc/net/tcp_socket.h`). It is not compatible with the old one, which waited in its
+  constructor and in `readFromStream()` without a time limit. If its descriptor was made non-blocking,
+  `readFromStream()` returned 0 both for a closed connection and for no data.
+  - `TCPSocket::connect( hostname, port, timeout_msec, &failure )` returns the connected socket, or a closed one with the reason.
+  - `write()` and `read()` never wait. Their result tells whether some bytes are written or read, nothing can be done now,
+    the peer closed the connection, or the operation failed. A write to a closed connection does not raise `SIGPIPE`.
+  - It can be moved, but not copied.
+  - Removed the constructor with a host name and a port, `connect()` without arguments, `writeToStream()`, `readFromStream()`,
+    and the functions of `rcsc::AbstractSocket` other than `fd()`, `isOpen()` and `close()`.
+
 ## 20261229.01
 
 - (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time

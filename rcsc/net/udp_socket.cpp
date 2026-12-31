@@ -35,36 +35,53 @@
 
 #include "udp_socket.h"
 
-#include <cstdio>
+#include "detail/socket_util.h"
+
+#include <iostream>
+#include <string>
+
 #include <cerrno>
+#include <cstdio> // perror()
+#include <cstring> // memset(), strerror()
 
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
 #endif
 #ifdef HAVE_SYS_SOCKET_H
-#include <sys/socket.h>
+#include <sys/socket.h> // socket(), bind(), sendto(), recvfrom()
 #endif
 #ifdef HAVE_NETINET_IN_H
-#include <netinet/in.h> // struct sockaddr_in, struct in_addr, htons
+#include <netinet/in.h> // struct sockaddr_in, htons(), htonl()
+#endif
+#ifdef HAVE_UNISTD_H
+#include <unistd.h> // close()
 #endif
 
 namespace rcsc {
+
+namespace {
+
+/*!
+  \brief print the error of a constructor. The line is written by one operation,
+  so that it is not mixed with the output of the other agents.
+  \param reason the reason of the failure
+*/
+void
+print_error( const std::string & reason )
+{
+    std::cerr << "(UDPSocket) ***ERROR*** " + reason + '\n' << std::flush;
+}
+
+}
 
 /*-------------------------------------------------------------------*/
 /*!
 
 */
 UDPSocket::UDPSocket( const int port )
-    : AbstractSocket()
+    : M_fd( -1 )
 {
-    if ( open( AbstractSocket::DATAGRAM_TYPE )
-         && bind( port )
-         && setNonBlocking() != -1 )
-    {
-        return;
-    }
-
-    this->close();
+    open( port );
 }
 
 /*-------------------------------------------------------------------*/
@@ -73,17 +90,23 @@ UDPSocket::UDPSocket( const int port )
 */
 UDPSocket::UDPSocket( const char * hostname,
                       const int port )
-    : AbstractSocket()
+    : M_fd( -1 )
 {
-    if ( open( AbstractSocket::DATAGRAM_TYPE )
-         && bind( 0 )
-         && setPeerAddress( hostname, port )
-         && setNonBlocking() != -1 )
+    if ( ! open( 0 ) )
     {
         return;
     }
 
-    this->close();
+    HostAddress::AddrType addr;
+    std::string reason;
+    if ( ! detail::resolve_ipv4_address( hostname, port, &addr, &reason ) )
+    {
+        print_error( reason );
+        this->close();
+        return;
+    }
+
+    M_peer_address.setAddress( addr );
 }
 
 /*-------------------------------------------------------------------*/
@@ -92,6 +115,64 @@ UDPSocket::UDPSocket( const char * hostname,
 */
 UDPSocket::~UDPSocket()
 {
+    this->close();
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+bool
+UDPSocket::open( const HostAddress::PortNumber port )
+{
+    M_fd = ::socket( AF_INET, SOCK_DGRAM, 0 );
+
+    if ( M_fd == -1
+         || ! detail::setup_descriptor( M_fd ) )
+    {
+        print_error( std::string( "failed to open a socket: " ) + std::strerror( errno ) );
+        this->close();
+        return false;
+    }
+
+    HostAddress::AddrType addr;
+    std::memset( &addr, 0, sizeof( addr ) );
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl( INADDR_ANY );
+    addr.sin_port = htons( port );
+
+    if ( ::bind( M_fd,
+                 reinterpret_cast< const struct sockaddr * >( &addr ),
+                 sizeof( addr ) ) == -1 )
+    {
+        print_error( "failed to bind the port [" + std::to_string( port ) + "]: " + std::strerror( errno ) );
+        this->close();
+        return false;
+    }
+
+    M_local_address.setAddress( addr );
+    return true;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+int
+UDPSocket::close()
+{
+    if ( M_fd == -1 )
+    {
+        return 0;
+    }
+
+    // The descriptor is set to -1 before it is closed, so that a signal handler
+    // that sends a message (e.g. the bye command) in the middle of this function
+    // does not write to a descriptor that is closed, or already reused.
+    const int fd = M_fd;
+    M_fd = -1;
+    M_peer_address.clear();
+    return ::close( fd );
 }
 
 /*-------------------------------------------------------------------*/
@@ -124,17 +205,6 @@ UDPSocket::writeDatagram( const char * data,
     }
 
     return len;
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
-*/
-int
-UDPSocket::readDatagram( char * buf,
-                         const size_t len )
-{
-    return readDatagram( buf, len, &M_peer_address );
 }
 
 /*-------------------------------------------------------------------*/

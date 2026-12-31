@@ -75,13 +75,6 @@ check_include_file_cxx("sys/socket.h" HAVE_SYS_SOCKET_H)
 check_include_file_cxx("sys/types.h" HAVE_SYS_TYPES_H)
 check_include_file_cxx("unistd.h" HAVE_UNISTD_H)
 
-# check funcs
-include(CheckCXXSymbolExists)
-check_cxx_symbol_exists(inet_addr arpa/inet.h HAVE_INET_ADDR)
-check_cxx_symbol_exists(getaddrinfo netdb.h HAVE_GETADDRINFO)
-check_cxx_symbol_exists(gethostbyname netdb.h HAVE_GETHOSTBYNAME)
-check_cxx_symbol_exists(socket sys/socket.h HAVE_SOCKET)
-
 # boost (header-only)
 # Boost 1.70 or later provides BoostConfig.cmake, so the config mode is used
 # regardless of the CMake version (the FindBoost module is not used).
