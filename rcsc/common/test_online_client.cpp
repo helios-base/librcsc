@@ -2,7 +2,8 @@
 
 /*!
   \file test_online_client.cpp
-  \brief the unit test of rcsc::OnlineClient: the destination of the messages, and the loop of run()
+  \brief the unit test of rcsc::OnlineClient: the destination of the messages,
+  the loop of run(), and the implementations of the UDP connection
 */
 
 /*
@@ -46,6 +47,13 @@
 // events is checked. The time is checked only by its lower bound (e.g. N
 // timeouts take N times the interval or longer), so that a slow machine does
 // not fail the tests. (docs/plan/2026-12-30-00_net-asio.md 4.1, S20)
+//
+// The implementations of the UDP connection: main() runs these tests and
+// OnlineClientBackendTest (B4-B7) for each implementation, selected by the
+// environment variable RCSC_NET_BACKEND (legacy, then asio). Each fixture
+// checks that the expected implementation is made. ClientTransportSelectionTest
+// (B1-B3) checks the selection by the variable, and runs once.
+// (docs/plan/2026-12-30-00_net-asio.md 4.3, S8, S20)
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -53,10 +61,14 @@
 
 #include "online_client.h"
 
+#include "detail/client_transport.h"
 #include "detail/test_support.h"
 
 #include <rcsc/net/udp_socket.h>
 #include <rcsc/net/host_address.h>
+#ifdef HAVE_LIBZ
+#include <rcsc/gz/gzcompressor.h>
+#endif
 
 #include <cppunit/extensions/HelperMacros.h>
 
@@ -66,12 +78,14 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
@@ -148,6 +162,106 @@ server_send( UDPSocket & sock,
     const int len = static_cast< int >( std::strlen( msg ) ) + 1;
     return sock.writeDatagram( msg, len, to ) == len;
 }
+
+#ifdef HAVE_LIBZ
+/*!
+  \brief receive a datagram by the socket of the fake server, as it is
+  (e.g. compressed data, which may contain null characters). Used only by B7,
+  which needs zlib.
+  \return true if a datagram is received
+*/
+bool
+server_receive_raw( UDPSocket & sock,
+                    std::string * data,
+                    HostAddress * from )
+{
+    fd_set fds;
+    FD_ZERO( &fds );
+    FD_SET( sock.fd(), &fds );
+    struct timeval tv;
+    tv.tv_sec = 1;
+    tv.tv_usec = 0;
+    if ( ::select( sock.fd() + 1, &fds, nullptr, nullptr, &tv ) <= 0 )
+    {
+        return false;
+    }
+
+    char buf[8192];
+    const int n = sock.readDatagram( buf, sizeof( buf ), from );
+    if ( n <= 0 )
+    {
+        return false;
+    }
+    data->assign( buf, n );
+    return true;
+}
+#endif
+
+/*!
+  \brief get the open descriptors of this process (B4).
+  The descriptors below 1024 are checked: the tests open only a few.
+*/
+std::set< int >
+open_descriptors()
+{
+    std::set< int > fds;
+    for ( int fd = 0; fd < 1024; ++fd )
+    {
+        if ( ::fcntl( fd, F_GETFD ) != -1 )
+        {
+            fds.insert( fd );
+        }
+    }
+    return fds;
+}
+
+/*!
+  \class BackendVariable
+  \brief keeps the value of RCSC_NET_BACKEND, and restores it by the destructor
+*/
+class BackendVariable {
+private:
+    bool M_set;
+    std::string M_value;
+
+    // nocopyable
+    BackendVariable( const BackendVariable & ) = delete;
+    BackendVariable & operator=( const BackendVariable & ) = delete;
+
+public:
+    BackendVariable()
+        : M_set( false )
+      {
+          const char * value = std::getenv( "RCSC_NET_BACKEND" );
+          if ( value )
+          {
+              M_set = true;
+              M_value = value;
+          }
+      }
+
+    ~BackendVariable()
+      {
+          if ( M_set )
+          {
+              ::setenv( "RCSC_NET_BACKEND", M_value.c_str(), 1 );
+          }
+          else
+          {
+              ::unsetenv( "RCSC_NET_BACKEND" );
+          }
+      }
+
+    void set( const char * value )
+      {
+          ::setenv( "RCSC_NET_BACKEND", value, 1 );
+      }
+
+    void unset()
+      {
+          ::unsetenv( "RCSC_NET_BACKEND" );
+      }
+};
 
 /*!
   \brief receive a message by the client, waiting for it up to about one second
@@ -233,6 +347,9 @@ public:
 
     void setUp() override
       {
+          CPPUNIT_ASSERT_EQUAL( rcsc::test::expected_udp_transport_name(),
+                                rcsc::test::created_udp_transport_name() );
+
           M_init_port = std::make_unique< UDPSocket >( 0 );
           M_dedicated_port = std::make_unique< UDPSocket >( 0 );
           M_client = std::make_unique< OnlineClient >();
@@ -260,6 +377,9 @@ public:
           CPPUNIT_ASSERT( 0 < M_client->sendMessage( "(init test)" ) );
           CPPUNIT_ASSERT( server_receive( *M_init_port, &msg, &M_client_address ) );
           CPPUNIT_ASSERT_EQUAL( std::string( "(init test)" ), msg );
+
+          // nothing to read yet: 0, not -1
+          CPPUNIT_ASSERT_EQUAL( 0, M_client->receiveMessage() );
 
           // the server replies from the dedicated port
           CPPUNIT_ASSERT( server_send( *M_dedicated_port, "(init l ok)", M_client_address ) );
@@ -355,6 +475,9 @@ public:
 
     void setUp() override
       {
+          CPPUNIT_ASSERT_EQUAL( rcsc::test::expected_udp_transport_name(),
+                                rcsc::test::created_udp_transport_name() );
+
           M_server = std::make_unique< UDPSocket >( 0 );
           M_client = std::make_shared< OnlineClient >();
           M_agent = std::make_unique< ScriptedAgent >();
@@ -894,6 +1017,259 @@ public:
 CPPUNIT_TEST_SUITE_REGISTRATION( OnlineClientRunTest );
 
 /*-------------------------------------------------------------------*/
+/*!
+  \class OnlineClientBackendTest
+  \brief the cases of each implementation of the UDP connection, including the
+  known differences between them (B4-B7 of docs/plan/2026-12-30-00_net-asio.md 6.1)
+*/
+class OnlineClientBackendTest
+    : public CPPUNIT_NS::TestFixture {
+
+    CPPUNIT_TEST_SUITE( OnlineClientBackendTest );
+    CPPUNIT_TEST( testCloseOnExec );
+    CPPUNIT_TEST( testIPv6Address );
+    CPPUNIT_TEST( testPortOutOfRange );
+    CPPUNIT_TEST( testCompression );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+    std::unique_ptr< UDPSocket > M_server;
+    std::unique_ptr< OnlineClient > M_client;
+
+    static
+    bool is_legacy()
+      {
+          return rcsc::test::expected_udp_transport_name() == "legacy-udp";
+      }
+
+public:
+
+    void setUp() override
+      {
+          CPPUNIT_ASSERT_EQUAL( rcsc::test::expected_udp_transport_name(),
+                                rcsc::test::created_udp_transport_name() );
+
+          M_server = std::make_unique< UDPSocket >( 0 );
+          M_client = std::make_unique< OnlineClient >();
+          CPPUNIT_ASSERT( M_server->fd() != -1 );
+      }
+
+    void tearDown() override
+      {
+          M_client.reset();
+          M_server.reset();
+      }
+
+    // B4
+    void testCloseOnExec()
+      {
+          const std::set< int > before = open_descriptors();
+          CPPUNIT_ASSERT( M_client->connectTo( "127.0.0.1", local_port( *M_server ) ) );
+          const std::set< int > after = open_descriptors();
+
+          int count = 0;
+          for ( const int fd : after )
+          {
+              if ( before.count( fd ) != 0 )
+              {
+                  continue;
+              }
+
+              ++count;
+              const int flags = ::fcntl( fd, F_GETFD );
+              CPPUNIT_ASSERT_MESSAGE( "no close-on-exec: the descriptor " + std::to_string( fd ),
+                                      flags != -1
+                                      && ( flags & FD_CLOEXEC ) != 0 );
+          }
+
+          // the socket at least
+          CPPUNIT_ASSERT( 1 <= count );
+      }
+
+    // B5
+    void testIPv6Address()
+      {
+          CPPUNIT_ASSERT( ! M_client->connectTo( "::1", local_port( *M_server ) ) );
+      }
+
+    // B6
+    void testPortOutOfRange()
+      {
+          const int port = local_port( *M_server ) + 65536;
+          if ( is_legacy() )
+          {
+              // truncated to 16 bits: the datagram reaches the server
+              CPPUNIT_ASSERT( M_client->connectTo( "127.0.0.1", port ) );
+              CPPUNIT_ASSERT( 0 < M_client->sendMessage( "(init test)" ) );
+
+              std::string msg;
+              HostAddress from;
+              CPPUNIT_ASSERT( server_receive( *M_server, &msg, &from ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "(init test)" ), msg );
+          }
+          else
+          {
+              CPPUNIT_ASSERT( ! M_client->connectTo( "127.0.0.1", port ) );
+              CPPUNIT_ASSERT( ! M_client->connectTo( "127.0.0.1", -1 ) );
+          }
+      }
+
+    // B7
+    void testCompression()
+      {
+#ifdef HAVE_LIBZ
+          CPPUNIT_ASSERT( M_client->connectTo( "127.0.0.1", local_port( *M_server ) ) );
+          M_client->setCompressionLevel( 1 );
+
+          // a command compressed by the client
+          CPPUNIT_ASSERT( 0 < M_client->sendMessage( "(turn 10)" ) );
+
+          std::string data;
+          HostAddress client_address;
+          CPPUNIT_ASSERT( server_receive_raw( *M_server, &data, &client_address ) );
+
+          rcsc::GZDecompressor decompressor;
+          std::string command;
+          decompressor.decompress( data.data(), static_cast< int >( data.size() ), command );
+          // compress() compresses the null character too
+          CPPUNIT_ASSERT( std::string( "(turn 10)", 10 ) == command );
+
+          // a message compressed by the server. The message is chosen so that
+          // the data cut at its first null character does not decompress back
+          // to the message: a receive path that drops the data from the first
+          // null character on changes message(). (A repeated character gives
+          // a back-reference, whose code makes a null byte in the middle.)
+          rcsc::GZCompressor compressor( 1 );
+          std::string message;
+          std::string compressed;
+          for ( int n = 1; n < 64; ++n )
+          {
+              message = "(hear 0 referee " + std::string( n, 'a' ) + ")";
+              compressor.compress( message.c_str(), static_cast< int >( message.size() ) + 1, compressed );
+              const std::string::size_type pos = compressed.find( '\0' );
+              if ( pos != std::string::npos
+                   && pos + 1 < compressed.size() )
+              {
+                  rcsc::GZDecompressor cut_decompressor;
+                  std::string cut;
+                  cut_decompressor.decompress( compressed.data(), static_cast< int >( pos ), cut );
+                  if ( std::string( cut.c_str() ) != message )
+                  {
+                      break;
+                  }
+              }
+              compressed.clear();
+          }
+          CPPUNIT_ASSERT_MESSAGE( "no compressed data with a null character in the middle",
+                                  ! compressed.empty() );
+
+          CPPUNIT_ASSERT_EQUAL( static_cast< int >( compressed.size() ),
+                                M_server->writeDatagram( compressed.data(), compressed.size(),
+                                                         client_address ) );
+          int received = 0;
+          for ( int i = 0; i < 1000; ++i )
+          {
+              received = M_client->receiveMessage();
+              if ( 0 < received )
+              {
+                  break;
+              }
+              std::this_thread::sleep_for( std::chrono::milliseconds( 1 ) );
+          }
+          // the whole datagram is received
+          CPPUNIT_ASSERT_EQUAL( static_cast< int >( compressed.size() ), received );
+          CPPUNIT_ASSERT_EQUAL( message, std::string( M_client->message() ) );
+#else
+          std::cout << " (skipped: no zlib) ";
+#endif
+      }
+};
+
+CPPUNIT_TEST_SUITE_REGISTRATION( OnlineClientBackendTest );
+
+/*-------------------------------------------------------------------*/
+/*!
+  \class ClientTransportSelectionTest
+  \brief the selection of the implementation of the UDP connection by
+  RCSC_NET_BACKEND (B1-B3 of docs/plan/2026-12-30-00_net-asio.md 6.1).
+  Registered in the registry "selection", which main() runs once.
+*/
+class ClientTransportSelectionTest
+    : public CPPUNIT_NS::TestFixture {
+
+    CPPUNIT_TEST_SUITE( ClientTransportSelectionTest );
+    CPPUNIT_TEST( testUnknownValue );
+    CPPUNIT_TEST( testDefault );
+    CPPUNIT_TEST( testCaseInsensitive );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+
+    //! the implementation used when RCSC_NET_BACKEND is not set or empty.
+    //! (DEFAULT_UDP_BACKEND in client_transport.cpp, changed in Phase 6 of
+    //! docs/plan/2026-12-30-00_net-asio.md)
+    static constexpr const char * DEFAULT_TRANSPORT_NAME = "legacy-udp";
+
+public:
+
+    // B1
+    void testUnknownValue()
+      {
+          BackendVariable variable;
+          UDPSocket server( 0 );
+          CPPUNIT_ASSERT( server.fd() != -1 );
+
+          variable.set( "select" );
+          CPPUNIT_ASSERT( ! rcsc::ClientTransport::create( "udp" ) );
+
+          OnlineClient client;
+          CPPUNIT_ASSERT( ! client.connectTo( "127.0.0.1", local_port( server ) ) );
+          CPPUNIT_ASSERT( ! client.isServerAlive() );
+          CPPUNIT_ASSERT_EQUAL( 0, client.sendMessage( "(init test)" ) );
+      }
+
+    // B2
+    void testDefault()
+      {
+          BackendVariable variable;
+
+          variable.unset();
+          CPPUNIT_ASSERT_EQUAL( std::string( DEFAULT_TRANSPORT_NAME ),
+                                rcsc::test::created_udp_transport_name() );
+
+          variable.set( "" );
+          CPPUNIT_ASSERT_EQUAL( std::string( DEFAULT_TRANSPORT_NAME ),
+                                rcsc::test::created_udp_transport_name() );
+      }
+
+    // B3
+    void testCaseInsensitive()
+      {
+          BackendVariable variable;
+
+          const char * const legacy_values[] = { "legacy", "LEGACY", "Legacy" };
+          for ( const char * value : legacy_values )
+          {
+              variable.set( value );
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( value,
+                                            std::string( "legacy-udp" ),
+                                            rcsc::test::created_udp_transport_name() );
+          }
+
+          const char * const asio_values[] = { "asio", "ASIO", "Asio" };
+          for ( const char * value : asio_values )
+          {
+              variable.set( value );
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( value,
+                                            std::string( "asio-udp" ),
+                                            rcsc::test::created_udp_transport_name() );
+          }
+      }
+};
+
+CPPUNIT_TEST_SUITE_NAMED_REGISTRATION( ClientTransportSelectionTest, "selection" );
+
+/*-------------------------------------------------------------------*/
 
 #include <cppunit/BriefTestProgressListener.h>
 #include <cppunit/CompilerOutputter.h>
@@ -902,11 +1278,16 @@ CPPUNIT_TEST_SUITE_REGISTRATION( OnlineClientRunTest );
 #include <cppunit/TestResultCollector.h>
 #include <cppunit/TestRunner.h>
 
-int
-main( int, char ** )
-{
-    rcsc::test::start_watchdog();
+namespace {
 
+/*!
+  \brief run the tests of a registry, and print the result
+  \param name the name of the registry
+  \return true if the tests pass
+*/
+bool
+run_registry( const std::string & name )
+{
     // create the event manager and test controller
     CPPUNIT_NS::TestResult controller;
 
@@ -920,12 +1301,39 @@ main( int, char ** )
 
     // add the top suite to the test runner.
     CPPUNIT_NS::TestRunner runner;
-    runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry().makeTest() );
+    runner.addTest( CPPUNIT_NS::TestFactoryRegistry::getRegistry( name ).makeTest() );
     runner.run( controller );
 
     // output results in a compiler compatible format
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     outputter.write();
 
-    return result.wasSuccessful() ? 0 : 1;
+    return result.wasSuccessful();
+}
+
+}
+
+int
+main( int, char ** )
+{
+    rcsc::test::start_watchdog();
+
+    bool result = true;
+
+    // the selection by RCSC_NET_BACKEND (B1-B3): once
+    if ( ! run_registry( "selection" ) )
+    {
+        result = false;
+    }
+
+    // the other tests: for each implementation of the UDP connection
+    if ( ! rcsc::test::run_for_each_udp_backend( []() -> bool
+                                                 {
+                                                     return run_registry( "All Tests" );
+                                                 } ) )
+    {
+        result = false;
+    }
+
+    return result ? 0 : 1;
 }

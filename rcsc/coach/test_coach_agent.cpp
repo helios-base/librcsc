@@ -36,6 +36,11 @@
 // A UDP socket on 127.0.0.1 acts as the server. The server replies from the
 // same port here, because the destination of rcsc::OnlineClient is not the
 // subject of this test (test_online_client.cpp).
+//
+// main() runs the tests for each implementation of the UDP connection,
+// selected by the environment variable RCSC_NET_BACKEND (legacy, then asio).
+// The fixture checks that the expected implementation is made.
+// (docs/plan/2026-12-30-00_net-asio.md 4.3, S20)
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -44,6 +49,7 @@
 #include "coach_agent.h"
 
 #include <rcsc/common/online_client.h>
+#include <rcsc/common/detail/test_support.h>
 #include <rcsc/net/udp_socket.h>
 #include <rcsc/net/host_address.h>
 #include <rcsc/param/cmd_line_parser.h>
@@ -207,6 +213,9 @@ public:
 
     void setUp() override
       {
+          CPPUNIT_ASSERT_EQUAL( rcsc::test::expected_udp_transport_name(),
+                                rcsc::test::created_udp_transport_name() );
+
           M_server = std::make_unique< UDPSocket >( 0 );
           M_client = std::make_shared< rcsc::OnlineClient >();
           M_coach = std::make_unique< TestCoach >();
@@ -322,8 +331,14 @@ CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentTest );
 #include <cppunit/TestResultCollector.h>
 #include <cppunit/TestRunner.h>
 
-int
-main( int, char ** )
+namespace {
+
+/*!
+  \brief run the tests, and print the result
+  \return true if the tests pass
+*/
+bool
+run_tests()
 {
     // create the event manager and test controller
     CPPUNIT_NS::TestResult controller;
@@ -345,5 +360,14 @@ main( int, char ** )
     CPPUNIT_NS::CompilerOutputter outputter( &result, CPPUNIT_NS::stdCOut() );
     outputter.write();
 
-    return result.wasSuccessful() ? 0 : 1;
+    return result.wasSuccessful();
+}
+
+}
+
+int
+main( int, char ** )
+{
+    // for each implementation of the UDP connection
+    return rcsc::test::run_for_each_udp_backend( run_tests ) ? 0 : 1;
 }

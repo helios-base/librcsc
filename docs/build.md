@@ -19,7 +19,7 @@ For a quick start, see [README.md](../README.md).
 | C++ compiler | C++20 | GCC or Clang. librcsc is compiled with `-std=c++20` (without the GNU extensions) by both builds |
 | CMake | 3.16 or later | for the CMake build (recommended) |
 | Autoconf / Automake / Libtool | | for the Autotools build |
-| Boost | 1.70 or later | only the headers are used (the Boost.System library is not needed) |
+| Boost | 1.70 or later | only the headers are used (the Boost.System library is not needed). Boost.Asio is used for the connection to rcssserver (see [network.md](network.md)) |
 | zlib | | optional; needed to read and write the gzipped files (e.g. `.rcg.gz`), and to compress the heatmaps written by `rcsc::Heatmap` and read the compressed ones |
 | libdeflate | | optional; decompresses the gzipped files (e.g. `.rcg.gz`) read by `rcsc::gzread_file()` a few times faster than zlib. zlib is still used for writing them, for the streams (`rcsc::gzifstream`), and for a broken file |
 | pkg-config | | to find CppUnit; also needed to run `./bootstrap` of the Autotools build |
@@ -215,15 +215,15 @@ The tests of the CMake build are:
 | `run_test_server_param` | the unit test of `rcsc::ServerParam` and `rcsc::rcg::ServerParamT` in `rcsc/common` (CppUnit) |
 | `run_test_heatmap` | the unit test of `rcsc::Heatmap` in `rcsc/common` (e.g. the values restored from the written text, the range in the header, the grid of a limited area, the index numbers of the cells, the text made by Python, and broken text) (CppUnit) |
 | `run_test_logger` | the unit test of the heatmaps written by `rcsc::Logger::addHeatmap()` in `rcsc/common`, with a file in the temporary directory (CppUnit) |
-| `run_test_online_client` | the unit test of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the server: the destination of the messages (the initial port and the dedicated port of the server), and the loop of `run()` with an agent that records the calls of its event handlers (e.g. the arguments of the timeouts, the messages that arrive before and during the wait, the messages read in the handlers, and the CPU time of the wait) (CppUnit) |
-| `run_test_online_client_signal` | `rcsc::OnlineClient::run()` interrupted by SIGINT, in child processes, with a UDP socket on 127.0.0.1 as the server: a signal handler that sends `(bye)` and calls `std::exit()` in the handler (as the agents of helios-base and helios), and a signal handler that only returns (without CppUnit) |
+| `run_test_online_client` | the unit test of `rcsc::OnlineClient` in `rcsc/common`, with UDP sockets on 127.0.0.1 as the server: the destination of the messages (the initial port and the dedicated port of the server), the loop of `run()` with an agent that records the calls of its event handlers (e.g. the arguments of the timeouts, the messages that arrive before and during the wait, the messages read in the handlers, and the CPU time of the wait), and the connection itself (e.g. close-on-exec of the descriptors, an IPv6 address, a port number out of the range, and the compressed messages). They are run for both implementations of the UDP connection (see [network.md](network.md)). It also checks the selection of the implementation by `RCSC_NET_BACKEND` (CppUnit) |
+| `run_test_online_client_signal` | `rcsc::OnlineClient::run()` interrupted by SIGINT, in child processes, with a UDP socket on 127.0.0.1 as the server: a signal handler that sends `(bye)` and calls `std::exit()` in the handler (as the agents of helios-base and helios), and a signal handler that only returns (its expected result differs by the implementation). Run for both implementations of the UDP connection (without CppUnit) |
 | `run_test_formation` | the unit test of `rcsc/formation` (e.g. the copy of `rcsc::FormationData`, the position pairs read from the formation files in `rcsc/formation/test_data`, and the text formation files with CRLF line endings, written in the temporary directory and removed) (CppUnit) |
 | `run_test_coach_visual_sensor` | the unit test of the visual messages read by `rcsc::CoachVisualSensor` in `rcsc/coach` (CppUnit) |
 | `run_test_coach_world_state` | the unit test of the players held by `rcsc::CoachWorldState` in `rcsc/coach`, made from the display data of rcg (CppUnit) |
 | `run_test_coach_debug_client` | the unit test of the shapes written by `rcsc::CoachDebugClient` in `rcsc/coach`, with a UDP socket on 127.0.0.1 as the debug server (CppUnit) |
 | `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects). It also checks at compile time that a pointer to a predicate (a raw pointer or `std::shared_ptr`) is not accepted (CppUnit) |
 | `run_test_debug_client` | the unit test of the shapes and the heatmaps written by `rcsc::DebugClient` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
-| `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server (CppUnit) |
+| `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server. Run for both implementations of the UDP connection (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation), and none of them includes the Boost headers |
 | `find_package` | a CMake project can use the installed librcsc by `find_package(librcsc CONFIG)` and `librcsc::rcsc`, and a version newer than the installed one is not found. Its program is run without `LD_LIBRARY_PATH`, and checks that it loads the installed librcsc (the file found by `find_package()`), not another librcsc of any version |
@@ -237,6 +237,9 @@ The tests of the CMake build are:
   so they test the built librcsc even if `LD_LIBRARY_PATH` contains an installed librcsc (e.g. `~/.local/lib`).
   The tests of the installation (`find_package`, `installed_tools` and `installed_version`) run their programs without `LD_LIBRARY_PATH`.
 - The tests that use UDP sockets send only to 127.0.0.1, and use the ports chosen by the system, so they can be run in parallel (e.g. `make check -j`).
+  The tests of the connection to rcssserver (`run_test_online_client`, `run_test_online_client_signal` and `run_test_coach_agent`)
+  set `RCSC_NET_BACKEND` by themselves, and run for the `legacy` implementation and then the `asio` implementation
+  (see [network.md](network.md)). Each test checks that the implementation is the expected one.
   The test programs of `OnlineClient` (`run_test_online_client` and `run_test_online_client_signal`) stop themselves by `alarm()` after 120 seconds if they hang,
   and CTest stops them after 180 seconds.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.

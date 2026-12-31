@@ -73,7 +73,14 @@ public:
     /*!
       \brief create the implementation of a transport
       \param transport the name of the transport. "udp" is supported.
-      \return the implementation, or a null pointer for an unknown name
+      \return the implementation, or a null pointer for an unknown name or an
+      unknown value of the environment variable RCSC_NET_BACKEND
+
+      The environment variable RCSC_NET_BACKEND is read in each call, and
+      selects the implementation of "udp": "legacy" (rcsc/net and select())
+      or "asio" (Boost.Asio), case-insensitive. If it is not set or empty,
+      the default implementation is used.
+      (docs/plan/2026-12-30-00_net-asio.md 4.3, S8)
      */
     static
     std::shared_ptr< ClientTransport > create( const std::string & transport );
@@ -131,6 +138,15 @@ public:
     virtual
     int receive( std::string & msg ) = 0;
 };
+
+/*!
+  \brief create the implementation by Boost.Asio. defined in
+  client_transport_asio.cpp, the only file that uses Boost.Asio.
+  Use ClientTransport::create(), which calls this function.
+  \param transport the name of the transport. "udp" is supported.
+  \return the implementation, or a null pointer for an unknown name
+ */
+std::shared_ptr< ClientTransport > create_asio_client_transport( const std::string & transport );
 
 }
 

@@ -21,6 +21,16 @@ The first version also has all the changes made since 2026-11-21, when the versi
   The private members of `OnlineClient` are changed, so rebuild the programs that use librcsc.
   `rcsc/common/online_client.h` no longer includes `rcsc/net/host_address.h`:
   include it yourself if your source file uses `rcsc::HostAddress` and has relied on that.
+- (2026-12-31) Added the implementation of the UDP connection to rcssserver by Boost.Asio (headers only).
+  The environment variable `RCSC_NET_BACKEND` selects the implementation of `rcsc::OnlineClient` at run time:
+  `asio` (Boost.Asio) or `legacy` (`rcsc/net` and `select()`, as before). The default is not changed (`legacy`),
+  so the agents work as before unless the variable is set. An unknown value makes `connectTo()` fail.
+  See [docs/network.md](docs/network.md) for the known differences between the implementations
+  (e.g. with `asio`, a signal whose handler returns does not end `run()`).
+  librcsc now uses Boost.Asio in one source file, compiled so that `librcsc.so` does not export the symbols of Boost.Asio;
+  the installed header files still do not include Boost.
+  `librcsc.so` still exports some symbols of Boost (e.g. those of Boost.System used by Boost.Asio, as well as those of the other parts of Boost used before),
+  so build a program that also uses Boost with the same version of Boost as librcsc.
 
 ## 20261229.01
 

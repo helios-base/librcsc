@@ -1,6 +1,18 @@
 ## Process this file with automake to produce Makefile.in
 
-noinst_LTLIBRARIES = librcsc_common.la
+noinst_LTLIBRARIES = librcsc_common.la librcsc_common_asio.la
+
+# Boost.Asio is compiled with the hidden visibility, so that librcsc.so does
+# not export its symbols. Automake cannot give flags to one source file of a
+# library, so it is a convenience library of its own, added to
+# librcsc_common.la, as the bundled simdjson (rcsc/rcg/Makefile.am).
+# client_transport_asio.cpp also defines BOOST_ASIO_DISABLE_VISIBILITY.
+# (docs/plan/2026-12-30-00_net-asio.md D12, S22)
+librcsc_common_asio_la_SOURCES = \
+	client_transport_asio.cpp
+librcsc_common_asio_la_CXXFLAGS = $(AM_CXXFLAGS) -fvisibility=hidden -fvisibility-inlines-hidden
+
+librcsc_common_la_LIBADD = librcsc_common_asio.la
 
 librcsc_common_la_SOURCES = \
 	abstract_client.cpp \
@@ -48,10 +60,11 @@ noinst_HEADERS = \
 	detail/client_transport.h \
 	detail/test_support.h
 
+# -pthread: Boost.Asio (client_transport_asio.cpp) uses the threads library
 AM_CPPFLAGS = -I$(top_srcdir)
 AM_CFLAGS = -Wall -W
-AM_CXXFLAGS = -Wall -W
-AM_LDFLAGS =
+AM_CXXFLAGS = -Wall -W -pthread
+AM_LDFLAGS = -pthread
 
 CLEANFILES = *~
 
@@ -110,9 +123,10 @@ run_test_online_client_LDADD = \
 	$(CPPUNIT_LIBS)
 
 # rcsc::OnlineClient::run() interrupted by a signal, in child processes (without CppUnit).
-# The same libraries as run_test_online_client.
+# The same libraries as run_test_online_client. -pthread for Boost.Asio in
+# librcsc_common.la (AM_LDFLAGS gives it to the link).
 run_test_online_client_signal_SOURCES = test_online_client_signal.cpp
-run_test_online_client_signal_CXXFLAGS = -Wall -W
+run_test_online_client_signal_CXXFLAGS = -Wall -W -pthread
 run_test_online_client_signal_LDADD = \
 	librcsc_common.la \
 	$(top_builddir)/rcsc/net/librcsc_net.la \

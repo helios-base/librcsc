@@ -51,9 +51,23 @@
 //       with the code 1 within the time limit.
 //   X2: the handler only sets a flag and returns. The agent remembers the
 //       first event handler called after the flag is set, and ends the loop.
-//       The child reports it by the exit code. With the current
-//       implementation (select()), select() fails with EINTR and run() ends,
-//       so handleExit() is the first.
+//       The child reports it by the exit code. The expectation differs by the
+//       implementation of the UDP connection (a known difference,
+//       docs/plan/2026-12-30-00_net-asio.md 4.3.1):
+//       - legacy (select()): select() fails with EINTR and run() ends, so
+//         handleExit() is the first. The parent sends the signal again every
+//         SIGNAL_DELAY_MSEC, in case the first one arrived before the child
+//         entered select() under a heavy load.
+//       - asio: the wait continues. The parent sends a datagram
+//         SIGNAL_DELAY_MSEC after the signal, so handleMessage() is the
+//         first, and it reads the datagram. (A datagram sent with the signal
+//         could end the wait without the interruption, and would not show
+//         that the wait continues. A wait that ends by the signal itself
+//         calls handleMessage() with nothing to read.)
+//
+// main() runs the cases for each implementation, selected by the environment
+// variable RCSC_NET_BACKEND before fork(). The child checks that the expected
+// implementation is made. (docs/plan/2026-12-30-00_net-asio.md 4.3, S20)
 //
 // The parent stops a child that remains (by SIGKILL) and waits for it on every
 // path, by ChildProcess. Each child calls alarm() by itself, because a child
@@ -70,6 +84,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -97,18 +112,21 @@ const unsigned int CHILD_ALARM_SECONDS = 8;
 //! the interval of run() in the child. longer than the time limit, so no timeout occurs.
 const int CHILD_INTERVAL_MSEC = 60000;
 
-//! the time between the init command and SIGINT, and between the resent SIGINTs (X2)
+//! the time between the init command and SIGINT, between the resent SIGINTs
+//! (X2, legacy), and between SIGINT and the datagram (X2, asio)
 const int SIGNAL_DELAY_MSEC = 300;
 
 //! the exit codes of the child
 enum ChildExit {
     EXIT_IN_SIGNAL_HANDLER = 1, //!< X1: std::exit( 1 ) in the signal handler
     FIRST_EXIT = 10, //!< X2: handleExit() is called first after the signal
-    FIRST_MESSAGE = 11, //!< X2: handleMessage() is called first after the signal
+    FIRST_MESSAGE = 11, //!< X2: handleMessage() is called first after the signal, and reads "(after signal)"
     FIRST_TIMEOUT = 12, //!< X2: handleTimeout() is called first after the signal
+    FIRST_MESSAGE_NOT_READ = 13, //!< X2: handleMessage() is called first after the signal, but "(after signal)" is not read
     CHILD_SETUP_FAILED = 20, //!< the signal handler cannot be installed
     CHILD_NO_SIGNAL = 21, //!< run() ended without the signal (e.g. handleStart() failed)
     CHILD_UNEXPECTED_EVENT = 22, //!< handleMessage() or handleTimeout() is called before the signal
+    CHILD_WRONG_IMPLEMENTATION = 23, //!< the implementation of the UDP connection is not the expected one
 };
 
 //! the cases
@@ -167,7 +185,7 @@ sig_flag_handler( int )
 /*!
   \brief called in the event handlers of the agent
   \param code the exit code if the event is the first after the signal
-  (FIRST_EXIT, FIRST_MESSAGE or FIRST_TIMEOUT)
+  (FIRST_EXIT, FIRST_MESSAGE, FIRST_TIMEOUT or FIRST_MESSAGE_NOT_READ)
 */
 void
 on_event( const int code )
@@ -203,6 +221,12 @@ run_child( const Case c,
 {
     ::alarm( CHILD_ALARM_SECONDS );
 
+    // RCSC_NET_BACKEND is set by the parent, and the expected name is copied by fork()
+    if ( rcsc::test::created_udp_transport_name() != rcsc::test::expected_udp_transport_name() )
+    {
+        return CHILD_WRONG_IMPLEMENTATION;
+    }
+
     // as helios-base and helios: sigaction() without SA_RESTART.
     // (they do not initialize sa_mask; it is emptied here)
     struct sigaction sa;
@@ -229,7 +253,18 @@ run_child( const Case c,
                              } );
     g_agent.setMessageHandler( []() -> void
                                {
-                                   on_event( FIRST_MESSAGE );
+                                   // X2 (asio): the wait must end by the datagram
+                                   // that the parent sends after the signal, not
+                                   // by the signal itself
+                                   if ( 0 < g_client->receiveMessage()
+                                        && std::strcmp( g_client->message(), "(after signal)" ) == 0 )
+                                   {
+                                       on_event( FIRST_MESSAGE );
+                                   }
+                                   else
+                                   {
+                                       on_event( FIRST_MESSAGE_NOT_READ );
+                                   }
                                } );
     g_agent.setTimeoutHandler( []( const int, const int ) -> void
                                {
@@ -315,13 +350,31 @@ public:
       }
 
     /*!
+      \brief send a null terminated message
+      \param msg the message
+      \param to the destination
+      \return true if the message is sent
+    */
+    bool send( const char * msg,
+               const struct sockaddr_in & to )
+      {
+          const std::size_t len = std::strlen( msg ) + 1;
+          const ssize_t n = ::sendto( M_fd, msg, len, 0,
+                                      reinterpret_cast< const struct sockaddr * >( &to ),
+                                      sizeof( to ) );
+          return n == static_cast< ssize_t >( len );
+      }
+
+    /*!
       \brief receive a datagram until the deadline
       \param msg the received message without the null character
       \param deadline the time to give up
+      \param from the sender of the datagram, if not null
       \return true if a datagram is received
     */
     bool receive( std::string * msg,
-                  const std::chrono::steady_clock::time_point & deadline )
+                  const std::chrono::steady_clock::time_point & deadline,
+                  struct sockaddr_in * from = nullptr )
       {
           while ( true )
           {
@@ -355,7 +408,10 @@ public:
               }
 
               char buf[8192];
-              ssize_t n = ::recv( M_fd, buf, sizeof( buf ), 0 );
+              struct sockaddr_in addr;
+              socklen_t addr_len = sizeof( addr );
+              ssize_t n = ::recvfrom( M_fd, buf, sizeof( buf ), 0,
+                                      reinterpret_cast< struct sockaddr * >( &addr ), &addr_len );
               if ( n <= 0 )
               {
                   continue; // an empty datagram, or an error
@@ -365,6 +421,10 @@ public:
                   --n;
               }
               msg->assign( buf, n );
+              if ( from )
+              {
+                  *from = addr;
+              }
               return true;
           }
       }
@@ -533,7 +593,9 @@ public:
 bool
 run_case( const Case c )
 {
-    const std::string name = case_name( c );
+    const std::string name = std::string( case_name( c ) )
+        + " (" + rcsc::test::expected_udp_transport_name() + ")";
+    const bool asio = ( rcsc::test::expected_udp_transport_name() == "asio-udp" );
 
     ServerSocket server;
     if ( ! server.isOpen() )
@@ -568,7 +630,9 @@ run_case( const Case c )
         = std::chrono::steady_clock::now() + std::chrono::milliseconds( CHILD_LIMIT_MSEC );
 
     std::string msg;
-    if ( ! server.receive( &msg, deadline )
+    struct sockaddr_in child_address;
+    std::memset( &child_address, 0, sizeof( child_address ) );
+    if ( ! server.receive( &msg, deadline, &child_address )
          || msg != "(init test)" )
     {
         child.stop();
@@ -606,16 +670,28 @@ run_case( const Case c )
     }
     else
     {
-        // The signal is sent again, in case the first one arrived before the
-        // child entered select() under a heavy load.
-        if ( ! child.wait( deadline, SIGINT ) )
+        if ( asio )
+        {
+            // the wait continues after the signal, and ends by a datagram
+            std::this_thread::sleep_for( std::chrono::milliseconds( SIGNAL_DELAY_MSEC ) );
+            if ( ! server.send( "(after signal)", child_address ) )
+            {
+                child.stop();
+                std::cout << name << ": FAILED (cannot send the datagram)" << std::endl;
+                return false;
+            }
+        }
+
+        // legacy: the signal is sent again, in case the first one arrived
+        // before the child entered select() under a heavy load.
+        if ( ! child.wait( deadline, ( asio ? 0 : SIGINT ) ) )
         {
             child.stop();
             std::cout << name << ": FAILED (the child did not exit within the limit)" << std::endl;
             return false;
         }
 
-        const int expected = FIRST_EXIT;
+        const int expected = ( asio ? FIRST_MESSAGE : FIRST_EXIT );
         if ( child.exitCode() != expected )
         {
             std::cout << name << ": FAILED (the child " << child.describe()
@@ -651,15 +727,20 @@ main()
         return 1;
     }
 
-    bool result = true;
-    if ( ! run_case( X1 ) )
-    {
-        result = false;
-    }
-    if ( ! run_case( X2 ) )
-    {
-        result = false;
-    }
+    const bool result
+        = rcsc::test::run_for_each_udp_backend( []() -> bool
+                                                {
+                                                    bool ok = true;
+                                                    if ( ! run_case( X1 ) )
+                                                    {
+                                                        ok = false;
+                                                    }
+                                                    if ( ! run_case( X2 ) )
+                                                    {
+                                                        ok = false;
+                                                    }
+                                                    return ok;
+                                                } );
 
     std::cout << ( result ? "OK" : "FAILED" ) << std::endl;
     return result ? 0 : 1;

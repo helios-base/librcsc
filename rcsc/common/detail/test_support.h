@@ -37,15 +37,18 @@
 
 #include <rcsc/common/abstract_client.h>
 #include <rcsc/common/soccer_agent.h>
+#include <rcsc/common/detail/client_transport.h>
 
 #include <chrono>
 #include <cstddef>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <stdlib.h> // setenv(), unsetenv()
 #include <time.h> // clock_gettime()
 #include <unistd.h> // alarm()
 
@@ -348,6 +351,77 @@ private:
           }
       }
 };
+
+/*!
+  \struct UDPBackendCase
+  \brief an implementation of the UDP connection, selected by the environment
+  variable RCSC_NET_BACKEND (docs/plan/2026-12-30-00_net-asio.md 4.3, S8, S20)
+*/
+struct UDPBackendCase {
+    const char * value; //!< the value of RCSC_NET_BACKEND
+    const char * transport_name; //!< the name of the implementation (ClientTransport::name())
+};
+
+//! the implementations of the UDP connection, in the order of the runs
+constexpr UDPBackendCase UDP_BACKEND_CASES[] = {
+    { "legacy", "legacy-udp" },
+    { "asio", "asio-udp" },
+};
+
+/*!
+  \brief the name of the implementation that the current run expects.
+  set by run_for_each_udp_backend(). empty out of it.
+*/
+inline
+std::string &
+expected_udp_transport_name()
+{
+    static std::string s_name;
+    return s_name;
+}
+
+/*!
+  \brief get the name of the implementation that ClientTransport::create( "udp" ) makes now
+  \return the name, or an empty string if it is not made
+*/
+inline
+std::string
+created_udp_transport_name()
+{
+    const std::shared_ptr< ClientTransport > transport = ClientTransport::create( "udp" );
+    return ( transport ? std::string( transport->name() ) : std::string() );
+}
+
+/*!
+  \brief run the tests for each implementation of the UDP connection.
+  RCSC_NET_BACKEND is set before each run, and unset at the end. The tests
+  check that the expected implementation is made, by expected_udp_transport_name()
+  and created_udp_transport_name(), so that a broken selection does not test
+  the same implementation twice.
+  \param run_tests the function that runs the tests, and returns true if they pass
+  \return true if all the runs pass
+*/
+inline
+bool
+run_for_each_udp_backend( const std::function< bool() > & run_tests )
+{
+    bool result = true;
+    for ( const UDPBackendCase & c : UDP_BACKEND_CASES )
+    {
+        ::setenv( "RCSC_NET_BACKEND", c.value, 1 );
+        expected_udp_transport_name() = c.transport_name;
+
+        std::cout << "\n*** RCSC_NET_BACKEND=" << c.value << " ***" << std::endl;
+        if ( ! run_tests() )
+        {
+            result = false;
+        }
+    }
+
+    ::unsetenv( "RCSC_NET_BACKEND" );
+    expected_udp_transport_name().clear();
+    return result;
+}
 
 }
 }

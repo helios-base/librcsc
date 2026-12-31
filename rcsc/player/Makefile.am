@@ -86,8 +86,10 @@ check_PROGRAMS = $(TESTS)
 
 # the shapes and the heatmaps written by rcsc::DebugClient (a UDP socket on 127.0.0.1 acts as the debug server).
 # librcsc.la is built after this directory. Link the convenience libraries used by PlayerAgent.
+# -pthread: Boost.Asio in librcsc_common.la
 run_test_debug_client_SOURCES = test_debug_client.cpp
-run_test_debug_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_debug_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_debug_client_LDFLAGS = -pthread
 run_test_debug_client_LDADD = \
 	librcsc_player.la \
 	$(top_builddir)/rcsc/formation/librcsc_formation.la \
@@ -105,8 +107,10 @@ run_test_debug_client_LDADD = \
 # the player predicates and evaluators given by reference, and the deprecated
 # forms taking a raw pointer (docs/plan/2026-12-21-00_maintenance.md 4.3).
 # librcsc.la is built after this directory. Link the convenience libraries used by WorldModel.
+# -pthread: Boost.Asio in librcsc_common.la
 run_test_player_predicate_SOURCES = test_player_predicate.cpp
-run_test_player_predicate_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_player_predicate_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_player_predicate_LDFLAGS = -pthread
 run_test_player_predicate_LDADD = \
 	librcsc_player.la \
 	$(top_builddir)/rcsc/formation/librcsc_formation.la \

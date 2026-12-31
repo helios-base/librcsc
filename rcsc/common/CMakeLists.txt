@@ -4,6 +4,7 @@ add_library(rcsc_common OBJECT
   audio_codec.cpp
   audio_memory.cpp
   client_transport.cpp
+  client_transport_asio.cpp
   heatmap.cpp
   logger.cpp
   offline_client.cpp
@@ -17,7 +18,20 @@ add_library(rcsc_common OBJECT
   team_graphic.cpp
   )
 
-target_link_libraries(rcsc_common PRIVATE rcsc_build_settings)
+# Boost.Asio is used only in client_transport_asio.cpp (the public headers do
+# not include Boost)
+target_link_libraries(rcsc_common PRIVATE
+  rcsc_build_settings
+  Boost::headers # header-only
+  Threads::Threads
+  )
+# Boost.Asio is compiled with the hidden visibility, so that librcsc.so does
+# not export its symbols, as the bundled simdjson (rcsc/rcg/CMakeLists.txt).
+# client_transport_asio.cpp also defines BOOST_ASIO_DISABLE_VISIBILITY.
+# (docs/plan/2026-12-30-00_net-asio.md D12, S22)
+set_source_files_properties(client_transport_asio.cpp PROPERTIES
+  COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fvisibility=hidden;-fvisibility-inlines-hidden>"
+  )
 # zlib is used only in heatmap.cpp (the public headers do not include zlib.h)
 if(ZLIB_FOUND)
   target_link_libraries(rcsc_common PRIVATE ZLIB::ZLIB)

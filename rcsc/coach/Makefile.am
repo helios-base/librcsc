@@ -64,8 +64,10 @@ run_test_coach_visual_sensor_LDADD = \
 # the decision timing of rcsc::CoachAgent before the reply to the init command
 # (a UDP socket on 127.0.0.1 acts as the server).
 # librcsc.la is built after this directory. Link the convenience libraries used by CoachAgent.
+# -pthread: Boost.Asio in librcsc_common.la
 run_test_coach_agent_SOURCES = test_coach_agent.cpp
-run_test_coach_agent_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_coach_agent_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_coach_agent_LDFLAGS = -pthread
 run_test_coach_agent_LDADD = \
 	librcsc_coach.la \
 	$(top_builddir)/rcsc/common/librcsc_common.la \
@@ -81,8 +83,11 @@ run_test_coach_agent_LDADD = \
 
 # the shapes written by rcsc::CoachDebugClient (a UDP socket on 127.0.0.1 acts as the debug server).
 # librcsc.la is built after this directory. Link the convenience libraries used by CoachDebugClient.
+# -pthread: Boost.Asio in librcsc_common.la (linked from Phase 5 of
+# docs/plan/2026-12-30-00_net-asio.md)
 run_test_coach_debug_client_SOURCES = test_coach_debug_client.cpp
-run_test_coach_debug_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_coach_debug_client_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W -pthread
+run_test_coach_debug_client_LDFLAGS = -pthread
 run_test_coach_debug_client_LDADD = \
 	librcsc_coach.la \
 	$(top_builddir)/rcsc/common/librcsc_common.la \
