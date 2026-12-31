@@ -42,6 +42,7 @@
   - (2026-12-21) この計画の Phase 1 では、`rcsc/net` の公開 API を変えないため、`OnlineClient` が送り先を持つ形にし、`UDPSocket` の送り先 (`M_peer_address`) は初期化の送り先のまま残した。送り先を 2 か所で持つように見えるが、asio のソケットは接続しなければ相手を持たないため、置き換えれば解消する。受け取るたびに `HostAddress` (pimpl) を確保することもなくなる。
   - (2026-12-21) 参考: rcssserver (develop `9029fb5`) の `src/client.cpp` (rcssclient) は asio で、ソケットを接続せず、送り先の endpoint をクライアントが持つ。ただし、送り元が初期化のポートでも送り先を替える。
   - (2026-12-30) `docs/plan/2026-12-30-00_net-asio.md` の Phase 2〜6 で対応する。設計は、この項目の文と違う。送り先を持つのは `OnlineClient` ではなく、インストールしない内部のインターフェース `ClientTransport` の UDP の実装である。初期化のポートからのデータグラムでは送り先を替えない決まりは、その中で保つ。従来の `rcsc/net` は保険として変えずに残すので、2 引数の `readDatagram()`・`writeDatagram()` は、この計画ではなくさず、その計画書の節の項目に移した。チェックは、Phase 6 のコミットで入れる。(D4、S5、S7、§2.8)
+  - (2026-12-31) `docs/plan/2026-12-30-00_net-asio.md` は Phase 4 で終え、`develop` に取り込まないことにした (タグ `net-asio-reference` で残す)。この項目は、その計画では対応しない。TCP の接続は、`develop` から作る新しい計画で、POSIX の実装だけで対応する。この項目の扱いは、その計画で見直す。(D22)
 - [ ] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
 
 ## ヒートマップの形式の読み書きと、Logger・DebugClient からの書き出し (`docs/plan/2026-12-26-00_heatmap.md`)
