@@ -56,6 +56,7 @@
 ## rcsc/net の boost::asio への置き換えと TCP 接続 (`docs/plan/2026-12-30-00_net-asio.md`)
 
 - [ ] (2026-12-30) 従来の `rcsc/net` と、UDP の実装を切り替える環境変数 `RCSC_NET_BACKEND` を、いつまで残すかを決める。消すときは、`rcsc/net` のソースと 4 つのヘッダのインストール、`rcsc/net` だけのための 10 個の `HAVE_` の確認 (`configure.ac`・`CMakeLists.txt`)、`ClientTransport` の従来の実装と切り替えの仕組みを、合わせて消す。テストの偽のサーバ (`UDPSocket` を使う) も書き直す。(D4、§8)
+  - (2026-12-31) POSIX の実装 (従来の実装。値を `legacy` から `posix` に改める) を、保険ではなく、asio の実装と並ぶ正式な実装にした。TCP にも POSIX の実装を作り、`RCSC_NET_BACKEND` は UDP と TCP の両方の実装を選ぶので、切り替えの仕組みは残す。残る作業は `rcsc/net` の扱いで、消すときは、POSIX の UDP の実装 (`rcsc/common/client_transport_posix.cpp`) を、`UDPSocket` を使わずに、TCP の実装と同じく POSIX の呼び出しで書き直す。(D14、D16、S27、§8)
 - [ ] (2026-12-30) `rcsc::UDPSocket` の 2 引数の `readDatagram( buf, len )` (受け取るたびに送り先を送り元で上書きする) と `writeDatagram( data, len )` (その送り先へ送る) をなくす。元の「`rcsc/net` を boost::asio に置き換える」の項目から移した。`rcsc/net` を保険として変えずに残すので、この計画では行わない。(D4、S5、§2.8)
 - [ ] (2026-12-30) WebSocket での rcssserver への接続。rcssserver 20 は受け付けるが、今は扱わない。(D2、§8)
 - [ ] (2026-12-30) Boost.Asio を、標準のネットワーク機能に置き換える。C++26 までは標準にネットワークの機能がなく、その先も asio と同じ API にはならない見込みである。置き換えるのが `rcsc/common/client_transport_asio.cpp` だけで済むようにしてある。(D1、S3、§2.5、§8)
