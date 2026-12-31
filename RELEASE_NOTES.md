@@ -21,6 +21,19 @@ The first version also has all the changes made since 2026-11-21, when the versi
   - If an event handler calls `connectTo()` again, the loop waits for the new connection.
   - If the agent calls `setServerAlive( true )` without a connection (`connectTo()` is not called, or failed),
     the loop ends and `handleExit()` is called. It was undefined behavior.
+- (2026-12-31) Removed `rcsc::AbstractSocket` (`rcsc/net/abstract_socket.h`). `rcsc::UDPSocket` has all of its public functions,
+  and the messages are sent and received as before. The other changes of `rcsc::UDPSocket` are:
+  - Removed `readDatagram( buf, len )`, which overwrote the destination of `writeDatagram( data, len )`
+    with the sender of the received datagram. Use `readDatagram( buf, len, &from )`.
+  - It can be neither copied nor derived from.
+  - Its size is changed. A program that uses `rcsc::UDPSocket` directly must be rebuilt: the SOVERSION is not changed,
+    so the dynamic linker does not detect a program built with the old header file.
+  - The error printed by the constructors is one line that begins with `(UDPSocket)` and has the reason,
+    instead of 1 to 3 lines that begin with `(AbstractSocket::...)`.
+  - A null host name is an ordinary error. The output to `std::cerr` was lost after it.
+  - If close-on-exec cannot be set to the descriptor, the constructors fail. The failure was ignored.
+
+  If you install librcsc over an older version, remove the old `include/rcsc/net/abstract_socket.h` in the install directory by hand.
 
 ## 20261229.01
 

@@ -109,13 +109,6 @@ AC_CHECK_HEADERS([unistd.h],
                  [AC_MSG_ERROR([*** unistd.h not found ***])])
 
 ##################################################
-# Checks for library functions.
-##################################################
-
-# used by rcsc/net/abstract_socket.cpp
-AC_CHECK_FUNCS([inet_addr getaddrinfo gethostbyname socket])
-
-##################################################
 # check C++
 ##################################################
 

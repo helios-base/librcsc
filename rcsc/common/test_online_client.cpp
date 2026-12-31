@@ -49,7 +49,8 @@
 // not fail the tests.
 //
 // OnlineClientUDPTest: the UDP socket of the client, and the compressed
-// messages (B4, B5 and B7 of docs/plan/2026-12-31-00_tcp-posix.md 6.1).
+// messages (B4, B5 and B7 of docs/plan/2026-12-31-00_tcp-posix.md 6.1), and the
+// failures of UDPSocket (4.2 of the plan).
 //
 // PollWaitTest: the wait by poll() (P1-P3 of the same section, and 4.2).
 
@@ -76,12 +77,14 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <set>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include <arpa/inet.h>
@@ -98,6 +101,11 @@ using rcsc::OnlineClient;
 using rcsc::UDPSocket;
 using rcsc::test::ScriptedAgent;
 using rcsc::test::open_descriptors;
+
+// A copy would close the descriptor of the original socket.
+// (docs/plan/2026-12-31-00_tcp-posix.md S15)
+static_assert( ! std::is_copy_constructible< UDPSocket >::value );
+static_assert( ! std::is_copy_assignable< UDPSocket >::value );
 
 namespace {
 
@@ -951,7 +959,8 @@ CPPUNIT_TEST_SUITE_REGISTRATION( OnlineClientRunTest );
 /*-------------------------------------------------------------------*/
 /*!
   \class OnlineClientUDPTest
-  \brief the UDP socket of the client, and the compressed messages (B4, B5, B7)
+  \brief the UDP socket of the client, and the compressed messages (B4, B5, B7),
+  and the failures of UDPSocket (4.2)
 */
 class OnlineClientUDPTest
     : public CPPUNIT_NS::TestFixture {
@@ -959,6 +968,7 @@ class OnlineClientUDPTest
     CPPUNIT_TEST_SUITE( OnlineClientUDPTest );
     CPPUNIT_TEST( testDescriptorFlags );
     CPPUNIT_TEST( testIPv6Address );
+    CPPUNIT_TEST( testSocketFailures );
     CPPUNIT_TEST( testCompression );
     CPPUNIT_TEST_SUITE_END();
 
@@ -979,6 +989,28 @@ public:
       {
           M_client.reset();
           M_server.reset();
+      }
+
+    // make a socket that must fail, and check the socket, the descriptors, and the output
+    void checkFailure( const std::string & name,
+                       const std::function< std::unique_ptr< UDPSocket >() > & create )
+      {
+          const std::set< int > before = open_descriptors();
+
+          std::ostringstream err;
+          std::streambuf * const cerr_buf = std::cerr.rdbuf( err.rdbuf() );
+          const std::unique_ptr< UDPSocket > sock = create();
+          const bool cerr_good = std::cerr.good();
+          std::cerr.rdbuf( cerr_buf ); // this also clears the error state
+
+          CPPUNIT_ASSERT_MESSAGE( name, ! sock->isOpen() );
+          CPPUNIT_ASSERT_EQUAL_MESSAGE( name, -1, sock->fd() );
+          CPPUNIT_ASSERT_MESSAGE( name, before == open_descriptors() );
+
+          const std::string output = err.str();
+          CPPUNIT_ASSERT_MESSAGE( name + ": std::cerr", cerr_good );
+          CPPUNIT_ASSERT_MESSAGE( name + ": " + output, output.find( "(UDPSocket) ***ERROR*** " ) == 0 );
+          CPPUNIT_ASSERT_EQUAL_MESSAGE( name + ": " + output, output.size() - 1, output.find( '\n' ) );
       }
 
     // B4, and the result of receiveMessage() when nothing has arrived.
@@ -1023,6 +1055,22 @@ public:
     void testIPv6Address()
       {
           CPPUNIT_ASSERT( ! M_client->connectTo( "::1", local_port( *M_server ) ) );
+      }
+
+    // The constructors of UDPSocket fail: the socket is closed, no descriptor
+    // is left open, and the reason is printed as one line.
+    void testSocketFailures()
+      {
+          const int port = local_port( *M_server );
+
+          checkFailure( "no host name (null)",
+                        [port]() { return std::make_unique< UDPSocket >( nullptr, port ); } );
+          checkFailure( "no host name (empty)",
+                        [port]() { return std::make_unique< UDPSocket >( "", port ); } );
+          checkFailure( "an IPv6 address",
+                        [port]() { return std::make_unique< UDPSocket >( "::1", port ); } );
+          checkFailure( "a port that is already used",
+                        [port]() { return std::make_unique< UDPSocket >( port ); } );
       }
 
     // B7

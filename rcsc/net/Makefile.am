@@ -4,24 +4,22 @@ noinst_LTLIBRARIES = librcsc_net.la
 #lib_LTLIBRARIES = librcsc_net.la
 
 librcsc_net_la_SOURCES = \
-	abstract_socket.cpp \
 	host_address.cpp \
 	poll_wait.cpp \
-	udp_socket.cpp \
-	tcp_socket.cpp
+	socket_util.cpp \
+	udp_socket.cpp
 
 librcsc_netincludedir = $(includedir)/rcsc/net
 
 ##pkginclude_HEADERS
 librcsc_netinclude_HEADERS = \
-	abstract_socket.h \
 	host_address.h \
-	udp_socket.h \
-	tcp_socket.h
+	udp_socket.h
 
 # internal header files (not installed)
 noinst_HEADERS = \
-	detail/poll_wait.h
+	detail/poll_wait.h \
+	detail/socket_util.h
 
 librcsc_net_la_LDFLAGS = -version-info 0:1:0
 #libXXXX_la_LDFLAGS = -version-info $(LT_CURRENT):$(LT_REVISION):$(LT_AGE)
