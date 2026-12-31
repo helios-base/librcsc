@@ -12,7 +12,7 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
-## Unreleased
+## 20270101.01
 
 - (2027-01-01) The agents can connect to rcssserver by TCP (rcssserver 20, not released yet, whose TCP ports are disabled by default).
   The new option `--transport udp|tcp` of the players, the online coaches and the trainers selects the connection.
