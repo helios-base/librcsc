@@ -556,7 +556,7 @@ public:
                                     {
                                         return start( SHORT_INTERVAL_MSEC );
                                     } );
-          M_agent->setTimeoutHandler( [this, new_interval]( const int count, const int ) -> void
+          M_agent->setTimeoutHandler( [this]( const int count, const int ) -> void
                                       {
                                           if ( count == 1 )
                                           {
@@ -846,7 +846,7 @@ public:
           std::chrono::steady_clock::time_point begin;
           double cpu_begin = 0.0;
 
-          M_agent->setStartHandler( [this, interval_msec, &begin, &cpu_begin]() -> bool
+          M_agent->setStartHandler( [this, &begin, &cpu_begin]() -> bool
                                     {
                                         begin = std::chrono::steady_clock::now();
                                         cpu_begin = rcsc::test::process_cpu_seconds();
