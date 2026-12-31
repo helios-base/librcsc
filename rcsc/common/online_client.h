@@ -87,17 +87,18 @@ public:
       \param agent pointer to the soccer agent instance.
 
       Thie method keep infinite loop while client can estimate server is alive.
-      To handle server message, select() is used.
-      Timeout interval of select() is specified by M_interval_msec member variable.
+      To handle server message, poll() is used.
+      Timeout interval of poll() is specified by M_interval_msec member variable.
       When server message is received, handleMessage() is called.
       When timeout occurs, handleTimeout() is called.
-      When server is not alive, loop is end and handleExit() is called.
+      When server is not alive, or poll() fails (e.g. interrupted by a signal),
+      loop is end and handleExit() is called.
      */
     virtual
     void run( SoccerAgent * agent );
 
     /*!
-      \brief connect to the soccer server with timeout value for select()
+      \brief connect to the soccer server
       \param hostname server host name
       \param port server port number
       \return true if connection is created.

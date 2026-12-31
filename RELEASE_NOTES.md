@@ -12,6 +12,16 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## Unreleased
+
+- (2026-12-31) `rcsc::OnlineClient::run()` waits for the messages by `poll()` instead of `select()`.
+  The calls of the event handlers and their arguments are not changed. The differences are:
+  - The error printed when the wait fails (e.g. interrupted by a signal) begins with `poll:` instead of `select:`.
+  - A socket whose descriptor is 1024 or more can be used. `select()` could not wait for it.
+  - If an event handler calls `connectTo()` again, the loop waits for the new connection.
+  - If the agent calls `setServerAlive( true )` without a connection (`connectTo()` is not called, or failed),
+    the loop ends and `handleExit()` is called. It was undefined behavior.
+
 ## 20261229.01
 
 - (2026-12-29) Added `rcsc::check_library_version()` to `rcsc/version.h`. It returns true if the version of the library loaded at run time

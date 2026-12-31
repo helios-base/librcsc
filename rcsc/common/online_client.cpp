@@ -37,16 +37,13 @@
 
 #include "soccer_agent.h"
 
+#include <rcsc/net/detail/poll_wait.h>
 #include <rcsc/net/udp_socket.h>
 
+#include <chrono>
 #include <iostream>
 #include <cstring>
 #include <cassert>
-
-#include <unistd.h> // select()
-#include <sys/select.h> // select()
-#include <sys/time.h> // select()
-#include <sys/types.h> // select()
 
 namespace rcsc {
 
@@ -90,32 +87,22 @@ OnlineClient::run( SoccerAgent * agent )
         return;
     }
 
-    // set interval timeout
-    struct timeval interval;
-
-    fd_set read_fds;
-    fd_set read_fds_back;
-
-    FD_ZERO( &read_fds );
-    FD_SET( M_socket->fd(), &read_fds );
-    read_fds_back = read_fds;
-
     int timeout_count = 0;
     int waited_msec = 0;
 
-    while ( isServerAlive() )
+    // The socket is read in every iteration: a handler may call connectTo().
+    // There is no socket if the agent calls setServerAlive( true ) without
+    // connectTo().
+    while ( M_socket
+            && isServerAlive() )
     {
-        read_fds = read_fds_back;
-        interval.tv_sec = intervalMSec() / 1000;
-        interval.tv_usec = ( intervalMSec() % 1000 ) * 1000;
+        const std::chrono::steady_clock::time_point deadline
+            = std::chrono::steady_clock::now() + std::chrono::milliseconds( intervalMSec() );
 
-        int ret = ::select( M_socket->fd() + 1, &read_fds,
-                            static_cast< fd_set * >( 0 ),
-                            static_cast< fd_set * >( 0 ),
-                            &interval );
+        const int ret = detail::wait_readable( M_socket->fd(), deadline );
         if ( ret < 0 )
         {
-            perror( "select" );
+            // the failure is already printed. A signal also ends the loop (EINTR).
             break;
         }
         else if ( ret == 0 )
@@ -211,11 +198,12 @@ OnlineClient::receiveMessage()
 
     if ( n > 0 )
     {
-        // The server replies to the init command from the port dedicated to this client,
-        // and the later messages are sent there. The server sends from the initial port
-        // only the errors to the messages sent there by mistake. Such an error must not
-        // switch the destination back to the initial port, where the server rejects
-        // every command. (docs/plan/2026-12-21-00_maintenance.md 4.1, S2)
+        // The server replies to an accepted init command from the port dedicated to this
+        // client, and accepts the later commands only there. The server sends from the
+        // initial port only the replies to the rejected init commands. A message from the
+        // initial port must not switch the destination back to it.
+        // (docs/plan/2026-12-21-00_maintenance.md 4.1, S2;
+        //  docs/plan/2026-12-31-00_tcp-posix.md 2.1)
         if ( ! from.equals( M_init_address ) )
         {
             M_server_address = from;

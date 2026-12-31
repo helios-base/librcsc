@@ -2,6 +2,7 @@
 add_library(rcsc_net OBJECT
   abstract_socket.cpp
   host_address.cpp
+  poll_wait.cpp
   udp_socket.cpp
   tcp_socket.cpp
   )

@@ -43,7 +43,7 @@
 // The child sends the init command by the last statement of handleStart(),
 // and waits in run() with an interval longer than the time limit of the test.
 // The parent receives the init command, waits without sending anything (a
-// datagram arriving with the signal could make select() return 1 instead of
+// datagram arriving with the signal could make poll() return 1 instead of
 // failing with EINTR), and sends SIGINT.
 //
 //   X1: the handler sends "(bye)" and calls std::exit( 1 ), as the agents of
@@ -51,9 +51,8 @@
 //       with the code 1 within the time limit.
 //   X2: the handler only sets a flag and returns. The agent remembers the
 //       first event handler called after the flag is set, and ends the loop.
-//       The child reports it by the exit code. With the current
-//       implementation (select()), select() fails with EINTR and run() ends,
-//       so handleExit() is the first.
+//       The child reports it by the exit code. poll() fails with EINTR and
+//       run() ends, so handleExit() is the first.
 //
 // The parent stops a child that remains (by SIGKILL) and waits for it on every
 // path, by ChildProcess. Each child calls alarm() by itself, because a child
@@ -607,7 +606,7 @@ run_case( const Case c )
     else
     {
         // The signal is sent again, in case the first one arrived before the
-        // child entered select() under a heavy load.
+        // child entered poll() under a heavy load.
         if ( ! child.wait( deadline, SIGINT ) )
         {
             child.stop();

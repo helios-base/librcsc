@@ -3,7 +3,7 @@
 /*!
   \file test_online_client.cpp
   \brief the unit test of rcsc::OnlineClient: the destination of the messages,
-  the loop of run(), and the UDP socket
+  the loop of run(), the UDP socket, and the wait
 */
 
 /*
@@ -50,6 +50,8 @@
 //
 // OnlineClientUDPTest: the UDP socket of the client, and the compressed
 // messages (B4, B5 and B7 of docs/plan/2026-12-31-00_tcp-posix.md 6.1).
+//
+// PollWaitTest: the wait by poll() (P1-P3 of the same section, and 4.2).
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -59,6 +61,7 @@
 
 #include "detail/test_support.h"
 
+#include <rcsc/net/detail/poll_wait.h>
 #include <rcsc/net/udp_socket.h>
 #include <rcsc/net/host_address.h>
 #ifdef HAVE_LIBZ
@@ -67,6 +70,7 @@
 
 #include <cppunit/extensions/HelperMacros.h>
 
+#include <cerrno>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -83,8 +87,11 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <poll.h>
+#include <sys/resource.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 using rcsc::HostAddress;
 using rcsc::OnlineClient;
@@ -1090,6 +1097,255 @@ public:
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( OnlineClientUDPTest );
+
+/*-------------------------------------------------------------------*/
+/*!
+  \class PollWaitTest
+  \brief the wait by poll() (P1-P3), and the loop of run() with a socket that is
+  not connected or is changed in a handler, which select() did not support
+*/
+class PollWaitTest
+    : public CPPUNIT_NS::TestFixture {
+
+    CPPUNIT_TEST_SUITE( PollWaitTest );
+    CPPUNIT_TEST( testInvalidDescriptor );
+    CPPUNIT_TEST( testLargeDescriptor );
+    CPPUNIT_TEST( testPassedDeadline );
+    CPPUNIT_TEST( testRunWithoutConnection );
+    CPPUNIT_TEST( testReconnectInHandler );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+
+    //! the smallest number of the descriptor that select() cannot use
+    static constexpr int LARGE_DESCRIPTOR = FD_SETSIZE;
+
+    /*!
+      \brief raise the limit of the descriptors, and restore it by the destructor
+    */
+    class DescriptorLimit {
+    private:
+        struct rlimit M_saved;
+        bool M_raised;
+
+        // nocopyable
+        DescriptorLimit( const DescriptorLimit & ) = delete;
+        DescriptorLimit & operator=( const DescriptorLimit & ) = delete;
+
+    public:
+        /*!
+          \param count the number of the descriptors to be available
+        */
+        explicit
+        DescriptorLimit( const rlim_t count )
+            : M_raised( false )
+          {
+              if ( ::getrlimit( RLIMIT_NOFILE, &M_saved ) != 0 )
+              {
+                  return;
+              }
+
+              struct rlimit limit = M_saved;
+              if ( limit.rlim_cur < count )
+              {
+                  limit.rlim_cur = count;
+              }
+              M_raised = ( ::setrlimit( RLIMIT_NOFILE, &limit ) == 0 );
+          }
+
+        ~DescriptorLimit()
+          {
+              if ( M_raised )
+              {
+                  ::setrlimit( RLIMIT_NOFILE, &M_saved );
+              }
+          }
+
+        bool raised() const
+          {
+              return M_raised;
+          }
+    };
+
+    /*!
+      \brief get the deadline, WAIT_LIMIT_MSEC from now
+    */
+    static
+    std::chrono::steady_clock::time_point deadline()
+      {
+          return std::chrono::steady_clock::now()
+              + std::chrono::milliseconds( rcsc::test::WAIT_LIMIT_MSEC );
+      }
+
+    /*!
+      \brief get a deadline that has already passed
+    */
+    static
+    std::chrono::steady_clock::time_point passed_deadline()
+      {
+          return std::chrono::steady_clock::now() - std::chrono::milliseconds( 1 );
+      }
+
+    /*!
+      \brief send a datagram to a socket bound to a port on 127.0.0.1
+    */
+    static
+    bool send_to( const UDPSocket & sock,
+                  const char * msg )
+      {
+          UDPSocket sender( "127.0.0.1", local_port( sock ) );
+          return server_send( sender, msg, sender.peerAddress() );
+      }
+
+public:
+
+    // P1. poll() ignores a negative descriptor, and would return 0 (timeout)
+    void testInvalidDescriptor()
+      {
+          const std::chrono::steady_clock::time_point limit = deadline();
+
+          errno = 0;
+          CPPUNIT_ASSERT_EQUAL( -1, rcsc::detail::poll_descriptor( -1, POLLIN, limit ) );
+          CPPUNIT_ASSERT_EQUAL( EBADF, errno );
+          CPPUNIT_ASSERT_EQUAL( -1, rcsc::detail::wait_readable( -1, limit ) );
+
+          // a closed descriptor
+          int closed_fd = -1;
+          {
+              UDPSocket sock( 0 );
+              closed_fd = sock.fd();
+              CPPUNIT_ASSERT( closed_fd != -1 );
+          }
+          errno = 0;
+          CPPUNIT_ASSERT_EQUAL( -1, rcsc::detail::poll_descriptor( closed_fd, POLLIN, limit ) );
+          CPPUNIT_ASSERT_EQUAL( EBADF, errno );
+
+          // without waiting for the deadline
+          CPPUNIT_ASSERT( std::chrono::steady_clock::now() < limit );
+      }
+
+    // P2
+    void testLargeDescriptor()
+      {
+          DescriptorLimit limit( LARGE_DESCRIPTOR + 16 );
+          if ( ! limit.raised() )
+          {
+              std::cout << " (skipped: the limit of the descriptors) ";
+              return;
+          }
+
+          UDPSocket sock( 0 );
+          CPPUNIT_ASSERT( sock.fd() != -1 );
+          const int fd = ::fcntl( sock.fd(), F_DUPFD_CLOEXEC, LARGE_DESCRIPTOR );
+          CPPUNIT_ASSERT( LARGE_DESCRIPTOR <= fd );
+
+          const int before = rcsc::detail::wait_readable( fd, passed_deadline() );
+          const bool sent = send_to( sock, "(hello)" );
+          const int after = rcsc::detail::wait_readable( fd, deadline() );
+          ::close( fd );
+
+          CPPUNIT_ASSERT_EQUAL( 0, before );
+          CPPUNIT_ASSERT( sent );
+          CPPUNIT_ASSERT_EQUAL( 1, after );
+      }
+
+    // P3
+    void testPassedDeadline()
+      {
+          UDPSocket sock( 0 );
+          CPPUNIT_ASSERT( sock.fd() != -1 );
+
+          // nothing has arrived: a timeout, without waiting
+          CPPUNIT_ASSERT_EQUAL( 0, rcsc::detail::wait_readable( sock.fd(), passed_deadline() ) );
+
+          // the descriptor is checked even after the deadline
+          CPPUNIT_ASSERT( send_to( sock, "(hello)" ) );
+          CPPUNIT_ASSERT_EQUAL( 1, rcsc::detail::wait_readable( sock.fd(), deadline() ) );
+          CPPUNIT_ASSERT_EQUAL( 1, rcsc::detail::wait_readable( sock.fd(), passed_deadline() ) );
+      }
+
+    // the agent calls setServerAlive( true ) by itself: the loop ends at once
+    void testRunWithoutConnection()
+      {
+          // without connectTo()
+          {
+              const std::shared_ptr< OnlineClient > client = std::make_shared< OnlineClient >();
+              ScriptedAgent agent;
+              agent.setStartHandler( [&client]() -> bool
+                                     {
+                                         client->setServerAlive( true );
+                                         return true;
+                                     } );
+              agent.setClient( client );
+              client->run( &agent );
+              CPPUNIT_ASSERT_EQUAL( std::string( "S E" ), agent.eventString() );
+          }
+
+          // after connectTo() fails
+          {
+              const std::shared_ptr< OnlineClient > client = std::make_shared< OnlineClient >();
+              ScriptedAgent agent;
+              agent.setStartHandler( [&client]() -> bool
+                                     {
+                                         CPPUNIT_ASSERT( ! client->connectTo( "::1", 6000 ) );
+                                         client->setServerAlive( true );
+                                         return true;
+                                     } );
+              agent.setClient( client );
+              client->run( &agent );
+              CPPUNIT_ASSERT_EQUAL( std::string( "S E" ), agent.eventString() );
+          }
+      }
+
+    // a handler connects the client to another server: the loop waits for it
+    void testReconnectInHandler()
+      {
+          UDPSocket first( 0 );
+          UDPSocket second( 0 );
+          CPPUNIT_ASSERT( first.fd() != -1 );
+          CPPUNIT_ASSERT( second.fd() != -1 );
+
+          const std::shared_ptr< OnlineClient > client = std::make_shared< OnlineClient >();
+          std::string received;
+
+          ScriptedAgent agent;
+          agent.setStartHandler( [&client, &first]() -> bool
+                                 {
+                                     client->setIntervalMSec( 20 );
+                                     return client->connectTo( "127.0.0.1", local_port( first ) );
+                                 } );
+          agent.setTimeoutHandler( [&client, &second]( const int count, const int ) -> void
+                                   {
+                                       if ( 2 <= count )
+                                       {
+                                           // the message has not come
+                                           client->setServerAlive( false );
+                                           return;
+                                       }
+
+                                       std::string msg;
+                                       HostAddress from;
+                                       CPPUNIT_ASSERT( client->connectTo( "127.0.0.1", local_port( second ) ) );
+                                       CPPUNIT_ASSERT( 0 < client->sendMessage( "(init test)" ) );
+                                       CPPUNIT_ASSERT( server_receive( second, &msg, &from ) );
+                                       CPPUNIT_ASSERT( server_send( second, "(init l ok)", from ) );
+                                       // the message must come before the next timeout
+                                       client->setIntervalMSec( rcsc::test::WAIT_LIMIT_MSEC );
+                                   } );
+          agent.setMessageHandler( [&client, &received]() -> void
+                                   {
+                                       received = client_receive( *client );
+                                       client->setServerAlive( false );
+                                   } );
+          agent.setClient( client );
+          client->run( &agent );
+
+          CPPUNIT_ASSERT_EQUAL( std::string( "S T(1,20) M E" ), agent.eventString() );
+          CPPUNIT_ASSERT_EQUAL( std::string( "(init l ok)" ), received );
+      }
+};
+
+CPPUNIT_TEST_SUITE_REGISTRATION( PollWaitTest );
 
 /*-------------------------------------------------------------------*/
 
