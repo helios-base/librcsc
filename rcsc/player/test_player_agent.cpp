@@ -95,9 +95,9 @@ public:
           return true;
       }
 
-    Action * clone() const override
+    std::unique_ptr< Action > clone() const override
       {
-          return new TestAction( M_destroyed );
+          return std::make_unique< TestAction >( M_destroyed );
       }
 };
 
@@ -269,6 +269,7 @@ class PlayerAgentTest
 
     CPPUNIT_TEST_SUITE( PlayerAgentTest );
     CPPUNIT_TEST( testAction );
+    CPPUNIT_TEST( testCloneAction );
     CPPUNIT_TEST( testIntention );
     CPPUNIT_TEST( testSayMessage );
     CPPUNIT_TEST( testSayMessageWithoutCommunication );
@@ -368,6 +369,46 @@ public:
           CPPUNIT_ASSERT_EQUAL( 1, neck );
           CPPUNIT_ASSERT_EQUAL( 1, view );
           CPPUNIT_ASSERT_EQUAL( 1, focus );
+      }
+
+    /*!
+      \brief check that the result of clone() is given to the agent as it is
+      \param set the member function
+    */
+    template< typename Action >
+    void checkCloneAction( void ( PlayerAgent::*set )( std::unique_ptr< Action > ) )
+      {
+          int destroyed = 0;
+          {
+              const TestAction< Action > test_action( destroyed );
+              const Action & action = test_action;
+
+              ( M_player.get()->*set )( action.clone() );
+              CPPUNIT_ASSERT_EQUAL( 0, destroyed );
+              ( M_player.get()->*set )( action.clone() );
+              CPPUNIT_ASSERT_EQUAL( 1, destroyed );
+
+              // kept by the shared pointer type of the action
+              const typename Action::Ptr shared = action.clone();
+              CPPUNIT_ASSERT( shared );
+              CPPUNIT_ASSERT( shared.get() != &action );
+              CPPUNIT_ASSERT( shared->actionObjectID() != action.actionObjectID() );
+              CPPUNIT_ASSERT_EQUAL( 1, destroyed );
+          }
+          // the shared one and the original one
+          CPPUNIT_ASSERT_EQUAL( 3, destroyed );
+
+          // the clone owned by the agent is independent of the original one
+          ( M_player.get()->*set )( std::unique_ptr< Action >() );
+          CPPUNIT_ASSERT_EQUAL( 4, destroyed );
+      }
+
+    void testCloneAction()
+      {
+          checkCloneAction< ArmAction >( &PlayerAgent::setArmAction );
+          checkCloneAction< NeckAction >( &PlayerAgent::setNeckAction );
+          checkCloneAction< ViewAction >( &PlayerAgent::setViewAction );
+          checkCloneAction< FocusAction >( &PlayerAgent::setFocusAction );
       }
 
     void testIntention()
@@ -517,16 +558,6 @@ public:
           checkDeprecatedAction< NeckAction >( &PlayerAgent::setNeckAction );
           checkDeprecatedAction< ViewAction >( &PlayerAgent::setViewAction );
           checkDeprecatedAction< FocusAction >( &PlayerAgent::setFocusAction );
-
-          // clone() returns a raw pointer
-          int destroyed = 0;
-          const TestAction< NeckAction > neck( destroyed );
-          M_player->setNeckAction( neck.clone() );
-          CPPUNIT_ASSERT_EQUAL( 0, destroyed );
-          M_player->setNeckAction( std::unique_ptr< NeckAction >( neck.clone() ) );
-          CPPUNIT_ASSERT_EQUAL( 1, destroyed );
-          M_player.reset();
-          CPPUNIT_ASSERT_EQUAL( 2, destroyed );
       }
 
     void testDeprecatedIntention()

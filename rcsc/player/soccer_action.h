@@ -169,10 +169,10 @@ public:
 
     /*!
       \brief create cloned action object
-      \return pointer to the cloned object instance.
+      \return the cloned object, which can be given to PlayerAgent::setNeckAction().
     */
     virtual
-    NeckAction * clone() const = 0;
+    std::unique_ptr< NeckAction > clone() const = 0;
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -219,10 +219,10 @@ public:
 
     /*!
       \brief create cloned action object
-      \return pointer to the cloned object instance.
+      \return the cloned object, which can be given to PlayerAgent::setViewAction().
     */
     virtual
-    ViewAction * clone() const = 0;
+    std::unique_ptr< ViewAction > clone() const = 0;
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -267,10 +267,10 @@ public:
 
     /*!
       \brief create cloned action object
-      \return pointer to the cloned object instance.
+      \return the cloned object, which can be given to PlayerAgent::setFocusAction().
     */
     virtual
-    FocusAction * clone() const = 0;
+    std::unique_ptr< FocusAction > clone() const = 0;
 
 };
 
@@ -318,10 +318,10 @@ public:
 
     /*!
       \brief create cloned action object
-      \return pointer to the cloned object instance.
+      \return the cloned object, which can be given to PlayerAgent::setArmAction().
     */
     virtual
-    ArmAction * clone() const = 0;
+    std::unique_ptr< ArmAction > clone() const = 0;
 };
 
 /////////////////////////////////////////////////////////////////////

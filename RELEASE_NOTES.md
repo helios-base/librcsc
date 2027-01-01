@@ -12,6 +12,28 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20270101.03
+
+- (2027-01-01) `clone()` of `rcsc::NeckAction`, `ViewAction`, `FocusAction` and `ArmAction` returns `std::unique_ptr` instead of a raw pointer.
+  The result can be given as it is, e.g. `agent->setNeckAction( neck->clone() )`, without the `std::unique_ptr< NeckAction >( ... )` of `20270101.02`.
+  It can also be kept by a `std::shared_ptr`, e.g. `NeckAction::Ptr copy = neck->clone();`.
+
+  **The classes derived from these actions must be changed.** A class with the old `clone()` does not compile
+  (`conflicting return type specified` of GCC, or `has a different return type` of Clang). Change each `clone()` as follows:
+  ```cpp
+  // before
+  rcsc::NeckAction * clone() const
+    {
+        return new Neck_TurnToPoint( M_points );
+    }
+
+  // after
+  std::unique_ptr< rcsc::NeckAction > clone() const override
+    {
+        return std::make_unique< Neck_TurnToPoint >( M_points );
+    }
+  ```
+
 ## 20270101.02
 
 - (2027-01-01) The functions that own the given objects take `std::unique_ptr`, e.g.
