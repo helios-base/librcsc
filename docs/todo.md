@@ -36,7 +36,8 @@
 
 ## Issue #135〜#137 と todo の項目への対応 (`docs/plan/2026-12-21-00_maintenance.md`)
 
-- [ ] (2026-12-21) `PlayerAgent` の、生ポインタで所有を受け取る API (`setArmAction()`、`setNeckAction()`、`setViewAction()`、`setFocusAction()`、`addSayMessage()`、`setIntention()`、`addSayMessageParser()`、`addFreeformMessageParser()`)。helios-base と helios で `new` を伴う呼び出しが 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まるため見送った。所有を移す形 (`std::unique_ptr` で受ける形など) を足すときは、古い形を残すかを含めて、利用側と合わせて決める。(S6、§2.4、§8)
+- [x] (2026-12-21) `PlayerAgent` の、生ポインタで所有を受け取る API (`setArmAction()`、`setNeckAction()`、`setViewAction()`、`setFocusAction()`、`addSayMessage()`、`setIntention()`、`addSayMessageParser()`、`addFreeformMessageParser()`)。helios-base と helios で `new` を伴う呼び出しが 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まるため見送った。所有を移す形 (`std::unique_ptr` で受ける形など) を足すときは、古い形を残すかを含めて、利用側と合わせて決める。(S6、§2.4、§8)
+  - (2027-01-01) 計画書を作らずに対応した。`std::unique_ptr` で受ける形を足し、古い形に `[[deprecated]]` を付けた。`ActionEffector`、`CoachAgent`、CLang の同じ種類の API も合わせて変えた。残した作業は「所有を受け取る API の `std::unique_ptr` への移行」に書く。
 - [ ] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
 
 ## ヒートマップの形式の読み書きと、Logger・DebugClient からの書き出し (`docs/plan/2026-12-26-00_heatmap.md`)
@@ -62,3 +63,9 @@
 - [ ] (2026-12-31) zlib なしでビルドすると、`rcsc/gz` の `gzcompressor.cpp` と `gzfstream.cpp` で、使われない引数の警告 (`-Wunused-parameter`) が出る (LIB-06 で確かめたときは 9 件)。CI には、zlib なしでビルドする組がない。(2.6、§8)
 - [ ] (2026-12-31) 待機を `select()` と説明するヘッダのコメントを直す。この計画の Phase 2 で `poll()` に替えるときに直すのは、`rcsc/common/online_client.h` だけである。残るのは、`rcsc/common/abstract_client.h` (60 行・110 行・150 行)、`rcsc/common/soccer_agent.h` (167 行)、`rcsc/coach/coach_agent.h` (301 行)、`rcsc/coach/coach_config.h` (64 行)、`rcsc/trainer/trainer_agent.h` (292 行)、`rcsc/trainer/trainer_config.h` (59 行)。行番号は `a29e97a` のもの。(4.2.1、§8)
 - [ ] (2026-12-31) UDP で、0〜65535 の範囲の外のポートを、失敗にする。今の `UDPSocket` のコンストラクタは 16 ビットに切り詰めるので、`--port 70000` と書くと、何も知らせずに 4464 番へ送る。TCP では、この計画の Phase 3 から失敗になる。エージェントのほかに、`DebugClient` と `CoachDebugClient` の動作も変わる。(S4、S15、§8)
+
+## 所有を受け取る API の `std::unique_ptr` への移行 (計画書なし)
+
+- [ ] (2027-01-01) 生ポインタで所有を受け取る古い形 (`[[deprecated]]` を付けた 18 個。`PlayerAgent` の 8、`ActionEffector` の 1、`CoachAgent` の 2、CLang の 7) を消す。helios-base と helios が `std::unique_ptr` の形に移った後に行う。消すと、`setIntention( nullptr )` は `std::unique_ptr` の形を呼ぶようになるので、`rcsc/player/player_agent.h` の `setIntention()` のコメントと、古い形のテスト (`testDeprecated` で始まるもの) も直す。
+- [ ] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の `clone()` の戻り値を `std::unique_ptr` にする。仮想関数の戻り値の型は派生クラスと一緒にしか変えられず、変えると helios-base と helios の派生クラスがすべてコンパイルできなくなるため、見送った。利用側と合わせて行う。それまでは、`std::unique_ptr< NeckAction >( neck->clone() )` のように包んで渡す。
+- [ ] (2027-01-01) `CoachInterceptPredictor::predictReachStep()` (`rcsc/coach/coach_intercept_predictor.cpp` の 152 行) の範囲外の読み出しを直す。選手がボールの進む線の近くにいると、`predictMinStep()` が負の値を返し、`M_ball_cache[-1]` などを読む。UndefinedBehaviorSanitizer を付けた `run_test_coach_world_state` で見つけた。上の変更とは関係なく、前からある。行番号は `7e91acd` のもの。

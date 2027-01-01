@@ -62,6 +62,7 @@
 
 #include <sstream>
 #include <string_view>
+#include <utility>
 #include <cstring>
 
 namespace rcsc {
@@ -108,7 +109,7 @@ struct CoachAgent::Impl {
     std::vector< FreeformMessage::Ptr > freeform_messages_;
 
     //! clang message to be sent
-    CLangMessage::ConstPtr clang_message_;
+    std::unique_ptr< const CLangMessage > clang_message_;
 
     /*!
       \brief initialize all members
@@ -768,7 +769,7 @@ CoachAgent::handleExit()
 
 */
 void
-CoachAgent::addSayMessageParser( SayMessageParser * parser )
+CoachAgent::addSayMessageParser( std::unique_ptr< SayMessageParser > parser )
 {
     if ( ! parser )
     {
@@ -777,8 +778,17 @@ CoachAgent::addSayMessageParser( SayMessageParser * parser )
         return;
     }
 
-    SayMessageParser::Ptr ptr( parser );
-    M_impl->audio_.addParser( ptr );
+    M_impl->audio_.addParser( std::move( parser ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+void
+CoachAgent::addSayMessageParser( SayMessageParser * parser )
+{
+    addSayMessageParser( std::unique_ptr< SayMessageParser >( parser ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -2102,9 +2112,19 @@ CoachAgent::removeFreeformMessage( const std::string & type )
 
 */
 void
+CoachAgent::doSendCLang( std::unique_ptr< const CLangMessage > msg )
+{
+    M_impl->clang_message_ = std::move( msg );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+void
 CoachAgent::doSendCLang( const CLangMessage * msg )
 {
-    M_impl->clang_message_ = CLangMessage::ConstPtr( msg );
+    doSendCLang( std::unique_ptr< const CLangMessage >( msg ) );
 }
 
 /*-------------------------------------------------------------------*/

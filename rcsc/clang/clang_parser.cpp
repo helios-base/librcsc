@@ -46,6 +46,7 @@
 
 #include <boost/spirit/include/classic.hpp>
 
+#include <memory>
 #include <stack>
 #include <utility>
 #include <iostream>
@@ -792,7 +793,7 @@ CLangParser::handleActMark()
         return false;
     }
 
-    CLangActionMark * act = new CLangActionMark( uset );
+    CLangActionMark * act = new CLangActionMark( std::unique_ptr< CLangUnumSet >( uset ) );
     M_impl->pushAction( act );
     return true;
 }
@@ -857,7 +858,7 @@ CLangParser::handleActBallTo()
         return false;
     }
 
-    CLangActionBallTo * act = new CLangActionBallTo( uset );
+    CLangActionBallTo * act = new CLangActionBallTo( std::unique_ptr< CLangUnumSet >( uset ) );
     M_impl->pushAction( act );
     return true;
 }
@@ -874,7 +875,7 @@ CLangParser::handleDirectiveCommon()
     // actions
     while ( CLangAction * act = M_impl->popAction() )
     {
-        dir->addAction( act );
+        dir->addAction( std::unique_ptr< CLangAction >( act ) );
     }
 
     if ( dir->actions().empty() )
@@ -896,7 +897,7 @@ CLangParser::handleDirectiveCommon()
         delete dir;
         return false;
     }
-    dir->setPlayers( uset );
+    dir->setPlayers( std::unique_ptr< CLangUnumSet >( uset ) );
 
     // team
     bool our = false;
@@ -960,7 +961,7 @@ CLangParser::handleTokenRule()
     // directives
     while ( CLangDirective * dir = M_impl->popDirective() )
     {
-        tok->addDirective( dir );
+        tok->addDirective( std::unique_ptr< CLangDirective >( dir ) );
     }
 
     if ( tok->directives().empty() )
@@ -981,7 +982,7 @@ CLangParser::handleTokenRule()
         delete tok;
         return false;
     }
-    tok->setCondition( cond );
+    tok->setCondition( std::unique_ptr< CLangCondition >( cond ) );
 
     // ttl
     int ttl = -1;
@@ -1021,7 +1022,7 @@ CLangParser::handleInfoMessage()
     //std::cerr << "handleInfoMessage" << std::endl;
     while ( CLangToken * tok = M_impl->popToken() )
     {
-        info->addToken( tok );
+        info->addToken( std::unique_ptr< CLangToken >( tok ) );
     }
 
     M_message = CLangMessage::ConstPtr( info );

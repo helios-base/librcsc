@@ -207,9 +207,17 @@ public:
     bool removeFreeformMessage( const std::string & type );
 
     /*!
-      \brief set clang message to the queue
-      \param msg new clang message object
+      \brief set clang message to the queue. The message set before is deleted.
+      \param msg the clang message to be owned by this agent. If null, the message in the queue is canceled.
      */
+    void doSendCLang( std::unique_ptr< const CLangMessage > msg );
+
+    /*!
+      \brief set clang message to the queue.
+      Deprecated: use doSendCLang( std::unique_ptr< const CLangMessage > ).
+      \param msg pointer to the dynamically allocated clang message object
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void doSendCLang( const CLangMessage * msg );
 
     /*!
@@ -373,9 +381,18 @@ protected:
       { }
 
     /*!
-      \brief register new say message parser object
+      \brief register new say message parser object.
+      If the parser of the same header is already registered, the new one is deleted.
+      \param parser the parser to be owned by this agent.
+     */
+    void addSayMessageParser( std::unique_ptr< SayMessageParser > parser );
+
+    /*!
+      \brief register new say message parser object.
+      Deprecated: use addSayMessageParser( std::unique_ptr< SayMessageParser > ).
       \param parser pointer to the dynamically allocated parser object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addSayMessageParser( SayMessageParser * parser );
 
     /*!

@@ -83,4 +83,11 @@ if(LIBRCSC_UNIT_TESTS)
   target_link_libraries(run_test_debug_client PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
   add_test(NAME run_test_debug_client COMMAND run_test_debug_client)
   librcsc_set_unit_test_environment(run_test_debug_client)
+
+  # the actions, the intention, the say messages and the parsers owned by
+  # rcsc::PlayerAgent, and the deprecated forms taking a raw pointer
+  add_executable(run_test_player_agent test_player_agent.cpp)
+  target_link_libraries(run_test_player_agent PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_player_agent COMMAND run_test_player_agent)
+  librcsc_set_unit_test_environment(run_test_player_agent)
 endif()

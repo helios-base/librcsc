@@ -36,6 +36,7 @@
 #include <rcsc/clang/clang_condition.h>
 
 #include <memory>
+#include <utility>
 #include <vector>
 #include <iostream>
 
@@ -169,20 +170,42 @@ public:
 
     /*!
       \brief set rule condition
-      \param cond new condition object pointer
+      \param cond new condition to be owned by this object
      */
+    void setCondition( std::unique_ptr< CLangCondition > cond )
+      {
+          M_condition = std::move( cond );
+      }
+
+    /*!
+      \brief set rule condition.
+      Deprecated: use setCondition( std::unique_ptr< CLangCondition > ).
+      \param cond pointer to the dynamically allocated object.
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setCondition( CLangCondition * cond )
       {
-          M_condition = CLangCondition::Ptr( cond );
+          setCondition( std::unique_ptr< CLangCondition >( cond ) );
       }
 
     /*!
       \brief add directive to this rule
-      \param dir new directive object pointer
+      \param dir new directive to be owned by this object
      */
+    void addDirective( std::unique_ptr< CLangDirective > dir )
+      {
+          M_directives.push_back( std::move( dir ) );
+      }
+
+    /*!
+      \brief add directive to this rule.
+      Deprecated: use addDirective( std::unique_ptr< CLangDirective > ).
+      \param dir pointer to the dynamically allocated object.
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addDirective( CLangDirective * dir )
       {
-          M_directives.push_back( CLangDirective::ConstPtr( dir ) );
+          addDirective( std::unique_ptr< CLangDirective >( dir ) );
       }
 
     /*!

@@ -35,6 +35,9 @@
 #include <rcsc/clang/clang_message.h>
 #include <rcsc/clang/clang_token.h>
 
+#include <memory>
+#include <utility>
+
 namespace rcsc {
 
 /*!
@@ -88,11 +91,22 @@ public:
 
     /*!
       \brief add new token.
-      \param tok new token object.
+      \param tok new token to be owned by this object
      */
+    void addToken( std::unique_ptr< CLangToken > tok )
+      {
+          M_tokens.push_back( std::move( tok ) );
+      }
+
+    /*!
+      \brief add new token.
+      Deprecated: use addToken( std::unique_ptr< CLangToken > ).
+      \param tok pointer to the dynamically allocated object.
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addToken( CLangToken * tok )
       {
-          M_tokens.push_back( CLangToken::ConstPtr( tok ) );
+          addToken( std::unique_ptr< CLangToken >( tok ) );
       }
 
     /*!
