@@ -41,6 +41,9 @@
 // docs/plan/2026-12-31-00_tcp-posix.md 6.1). A fake server of TCP
 // (rcsc::test::FakeTCPServer) accepts the connection of the client made by
 // createConsoleClient(), as the programs of helios-base and helios.
+//
+// CoachAgentOwnershipTest: the clang message and the parsers owned by the
+// coach, given by std::unique_ptr, and by the deprecated forms taking a raw pointer.
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -48,7 +51,9 @@
 
 #include "coach_agent.h"
 
+#include <rcsc/clang/clang_info_message.h>
 #include <rcsc/common/online_client.h>
+#include <rcsc/common/say_message_parser.h>
 #include <rcsc/common/server_param.h>
 #include <rcsc/common/detail/test_support.h>
 #include <rcsc/net/udp_socket.h>
@@ -156,6 +161,9 @@ private:
     int M_action_count;
 
 public:
+    using CoachAgent::addSayMessageParser;
+    using CoachAgent::removeSayMessageParser;
+
     TestCoach()
         : CoachAgent(),
           M_action_count( 0 )
@@ -471,6 +479,160 @@ public:
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentTransportTest );
+
+namespace {
+
+/*!
+  \brief a clang message that counts its destructions
+*/
+class CountedMessage
+    : public rcsc::CLangInfoMessage {
+private:
+    int & M_destroyed;
+
+public:
+    explicit
+    CountedMessage( int & destroyed )
+        : M_destroyed( destroyed )
+      { }
+
+    ~CountedMessage() override
+      {
+          ++M_destroyed;
+      }
+};
+
+/*!
+  \brief a parser of the say messages that counts its destructions
+*/
+class CountedParser
+    : public rcsc::SayMessageParser {
+private:
+    int & M_destroyed;
+
+public:
+    explicit
+    CountedParser( int & destroyed )
+        : M_destroyed( destroyed )
+      { }
+
+    ~CountedParser() override
+      {
+          ++M_destroyed;
+      }
+
+    char header() const override
+      {
+          return 'a';
+      }
+
+    int parse( const int,
+               const double &,
+               const char *,
+               const rcsc::GameTime & ) override
+      {
+          return 0;
+      }
+};
+
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+  \class CoachAgentOwnershipTest
+  \brief the objects owned by the coach
+*/
+class CoachAgentOwnershipTest
+    : public CPPUNIT_NS::TestFixture {
+
+    CPPUNIT_TEST_SUITE( CoachAgentOwnershipTest );
+    CPPUNIT_TEST( testCLang );
+    CPPUNIT_TEST( testSayMessageParser );
+    CPPUNIT_TEST( testDeprecated );
+    CPPUNIT_TEST_SUITE_END();
+
+private:
+    std::unique_ptr< TestCoach > M_coach;
+
+public:
+
+    void setUp() override
+      {
+          M_coach = std::make_unique< TestCoach >();
+      }
+
+    void tearDown() override
+      {
+          M_coach.reset();
+      }
+
+    void testCLang()
+      {
+          int first = 0;
+          int second = 0;
+          int third = 0;
+
+          // overwritten
+          M_coach->doSendCLang( std::make_unique< CountedMessage >( first ) );
+          CPPUNIT_ASSERT_EQUAL( 0, first );
+          M_coach->doSendCLang( std::make_unique< const CountedMessage >( second ) );
+          CPPUNIT_ASSERT_EQUAL( 1, first );
+          CPPUNIT_ASSERT_EQUAL( 0, second );
+
+          // canceled by null
+          M_coach->doSendCLang( std::unique_ptr< rcsc::CLangMessage >() );
+          CPPUNIT_ASSERT_EQUAL( 1, second );
+
+          // deleted with the agent
+          M_coach->doSendCLang( std::make_unique< CountedMessage >( third ) );
+          CPPUNIT_ASSERT_EQUAL( 0, third );
+          M_coach.reset();
+          CPPUNIT_ASSERT_EQUAL( 1, third );
+      }
+
+    void testSayMessageParser()
+      {
+          int first = 0;
+          int second = 0;
+
+          // the second one of the same header is not registered. null is an error.
+          M_coach->addSayMessageParser( std::make_unique< CountedParser >( first ) );
+          rcsc::test::StderrCapture capture;
+          M_coach->addSayMessageParser( std::make_unique< CountedParser >( second ) );
+          M_coach->addSayMessageParser( std::unique_ptr< rcsc::SayMessageParser >() );
+          const std::string text = capture.stop();
+          CPPUNIT_ASSERT_EQUAL_MESSAGE( text, 1, rcsc::test::count_lines_containing( text, "already registered" ) );
+          CPPUNIT_ASSERT_EQUAL_MESSAGE( text, 1, rcsc::test::count_lines_containing( text, "NULL SayMessageParser" ) );
+          CPPUNIT_ASSERT_EQUAL( 0, first );
+          CPPUNIT_ASSERT_EQUAL( 1, second );
+
+          M_coach->removeSayMessageParser( 'a' );
+          CPPUNIT_ASSERT_EQUAL( 1, first );
+      }
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+    void testDeprecated()
+      {
+          int message = 0;
+          int parser = 0;
+
+          M_coach->doSendCLang( new CountedMessage( message ) );
+          CPPUNIT_ASSERT_EQUAL( 0, message );
+          M_coach->doSendCLang( nullptr );
+          CPPUNIT_ASSERT_EQUAL( 1, message );
+
+          M_coach->addSayMessageParser( new CountedParser( parser ) );
+          CPPUNIT_ASSERT_EQUAL( 0, parser );
+          M_coach->removeSayMessageParser( 'a' );
+          CPPUNIT_ASSERT_EQUAL( 1, parser );
+      }
+
+#pragma GCC diagnostic pop
+};
+
+CPPUNIT_TEST_SUITE_REGISTRATION( CoachAgentOwnershipTest );
 
 /*-------------------------------------------------------------------*/
 

@@ -47,6 +47,7 @@
 #include <rcsc/common/logger.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace rcsc {
 
@@ -1405,7 +1406,7 @@ ActionEffector::setChangeFocus( const double moment_dist,
 
 */
 void
-ActionEffector::addSayMessage( SayMessage * message )
+ActionEffector::addSayMessage( std::unique_ptr< SayMessage > message )
 {
     if ( ! message )
     {
@@ -1420,9 +1421,17 @@ ActionEffector::addSayMessage( SayMessage * message )
                   __FILE__" (addSayMessage) add new say message.[%c]",
                   message->header() );
 
-    SayMessage::Ptr ptr( message );
+    M_say_message_cont.push_back( std::move( message ) );
+}
 
-    M_say_message_cont.push_back( ptr );
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+void
+ActionEffector::addSayMessage( SayMessage * message )
+{
+    addSayMessage( std::unique_ptr< SayMessage >( message ) );
 }
 
 /*-------------------------------------------------------------------*/

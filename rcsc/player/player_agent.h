@@ -328,34 +328,75 @@ public:
 
 
     /*!
-      \brief reserve pointto action
+      \brief reserve pointto action. The action reserved before is deleted.
+      \param act the action to be owned by this agent. If null, the reserved action is canceled.
+    */
+    void setArmAction( std::unique_ptr< ArmAction > act );
+
+    /*!
+      \brief reserve pointto action.
+      Deprecated: use setArmAction( std::unique_ptr< ArmAction > ).
       \param act pointer to the action. must be a dynamically allocated object.
     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setArmAction( ArmAction * act );
 
     /*!
-      \brief reserve turn neck action
+      \brief reserve turn neck action. The action reserved before is deleted.
+      \param act the action to be owned by this agent. If null, the reserved action is canceled.
+    */
+    void setNeckAction( std::unique_ptr< NeckAction > act );
+
+    /*!
+      \brief reserve turn neck action.
+      Deprecated: use setNeckAction( std::unique_ptr< NeckAction > ).
       \param act pointer to the action. must be a dynamically allocated object.
     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setNeckAction( NeckAction * act );
 
     /*!
-      \brief reserve change view action
+      \brief reserve change view action. The action reserved before is deleted.
+      \param act the action to be owned by this agent. If null, the reserved action is canceled.
+    */
+    void setViewAction( std::unique_ptr< ViewAction > act );
+
+    /*!
+      \brief reserve change view action.
+      Deprecated: use setViewAction( std::unique_ptr< ViewAction > ).
       \param act pointer to the action. must be a dynamically allocated object.
     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setViewAction( ViewAction * act );
 
     /*!
-      \brief reserve change_focus action
+      \brief reserve change_focus action. The action reserved before is deleted.
+      \param act the action to be owned by this agent. If null, the reserved action is canceled.
+    */
+    void setFocusAction( std::unique_ptr< FocusAction > act );
+
+    /*!
+      \brief reserve change_focus action.
+      Deprecated: use setFocusAction( std::unique_ptr< FocusAction > ).
       \param act pointer to the action. must be a dynamically allocated object.
     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setFocusAction( FocusAction * act );
 
 
     /*!
-      \brief add say message to the action effector
+      \brief add say message to the action effector.
+      If the communication is not allowed by the configuration, the message is deleted.
+      \param message the message to be owned by the action effector.
+     */
+    void addSayMessage( std::unique_ptr< SayMessage > message );
+
+    /*!
+      \brief add say message to the action effector.
+      Deprecated: use addSayMessage( std::unique_ptr< SayMessage > ).
       \param message pointer to the dynamically allocated object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addSayMessage( SayMessage * message );
 
     /*!
@@ -371,9 +412,19 @@ public:
     void clearSayMessage();
 
     /*!
-      \brief set intention object
+      \brief set intention object. The intention set before is deleted.
+      \param intention the intention to be owned by this agent. If null, the current intention is canceled.
+      While the deprecated form exists, setIntention( nullptr ) calls it.
+      Use setIntention( std::unique_ptr< SoccerIntention >() ), which needs rcsc/player/soccer_intention.h.
+    */
+    void setIntention( std::unique_ptr< SoccerIntention > intention );
+
+    /*!
+      \brief set intention object.
+      Deprecated: use setIntention( std::unique_ptr< SoccerIntention > ).
       \param intention pointer to the dynamically allocated object.
     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setIntention( SoccerIntention * intention );
 
     /*!
@@ -550,9 +601,18 @@ protected:
     //
 
     /*!
-      \brief register new say message parser object
+      \brief register new say message parser object.
+      If the parser of the same header is already registered, the new one is deleted.
+      \param parser the parser to be owned by this agent.
+     */
+    void addSayMessageParser( std::unique_ptr< SayMessageParser > parser );
+
+    /*!
+      \brief register new say message parser object.
+      Deprecated: use addSayMessageParser( std::unique_ptr< SayMessageParser > ).
       \param parser pointer to the dynamically allocated parser object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addSayMessageParser( SayMessageParser * parser );
 
     /*!
@@ -562,9 +622,18 @@ protected:
     void removeSayMessageParser( const char header );
 
     /*!
-      \brief set new freeform message parser
+      \brief set new freeform message parser.
+      If the parser of the same type is already registered, the new one is deleted.
+      \param parser the parser to be owned by this agent.
+     */
+    void addFreeformMessageParser( std::unique_ptr< FreeformMessageParser > parser );
+
+    /*!
+      \brief set new freeform message parser.
+      Deprecated: use addFreeformMessageParser( std::unique_ptr< FreeformMessageParser > ).
       \param parser pointer to the dynamically allocated parser object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addFreeformMessageParser( FreeformMessageParser * parser );
 
     /*!

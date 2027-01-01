@@ -35,6 +35,7 @@
 #include <rcsc/clang/clang_unum.h>
 
 #include <memory>
+#include <utility>
 #include <vector>
 #include <iosfwd>
 
@@ -148,8 +149,19 @@ public:
 
     /*!
       \brief create with target players
+      \param players the players to be owned by this object.
+     */
+    explicit
+    CLangActionMark( std::unique_ptr< CLangUnumSet > players )
+        : M_target_players( std::move( players ) )
+      { }
+
+    /*!
+      \brief create with target players.
+      Deprecated: use CLangActionMark( std::unique_ptr< CLangUnumSet > ).
       \param players dynamically allocated object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     explicit
     CLangActionMark( CLangUnumSet * players )
         : M_target_players( players )
@@ -328,8 +340,19 @@ public:
 
     /*!
       \brief create with the specified assigned player.
+      \param players the players to be owned by this object.
+     */
+    explicit
+    CLangActionBallTo( std::unique_ptr< CLangUnumSet > players )
+        : M_assigned_players( std::move( players ) )
+      { }
+
+    /*!
+      \brief create with the specified assigned player.
+      Deprecated: use CLangActionBallTo( std::unique_ptr< CLangUnumSet > ).
       \param players dynamically allocated object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     explicit
     CLangActionBallTo( CLangUnumSet * players )
         : M_assigned_players( players )

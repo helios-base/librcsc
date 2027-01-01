@@ -354,8 +354,16 @@ public:
 
     /*!
       \brief add new say message
+      \param message the say message to be owned by this object.
+     */
+    void addSayMessage( std::unique_ptr< SayMessage > message );
+
+    /*!
+      \brief add new say message.
+      Deprecated: use addSayMessage( std::unique_ptr< SayMessage > ).
       \param message pointer to the dynamically allocated say message object.
      */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addSayMessage( SayMessage * message );
 
     /*!

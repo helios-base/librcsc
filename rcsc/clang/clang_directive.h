@@ -35,6 +35,7 @@
 #include <rcsc/clang/clang_action.h>
 
 #include <memory>
+#include <utility>
 #include <vector>
 #include <iosfwd>
 
@@ -162,11 +163,22 @@ public:
 
     /*!
       \brief set target players.
-      \param players new target player set
+      \param players new target player set to be owned by this object
      */
+    void setPlayers( std::unique_ptr< CLangUnumSet > players )
+      {
+          M_players = std::move( players );
+      }
+
+    /*!
+      \brief set target players.
+      Deprecated: use setPlayers( std::unique_ptr< CLangUnumSet > ).
+      \param players pointer to the dynamically allocated object.
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void setPlayers( CLangUnumSet * players )
       {
-          M_players = CLangUnumSet::Ptr( players );
+          setPlayers( std::unique_ptr< CLangUnumSet >( players ) );
       }
 
     /*!
@@ -181,11 +193,22 @@ public:
 
     /*!
       \brief add new action.
-      \param act pointer to the dynamically allocated action object
+      \param act new action to be owned by this object
      */
+    void addAction( std::unique_ptr< CLangAction > act )
+      {
+          M_actions.push_back( std::move( act ) );
+      }
+
+    /*!
+      \brief add new action.
+      Deprecated: use addAction( std::unique_ptr< CLangAction > ).
+      \param act pointer to the dynamically allocated object.
+     */
+    [[deprecated( "pass a std::unique_ptr, e.g. made by std::make_unique" )]]
     void addAction( CLangAction * act )
       {
-          M_actions.push_back( CLangAction::ConstPtr( act ) );
+          addAction( std::unique_ptr< CLangAction >( act ) );
       }
 
     //

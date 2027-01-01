@@ -12,6 +12,27 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20270101.02
+
+- (2027-01-01) The functions that own the given objects take `std::unique_ptr`, e.g.
+  `agent->setNeckAction( std::make_unique< Neck_ScanField >() )` instead of `agent->setNeckAction( new Neck_ScanField() )`:
+  - `rcsc::PlayerAgent`: `setArmAction()`, `setNeckAction()`, `setViewAction()`, `setFocusAction()`, `setIntention()`,
+    `addSayMessage()`, `addSayMessageParser()`, and `addFreeformMessageParser()`
+  - `rcsc::ActionEffector::addSayMessage()`
+  - `rcsc::CoachAgent`: `doSendCLang()` and `addSayMessageParser()`
+  - `rcsc::CLangTokenRule::setCondition()` and `addDirective()`, `rcsc::CLangInfoMessage::addToken()`,
+    `rcsc::CLangDirectiveCommon::setPlayers()` and `addAction()`, and the constructors of `rcsc::CLangActionMark` and `rcsc::CLangActionBallTo`
+
+  The forms taking a raw pointer work as before, but are deprecated (`[[deprecated]]`), and will be removed in a later version.
+  To change your program:
+  - Replace `new T( ... )` in the argument with `std::make_unique< T >( ... )`.
+  - `clone()` of the actions still returns a raw pointer. Give it as `std::unique_ptr< NeckAction >( neck->clone() )`.
+  - To cancel the intention, include `rcsc/player/soccer_intention.h` and call `setIntention( std::unique_ptr< SoccerIntention >() )`.
+    `setIntention( nullptr )` calls the deprecated form while it exists.
+  - A `std::shared_ptr` (e.g. `NeckAction::Ptr`) cannot be given.
+- (2027-01-01) `rcsc::PlayerAgent::addSayMessage()` deletes the message if the communication is not allowed (`--use_communication false`).
+  The message was never deleted.
+
 ## 20270101.01
 
 - (2027-01-01) The agents can connect to rcssserver by TCP (rcssserver 20, not released yet, whose TCP ports are disabled by default).

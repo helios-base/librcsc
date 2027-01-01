@@ -67,6 +67,7 @@
 
 #include <sstream>
 #include <string_view>
+#include <utility>
 #include <cstdio>
 #include <cstring>
 
@@ -130,19 +131,19 @@ struct PlayerAgent::Impl {
     int see_timings_[11];
 
     //! pointer to reserved action
-    std::shared_ptr< ArmAction > arm_action_;
+    std::unique_ptr< ArmAction > arm_action_;
 
     //! pointer to reserved action
-    std::shared_ptr< NeckAction > neck_action_;
+    std::unique_ptr< NeckAction > neck_action_;
 
     //! pointer to reserved action
-    std::shared_ptr< ViewAction > view_action_;
+    std::unique_ptr< ViewAction > view_action_;
 
     //! pointer to reserved action
-    std::shared_ptr< FocusAction > focus_action_;
+    std::unique_ptr< FocusAction > focus_action_;
 
     //! intention queue
-    SoccerIntention::Ptr intention_;
+    std::unique_ptr< SoccerIntention > intention_;
 
     /*!
       \brief initialize all members
@@ -1090,7 +1091,7 @@ PlayerAgent::handleExit()
 
  */
 void
-PlayerAgent::addSayMessageParser( SayMessageParser * parser )
+PlayerAgent::addSayMessageParser( std::unique_ptr< SayMessageParser > parser )
 {
     if ( ! parser )
     {
@@ -1099,8 +1100,17 @@ PlayerAgent::addSayMessageParser( SayMessageParser * parser )
         return;
     }
 
-    SayMessageParser::Ptr ptr( parser );
-    M_impl->audio_.addSayMessageParser( ptr );
+    M_impl->audio_.addSayMessageParser( std::move( parser ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::addSayMessageParser( SayMessageParser * parser )
+{
+    addSayMessageParser( std::unique_ptr< SayMessageParser >( parser ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1118,7 +1128,7 @@ PlayerAgent::removeSayMessageParser( const char header )
 
  */
 void
-PlayerAgent::addFreeformMessageParser( FreeformMessageParser * parser )
+PlayerAgent::addFreeformMessageParser( std::unique_ptr< FreeformMessageParser > parser )
 {
     if ( ! parser )
     {
@@ -1127,8 +1137,17 @@ PlayerAgent::addFreeformMessageParser( FreeformMessageParser * parser )
         return;
     }
 
-    FreeformMessageParser::Ptr ptr( parser );
-    M_impl->audio_.addFreeformMessageParser( ptr );
+    M_impl->audio_.addFreeformMessageParser( std::move( parser ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::addFreeformMessageParser( FreeformMessageParser * parser )
+{
+    addFreeformMessageParser( std::unique_ptr< FreeformMessageParser >( parser ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3288,16 +3307,36 @@ PlayerAgent::doAttentiontoOff()
 
  */
 void
+PlayerAgent::setArmAction( std::unique_ptr< ArmAction > act )
+{
+    M_impl->arm_action_ = std::move( act );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
 PlayerAgent::setArmAction( ArmAction * act )
 {
-    if ( act )
+    setArmAction( std::unique_ptr< ArmAction >( act ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::setNeckAction( std::unique_ptr< NeckAction > act )
+{
+    if ( act
+         && M_impl->neck_action_ )
     {
-        M_impl->arm_action_ = std::shared_ptr< ArmAction >( act );
+        dlog.addText( Logger::ACTION,
+                      __FILE__": (setNeckAction) overwrite exsiting neck action." );
     }
-    else
-    {
-        M_impl->arm_action_.reset();
-    }
+
+    M_impl->neck_action_ = std::move( act );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3307,19 +3346,17 @@ PlayerAgent::setArmAction( ArmAction * act )
 void
 PlayerAgent::setNeckAction( NeckAction * act )
 {
-    if ( act )
-    {
-        if ( M_impl->neck_action_ )
-        {
-            dlog.addText( Logger::ACTION,
-                          __FILE__": (setNeckAction) overwrite exsiting neck action." );
-        }
-        M_impl->neck_action_ = std::shared_ptr< NeckAction >( act );
-    }
-    else
-    {
-        M_impl->neck_action_.reset();
-    }
+    setNeckAction( std::unique_ptr< NeckAction >( act ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::setViewAction( std::unique_ptr< ViewAction > act )
+{
+    M_impl->view_action_ = std::move( act );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3329,14 +3366,17 @@ PlayerAgent::setNeckAction( NeckAction * act )
 void
 PlayerAgent::setViewAction( ViewAction * act )
 {
-    if ( act )
-    {
-        M_impl->view_action_ = std::shared_ptr< ViewAction >( act );
-    }
-    else
-    {
-        M_impl->view_action_.reset();
-    }
+    setViewAction( std::unique_ptr< ViewAction >( act ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::setFocusAction( std::unique_ptr< FocusAction > act )
+{
+    M_impl->focus_action_ = std::move( act );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3346,14 +3386,24 @@ PlayerAgent::setViewAction( ViewAction * act )
 void
 PlayerAgent::setFocusAction( FocusAction * act )
 {
-    if ( act )
+    setFocusAction( std::unique_ptr< FocusAction >( act ) );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+PlayerAgent::addSayMessage( std::unique_ptr< SayMessage > message )
+{
+    if ( ! config().useCommunication() )
     {
-        M_impl->focus_action_ = std::shared_ptr< FocusAction >( act );
+        dlog.addText( Logger::ACTION,
+                      __FILE__": agent->addSayMessage. communication is not allowed" );
+        return;
     }
-    else
-    {
-        M_impl->focus_action_.reset();
-    }
+
+    M_effector.addSayMessage( std::move( message ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3363,14 +3413,7 @@ PlayerAgent::setFocusAction( FocusAction * act )
 void
 PlayerAgent::addSayMessage( SayMessage * message )
 {
-    if ( ! config().useCommunication() )
-    {
-        dlog.addText( Logger::ACTION,
-                      __FILE__": agent->addSayMessage. communication is not allowed" );
-        return;
-    }
-
-    M_effector.addSayMessage( message );
+    addSayMessage( std::unique_ptr< SayMessage >( message ) );
 }
 
 /*-------------------------------------------------------------------*/
@@ -3398,9 +3441,19 @@ PlayerAgent::clearSayMessage()
 
  */
 void
+PlayerAgent::setIntention( std::unique_ptr< SoccerIntention > intention )
+{
+    M_impl->intention_ = std::move( intention );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
 PlayerAgent::setIntention( SoccerIntention * intention )
 {
-    M_impl->intention_ = std::shared_ptr< SoccerIntention >( intention );
+    setIntention( std::unique_ptr< SoccerIntention >( intention ) );
 }
 
 /*-------------------------------------------------------------------*/
