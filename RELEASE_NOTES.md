@@ -12,6 +12,34 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20270101.03
+
+- (2027-01-01) Added the virtual function `copy()` to `rcsc::NeckAction`, `ViewAction`, `FocusAction` and `ArmAction`. It returns the copy of the action as `std::unique_ptr`.
+  The result can be given as it is, e.g. `agent->setNeckAction( neck->copy() )`, without the `std::unique_ptr< NeckAction >( neck->clone() )` of `20270101.02`.
+  It can also be kept by a `std::shared_ptr`, e.g. `NeckAction::Ptr ptr = neck->copy();`.
+
+  `clone()`, which returns a raw pointer, works as before, but is deprecated (`[[deprecated]]`), and will be removed in a later version.
+  The classes that override only `clone()` still work, because `copy()` calls `clone()` by default, and the compiler does not warn about them.
+  To change your program:
+  - Replace the calls of `clone()` with `copy()`.
+  - In the derived classes, override `copy()` instead of `clone()`:
+    ```cpp
+    // before
+    rcsc::NeckAction * clone() const
+      {
+          return new Neck_TurnToPoint( M_points );
+      }
+
+    // after
+    std::unique_ptr< rcsc::NeckAction > copy() const override
+      {
+          return std::make_unique< Neck_TurnToPoint >( M_points );
+      }
+    ```
+  - Every class must override one of the two. They are no longer pure virtual, so the compiler does not find a class without both of them,
+    and a call of `copy()` or `clone()` of such a class never returns.
+  - If a class is derived from another class that can be copied, change both of them together.
+
 ## 20270101.02
 
 - (2027-01-01) The functions that own the given objects take `std::unique_ptr`, e.g.

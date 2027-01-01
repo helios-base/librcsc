@@ -39,4 +39,68 @@ namespace rcsc {
 
 long AbstractAction::S_action_object_counter = 0;
 
+// copy() and the deprecated clone() call each other by default, so that a derived
+// class needs to override only one of them. copy() will be pure virtual when
+// clone() is removed.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+/*-------------------------------------------------------------------*/
+std::unique_ptr< NeckAction >
+NeckAction::copy() const
+{
+    return std::unique_ptr< NeckAction >( clone() );
+}
+
+/*-------------------------------------------------------------------*/
+NeckAction *
+NeckAction::clone() const
+{
+    return copy().release();
+}
+
+/*-------------------------------------------------------------------*/
+std::unique_ptr< ViewAction >
+ViewAction::copy() const
+{
+    return std::unique_ptr< ViewAction >( clone() );
+}
+
+/*-------------------------------------------------------------------*/
+ViewAction *
+ViewAction::clone() const
+{
+    return copy().release();
+}
+
+/*-------------------------------------------------------------------*/
+std::unique_ptr< FocusAction >
+FocusAction::copy() const
+{
+    return std::unique_ptr< FocusAction >( clone() );
+}
+
+/*-------------------------------------------------------------------*/
+FocusAction *
+FocusAction::clone() const
+{
+    return copy().release();
+}
+
+/*-------------------------------------------------------------------*/
+std::unique_ptr< ArmAction >
+ArmAction::copy() const
+{
+    return std::unique_ptr< ArmAction >( clone() );
+}
+
+/*-------------------------------------------------------------------*/
+ArmAction *
+ArmAction::clone() const
+{
+    return copy().release();
+}
+
+#pragma GCC diagnostic pop
+
 }
