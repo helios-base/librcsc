@@ -68,5 +68,6 @@
 
 - [ ] (2027-01-01) 生ポインタで所有を受け取る古い形 (`[[deprecated]]` を付けた 18 個。`PlayerAgent` の 8、`ActionEffector` の 1、`CoachAgent` の 2、CLang の 7) を消す。helios-base と helios が `std::unique_ptr` の形に移った後に行う。消すと、`setIntention( nullptr )` は `std::unique_ptr` の形を呼ぶようになるので、`rcsc/player/player_agent.h` の `setIntention()` のコメントと、古い形のテスト (`testDeprecated` で始まるもの) も直す。
 - [x] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の `clone()` の戻り値を `std::unique_ptr` にする。仮想関数の戻り値の型は派生クラスと一緒にしか変えられず、変えると helios-base と helios の派生クラスがすべてコンパイルできなくなるため、見送った。利用側と合わせて行う。それまでは、`std::unique_ptr< NeckAction >( neck->clone() )` のように包んで渡す。
-  - (2027-01-01) 計画書を作らずに対応した。利用側が上の API の呼び出しを直しているうちに、派生クラスの `clone()` も一緒に直すことにした。
+  - (2027-01-01) 計画書を作らずに、別の形で対応した。`clone()` の戻り値を変えると、librcsc の利用者の派生クラスがコンパイルできなくなるので、`clone()` は生ポインタのまま残して `[[deprecated]]` を付け、`std::unique_ptr` を返す仮想関数 `copy()` を足した。既定の実装は互いを呼ぶので、`clone()` だけを持つ派生クラスもそのまま動く。
+- [ ] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の、`[[deprecated]]` を付けた `clone()` を消し、`copy()` を純粋仮想にする。helios-base と helios の派生クラスが `copy()` に移った後に行う。それまでは、どちらも持たない派生クラスがコンパイルエラーにならず、呼ぶと終わらない再帰になる。
 - [ ] (2027-01-01) `CoachInterceptPredictor::predictReachStep()` (`rcsc/coach/coach_intercept_predictor.cpp` の 152 行) の範囲外の読み出しを直す。選手がボールの進む線の近くにいると、`predictMinStep()` が負の値を返し、`M_ball_cache[-1]` などを読む。UndefinedBehaviorSanitizer を付けた `run_test_coach_world_state` で見つけた。上の変更とは関係なく、前からある。行番号は `7e91acd` のもの。

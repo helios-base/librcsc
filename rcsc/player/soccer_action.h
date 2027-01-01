@@ -168,11 +168,22 @@ public:
     bool execute( PlayerAgent * agent ) = 0;
 
     /*!
-      \brief create cloned action object
-      \return the cloned object, which can be given to PlayerAgent::setNeckAction().
+      \brief create the copy of this action. The derived classes must override this.
+      The default implementation calls clone(), for the classes that override only clone().
+      \return the copy, which can be given to PlayerAgent::setNeckAction().
     */
     virtual
-    std::unique_ptr< NeckAction > clone() const = 0;
+    std::unique_ptr< NeckAction > copy() const;
+
+    /*!
+      \brief create cloned action object.
+      Deprecated: use copy(), and override copy() instead of this.
+      The default implementation calls copy().
+      \return pointer to the cloned object instance. The caller must delete it.
+    */
+    [[deprecated( "use copy(), which returns a std::unique_ptr" )]]
+    virtual
+    NeckAction * clone() const;
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -218,11 +229,22 @@ public:
     bool execute( PlayerAgent * agent ) = 0;
 
     /*!
-      \brief create cloned action object
-      \return the cloned object, which can be given to PlayerAgent::setViewAction().
+      \brief create the copy of this action. The derived classes must override this.
+      The default implementation calls clone(), for the classes that override only clone().
+      \return the copy, which can be given to PlayerAgent::setViewAction().
     */
     virtual
-    std::unique_ptr< ViewAction > clone() const = 0;
+    std::unique_ptr< ViewAction > copy() const;
+
+    /*!
+      \brief create cloned action object.
+      Deprecated: use copy(), and override copy() instead of this.
+      The default implementation calls copy().
+      \return pointer to the cloned object instance. The caller must delete it.
+    */
+    [[deprecated( "use copy(), which returns a std::unique_ptr" )]]
+    virtual
+    ViewAction * clone() const;
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -266,11 +288,22 @@ public:
     bool execute( PlayerAgent * agent ) = 0;
 
     /*!
-      \brief create cloned action object
-      \return the cloned object, which can be given to PlayerAgent::setFocusAction().
+      \brief create the copy of this action. The derived classes must override this.
+      The default implementation calls clone(), for the classes that override only clone().
+      \return the copy, which can be given to PlayerAgent::setFocusAction().
     */
     virtual
-    std::unique_ptr< FocusAction > clone() const = 0;
+    std::unique_ptr< FocusAction > copy() const;
+
+    /*!
+      \brief create cloned action object.
+      Deprecated: use copy(), and override copy() instead of this.
+      The default implementation calls copy().
+      \return pointer to the cloned object instance. The caller must delete it.
+    */
+    [[deprecated( "use copy(), which returns a std::unique_ptr" )]]
+    virtual
+    FocusAction * clone() const;
 
 };
 
@@ -317,11 +350,22 @@ public:
     bool execute( PlayerAgent * agent ) = 0;
 
     /*!
-      \brief create cloned action object
-      \return the cloned object, which can be given to PlayerAgent::setArmAction().
+      \brief create the copy of this action. The derived classes must override this.
+      The default implementation calls clone(), for the classes that override only clone().
+      \return the copy, which can be given to PlayerAgent::setArmAction().
     */
     virtual
-    std::unique_ptr< ArmAction > clone() const = 0;
+    std::unique_ptr< ArmAction > copy() const;
+
+    /*!
+      \brief create cloned action object.
+      Deprecated: use copy(), and override copy() instead of this.
+      The default implementation calls copy().
+      \return pointer to the cloned object instance. The caller must delete it.
+    */
+    [[deprecated( "use copy(), which returns a std::unique_ptr" )]]
+    virtual
+    ArmAction * clone() const;
 };
 
 /////////////////////////////////////////////////////////////////////
