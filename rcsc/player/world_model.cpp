@@ -108,6 +108,28 @@ create_player_set( PlayerObject::List & players,
     }
 }
 
+/*!
+  \brief print the number of the illegal pairs to std::cerr in one line, if the player matcher assigned them
+  \param wm world model
+  \param function_name name of the member function that called the matcher
+  \param assignment result of the matcher
+*/
+void
+print_rejected_pairs( const WorldModel & wm,
+                      const char * function_name,
+                      const PlayerMatcher::Assignment & assignment )
+{
+    if ( 0 < assignment.rejectedCount() )
+    {
+        std::cerr << wm.teamName() << " : " << wm.self().unum() << ' '
+                  << wm.time()
+                  << " ***ERROR*** (WorldModel::" << function_name << ") "
+                  << assignment.rejectedCount()
+                  << " illegal pair(s) assigned by the player matcher were ignored."
+                  << std::endl;
+    }
+}
+
 #if 0
 /*!
   \brief check if player is ball kickable or not
@@ -1586,34 +1608,7 @@ WorldModel::updateGoalieByHear()
         return;
     }
 
-    // if ( theirGoalieUnum() == Unum_Unknown )
-    // {
-    //     return;
-    // }
-
-    PlayerObject * goalie = nullptr;
-
-    for( PlayerObject & o : M_opponents )
-    {
-        if ( o.goalie() )
-        {
-            goalie = &o;
-            break;
-        }
-    }
-
-    if ( goalie
-         && goalie->posCount() == 0
-         && goalie->bodyCount() == 0 )
-    {
-        // goalie is seen at the current time.
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      __FILE__" (updateGoalieByHear) but already seen" );
-#endif
-        return;
-    }
-
+    // the average of all the reports
     Vector2D heard_pos( 0.0, 0.0 );
     double heard_body = 0.0;
 
@@ -1633,119 +1628,7 @@ WorldModel::updateGoalieByHear()
                   heard_body );
 #endif
 
-    if ( goalie )
-    {
-        goalie->updateByHear( theirSide(),
-                              theirGoalieUnum(),
-                              true,
-                              heard_pos,
-                              heard_body );
-        // the number can be changed. See the comment at the end of this function.
-        goalie->setPlayerType( 1 <= goalie->unum() && goalie->unum() <= 11
-                               ? M_their_player_type[goalie->unum() - 1]
-                               : Hetero_Unknown );
-        return;
-    }
-
-    // goalie not found
-
-    // search the nearest unknown player
-
-    const double goalie_speed_max = ServerParam::i().defaultPlayerSpeedMax();
-
-    double min_dist = 1000.0;
-
-    for( PlayerObject & o : M_opponents )
-    {
-        if ( o.unum() != Unum_Unknown ) continue;
-
-        if ( o.pos().x < ServerParam::i().theirPenaltyAreaLineX()
-             || o.pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
-        {
-            // out of penalty area
-            continue;
-        }
-
-        double d = o.pos().dist( heard_pos );
-        if ( d < min_dist
-             && d < o.posCount() * goalie_speed_max + o.distFromSelf() * 0.06 )
-        {
-            min_dist = d;
-            goalie = &o;
-        }
-    }
-
-    PlayerObject::List::iterator unknown = M_unknown_players.end();
-
-    for ( PlayerObject::List::iterator u = M_unknown_players.begin(), u_end = M_unknown_players.end();
-          u != u_end;
-          ++u )
-    {
-        if ( u->pos().x < ServerParam::i().theirPenaltyAreaLineX()
-             || u->pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
-        {
-            // out of penalty area
-            continue;
-        }
-
-        double d = u->pos().dist( heard_pos );
-        if ( d < min_dist
-             && d < u->posCount() * goalie_speed_max + u->distFromSelf() * 0.06 )
-        {
-            min_dist = d;
-            goalie = &(*u);
-            unknown = u;
-        }
-    }
-
-    if ( goalie )
-    {
-        // found a candidate unknown player
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      __FILE__" (updateGoalieByHear) found."
-                      " heard_pos=(%.1f %.1f)",
-                      heard_pos.x, heard_pos.y );
-#endif
-        goalie->updateByHear( theirSide(),
-                              theirGoalieUnum(),
-                              true,
-                              heard_pos,
-                              heard_body );
-
-        if ( unknown != M_unknown_players.end() )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          __FILE__" (updateGoalieByHear) splice unknown player to opponent list" );
-#endif
-            M_opponents.splice( M_opponents.end(),
-                                M_unknown_players,
-                                unknown );
-        }
-    }
-    else
-    {
-        // register new object
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      __FILE__" (updateGoalieByHear) not found."
-                      " add new goalie. heard_pos=(%.1f %.1f)",
-                      heard_pos.x, heard_pos.y );
-#endif
-        M_opponents.push_back( PlayerObject() );
-        goalie = &(M_opponents.back());
-        goalie->updateByHear( theirSide(),
-                              theirGoalieUnum(),
-                              true,
-                              heard_pos,
-                              heard_body );
-    }
-
-    // the same rule as updatePlayerType(), which is called after the kickable players are decided
-    goalie->setPlayerType( 1 <= goalie->unum() && goalie->unum() <= 11
-                           ? M_their_player_type[goalie->unum() - 1]
-                           : Hetero_Unknown );
+    updateHeardPlayers( { { theirSide(), theirGoalieUnum(), true, heard_pos, heard_body } } );
 }
 
 /*-------------------------------------------------------------------*/
@@ -1766,7 +1649,7 @@ WorldModel::updatePlayerByHear()
         return;
     }
 
-    // TODO: consider duplicated player
+    std::vector< PlayerMatcher::HeardPlayer > reports;
 
     for ( const AudioMemory::Player & heard_player : M_audio_memory->player() )
     {
@@ -1807,147 +1690,158 @@ WorldModel::updatePlayerByHear()
             continue;
         }
 
-        PlayerObject * target_player = nullptr;
+        reports.push_back( { side, unum, false, heard_player.pos_, heard_player.body_ } );
+    }
 
-        PlayerObject::List & players = ( side == ourSide()
-                                         ? M_teammates
-                                         : M_opponents );
-        for ( PlayerObject & p : players )
+    updateHeardPlayers( reports );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::updateHeardPlayers( const std::vector< PlayerMatcher::HeardPlayer > & reports )
+{
+    if ( reports.empty() )
+    {
+        return;
+    }
+
+    // The matcher gets one element for each player, even if the player was reported several times.
+
+    PlayerMatcher::HeardInput input;
+    std::vector< std::size_t > heard_indices; // index of input.heard_ for each report
+
+    for ( const PlayerMatcher::HeardPlayer & r : reports )
+    {
+        std::size_t index = 0;
+        while ( index < input.heard_.size()
+                && ( input.heard_[index].side_ != r.side_
+                     || input.heard_[index].unum_ != r.unum_ ) )
         {
-            if ( p.unum() == unum )
-            {
-                target_player = &p;
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-                dlog.addText( Logger::WORLD,
-                              __FILE__" (updatePlayerByHear) found."
-                              " side %s, unum %d",
-                              side_str( side ), unum );
-#endif
-                break;
-            }
+            ++index;
         }
 
-        PlayerObject::List::iterator unknown = M_unknown_players.end();
-        double min_dist = 0.0;
-        if ( ! target_player )
+        if ( index == input.heard_.size() )
         {
-            min_dist = 1000.0;
-            for  ( PlayerObject & p : players )
-            {
-                if ( p.unum() != Unum_Unknown
-                     && p.unum() != unum )
-                {
-                    continue;
-                }
-
-                double d = p.pos().dist( heard_player.pos_ );
-                if ( d < min_dist
-                     && d < p.posCount() * 1.2 + p.distFromSelf() * 0.06 )
-                {
-                    min_dist = d;
-                    target_player = &p;
-                }
-            }
-
-            for ( PlayerObject::List::iterator p = M_unknown_players.begin(), u_end = M_unknown_players.end();
-                  p != u_end;
-                  ++p )
-            {
-                double d = p->pos().dist( heard_player.pos_ );
-                if ( d < min_dist
-                     && d < p->posCount() * 1.2 + p->distFromSelf() * 0.06 )
-                {
-                    min_dist = d;
-                    target_player = &(*p);
-                    unknown = p;
-                }
-            }
+            input.heard_.push_back( r );
         }
+        heard_indices.push_back( index );
+    }
 
-        if ( target_player )
+    std::vector< PlayerObject::List::iterator > iterators; // the same order as input.memory_
+    collectMemoryPlayers( input.memory_, iterators );
+
+    //////////////////////////////////////////////////////////////////
+    // matching
+    // The lists and the players are not changed until matchHeard() returns.
+
+    PlayerMatcher::Assignment assignment( input );
+    {
+        // the matcher must exist until it returns, even if it is replaced during the call
+        const std::shared_ptr< PlayerMatcher > matcher = M_player_matcher;
+        matcher->matchHeard( *this, input, assignment );
+    }
+
+    print_rejected_pairs( *this, "updateHeardPlayers", assignment );
+
+    //////////////////////////////////////////////////////////////////
+    // move the matched players from the list of the unknown team, or create new players
+
+    std::vector< PlayerObject * > players; // the same order as input.heard_. null if the player is not updated.
+
+    for ( std::size_t i = 0; i < input.heard_.size(); ++i )
+    {
+        const PlayerMatcher::HeardPlayer & heard = input.heard_[i];
+        PlayerObject::List & to = playerList( heard.side_ );
+
+        if ( ! assignment.isAssigned( i ) )
         {
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
             dlog.addText( Logger::WORLD,
-                          __FILE__" (updatePlayerByHear) exist candidate."
-                          " heard_pos(%.1f %.1f) body=%.1f stamina=%.1f,  memory pos(%.1f %.1f) count %d  dist=%.2f",
-                          heard_player.pos_.x,
-                          heard_player.pos_.y,
-                          heard_player.body_,
-                          heard_player.stamina_,
-                          target_player->pos().x, target_player->pos().y,
-                          target_player->posCount(),
-                          min_dist );
+                          "(updateHeardPlayers)"
+                          " XXX %s %d%s pos=(%.2f, %.2f) body=%.1f"
+                          " unmatch. generate new player",
+                          side_str( heard.side_ ), heard.unum_, ( heard.goalie_ ? " goalie" : "" ),
+                          heard.pos_.x, heard.pos_.y,
+                          heard.body_ );
 #endif
-            target_player->updateByHear( side,
-                                         unum,
-                                         false,
-                                         heard_player.pos_,
-                                         heard_player.body_ );
+            to.emplace_back();
+            players.push_back( &( to.back() ) );
+            continue;
+        }
 
-            if ( unknown != M_unknown_players.end() )
-            {
+        const std::size_t memory_index = assignment.memoryIndex( i );
+        const SideID memory_side = input.memory_[memory_index].side_;
+        PlayerObject & player = *iterators[memory_index];
+
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
-                dlog.addText( Logger::WORLD,
-                              __FILE__" (updatePlayerByHear) splice unknown player to known player list" );
+        dlog.addText( Logger::WORLD,
+                      "(updateHeardPlayers)"
+                      " >>> %s %d%s pos=(%.2f, %.2f) body=%.1f"
+                      " -> %s player %d (%.2f, %.2f) count=%d",
+                      side_str( heard.side_ ), heard.unum_, ( heard.goalie_ ? " goalie" : "" ),
+                      heard.pos_.x, heard.pos_.y,
+                      heard.body_,
+                      side_str( memory_side ), player.unum(),
+                      player.pos().x, player.pos().y,
+                      player.posCount() );
 #endif
-                players.splice( players.end(),
-                                M_unknown_players,
-                                unknown );
-            }
+
+        if ( memory_side == NEUTRAL )
+        {
+            to.splice( to.end(),
+                       M_unknown_players,
+                       iterators[memory_index] );
+        }
+        else if ( heard.goalie_
+                  && player.goalie()
+                  && player.posCount() == 0
+                  && player.bodyCount() == 0 )
+        {
+            // goalie is seen at the current time.
+#ifdef DEBUG_PRINT_PLAYER_UPDATE
+            dlog.addText( Logger::WORLD,
+                          "(updateHeardPlayers) the goalie is already seen" );
+#endif
+            players.push_back( nullptr );
+            continue;
+        }
+
+        players.push_back( &player );
+    }
+
+    //////////////////////////////////////////////////////////////////
+    // apply all the reports in the order
+    // TODO: consider duplicated player
+
+    for ( std::size_t i = 0; i < reports.size(); ++i )
+    {
+        const PlayerMatcher::HeardPlayer & r = reports[i];
+        PlayerObject * player = players[heard_indices[i]];
+
+        if ( ! player )
+        {
+            continue;
+        }
+
+        player->updateByHear( r.side_, r.unum_, r.goalie_, r.pos_, r.body_ );
+
+        // The type must be set here, because updatePlayerType() is called after the kickable players are decided.
+        // The uniform number of the heard goalie can be unknown.
+        const int unum = ( r.goalie_ ? player->unum() : r.unum_ );
+        if ( r.side_ == ourSide() )
+        {
+            player->setPlayerType( 1 <= unum && unum <= 11
+                                   ? M_our_player_type[unum - 1]
+                                   : Hetero_Default );
         }
         else
         {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          __FILE__" (updatePlayerByHear) not found."
-                          " add new player heard_pos(%.1f %.1f) body=%.1f stamina=%.1f",
-                          heard_player.pos_.x,
-                          heard_player.pos_.y,
-                          heard_player.body_,
-                          heard_player.stamina_ );
-#endif
-            if ( side == ourSide() )
-            {
-                M_teammates.push_back( PlayerObject() );
-                target_player = &( M_teammates.back() );
-            }
-            else
-            {
-                M_opponents.push_back( PlayerObject() );
-                target_player = &( M_opponents.back() );
-            }
-
-            target_player->updateByHear( side,
-                                         unum,
-                                         false,
-                                         heard_player.pos_,
-                                         heard_player.body_ );
-        }
-
-        if ( target_player )
-        {
-            if ( side == ourSide() )
-            {
-                if ( 1 <= unum && unum <= 11 )
-                {
-                    target_player->setPlayerType( M_our_player_type[unum - 1] );
-                }
-                else
-                {
-                    target_player->setPlayerType( Hetero_Default );
-                }
-            }
-            else
-            {
-                if ( 1 <= unum && unum <= 11 )
-                {
-                    target_player->setPlayerType( M_their_player_type[unum - 1] );
-                }
-                else
-                {
-                    target_player->setPlayerType( Hetero_Unknown );
-                }
-            }
+            player->setPlayerType( 1 <= unum && unum <= 11
+                                   ? M_their_player_type[unum - 1]
+                                   : Hetero_Unknown );
         }
     }
 }
@@ -2868,15 +2762,7 @@ WorldModel::updateSeenPlayers( std::vector< Localization::PlayerT > seen_players
         matcher->matchSeen( *this, input, assignment );
     }
 
-    if ( 0 < assignment.rejectedCount() )
-    {
-        std::cerr << teamName() << " : " << self().unum() << ' '
-                  << time()
-                  << " ***ERROR*** (WorldModel::updateSeenPlayers) "
-                  << assignment.rejectedCount()
-                  << " illegal pair(s) assigned by the player matcher were ignored."
-                  << std::endl;
-    }
+    print_rejected_pairs( *this, "updateSeenPlayers", assignment );
 
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
     for ( std::size_t i = 0; i < input.seen_.size(); ++i )

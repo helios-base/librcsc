@@ -2,7 +2,7 @@
 
 /*!
   \file player_matcher_default.h
-  \brief default matching between the seen players and the remembered players Header File
+  \brief default matching between the seen or heard players and the remembered players Header File
 */
 
 /*
@@ -46,6 +46,10 @@ namespace rcsc {
   The seen players are processed one by one in the order of the input. Each of them takes
   the remembered player of the same team that has the same uniform number, or the nearest
   one that can have moved to the seen position. A remembered player is taken only once.
+
+  The heard players are processed in the same way, but the limit of the distance is different.
+  The opponent reported as the goalie takes the remembered goalie, or the nearest player in
+  their penalty area that has no uniform number.
 */
 class PlayerMatcherDefault
     : public PlayerMatcher {
@@ -68,6 +72,16 @@ public:
     void matchSeen( const WorldModel & wm,
                     const SeenInput & input,
                     Assignment & assignment ) override;
+
+    /*!
+      \brief decide the pairs of the heard players and the remembered players. The pairs already in assignment are kept.
+      \param wm world model (not used)
+      \param input heard players and remembered players
+      \param assignment variable to store the pairs
+    */
+    void matchHeard( const WorldModel & wm,
+                     const HeardInput & input,
+                     Assignment & assignment ) override;
 
     /*!
       \brief assign all the pairs of the same team and the same uniform number.

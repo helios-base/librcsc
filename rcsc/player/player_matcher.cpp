@@ -2,7 +2,7 @@
 
 /*!
   \file player_matcher.cpp
-  \brief abstract class of the matching between the seen players and the remembered players Source File
+  \brief abstract class of the matching between the seen or heard players and the remembered players Source File
 */
 
 /*
@@ -48,6 +48,28 @@ PlayerMatcher::Assignment::Assignment( const SeenInput & input )
 {
     M_sides.reserve( input.seen_.size() );
     for ( const Localization::PlayerT & p : input.seen_ )
+    {
+        M_sides.push_back( p.side_ );
+    }
+
+    M_memory_sides.reserve( input.memory_.size() );
+    for ( const MemoryPlayer & m : input.memory_ )
+    {
+        M_memory_sides.push_back( m.side_ );
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+PlayerMatcher::Assignment::Assignment( const HeardInput & input )
+    : M_memory_indices( input.heard_.size(), NOT_ASSIGNED ),
+      M_used( input.memory_.size(), false ),
+      M_rejected_count( 0 )
+{
+    M_sides.reserve( input.heard_.size() );
+    for ( const HeardPlayer & p : input.heard_ )
     {
         M_sides.push_back( p.side_ );
     }

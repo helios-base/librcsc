@@ -2,7 +2,7 @@
 
 /*!
   \file player_matcher.h
-  \brief abstract class of the matching between the seen players and the remembered players Header File
+  \brief abstract class of the matching between the seen or heard players and the remembered players Header File
 */
 
 /*
@@ -34,6 +34,7 @@
 
 #include <rcsc/player/localization.h>
 #include <rcsc/player/player_object.h>
+#include <rcsc/geom/vector_2d.h>
 #include <rcsc/types.h>
 
 #include <cstddef>
@@ -45,26 +46,29 @@ class WorldModel;
 
 /*!
   \class PlayerMatcher
-  \brief abstract class that decides which remembered player each seen player is.
+  \brief abstract class that decides which remembered player each seen or heard player is.
 
-  matchSeen() only decides the pairs. WorldModel localizes the seen players before it, and
-  updates, creates, and removes the player objects after it.
+  matchSeen() and matchHeard() only decide the pairs. WorldModel localizes the seen players
+  before matchSeen(), and updates, creates, and removes the player objects after them.
+  Derive from PlayerMatcherDefault to replace only one of the two functions.
 
   The rules for the matcher:
-  - The player of a pair takes the seen team and the seen uniform number. If one of them is not
-    seen, that of the remembered player is kept.
-  - The seen player that has no pair becomes a new player. The new player can be removed
-    soon, because WorldModel limits the number of the players.
-  - Do not depend on when or how many times matchSeen() is called in a cycle. A matcher
+  - The player of a pair takes the seen or heard team and uniform number. If one of them is not
+    seen or heard, that of the remembered player is kept. The uniform number seen in the
+    current cycle (unumCount() is 0) is not changed by the heard one.
+  - The seen or heard player that has no pair becomes a new player. The new player can be
+    removed soon, because WorldModel limits the number of the players.
+  - Do not depend on when or how many times the functions are called in a cycle. A matcher
     that has its own state must use WorldModel::time(), not the number of the calls.
   - PlayerObject::id() does not change while WorldModel has the player, and is never used
     for another player. A matcher that has its own state can identify the players by it.
   - Two remembered players can have the same uniform number.
 
-  The values of WorldModel in matchSeen():
+  The values of WorldModel in matchSeen() and matchHeard():
   - These can be used: pos() and vel() of self() and ball(), body(), neck(), and face() of self(),
     time(), gameMode(), ourSide(), theirSide(), ourPlayerType(), theirPlayerType(), and
     getState() of the previous cycles. They are not always valid. Check posValid() etc.
+    matchHeard() is called even if the position of self is not valid.
   - audioMemory() can have the information that the players do not have yet. Compare
     playerTime() and goalieTime() with WorldModel::time() to know if it is of this cycle.
   - These are the values of the last decision: the lines (e.g. offsideLineX()), the distances
@@ -76,7 +80,7 @@ class WorldModel;
     opponentsFromBall(), allPlayers(), ourPlayer(), getTheirGoalie(), getPlayers(),
     getOpponentNearestTo(), and the kickable players. They can find no player, or use the
     players of the last decision. Do not use interceptTable(), which can have the pointers to
-    the removed players. Use SeenInput::memory_.
+    the removed players. Use SeenInput::memory_ and HeardInput::memory_.
 */
 class PlayerMatcher {
 public:
@@ -108,8 +112,35 @@ public:
     };
 
     /*!
+      \struct HeardPlayer
+      \brief player reported by the voice of the teammates. self is not included.
+    */
+    struct HeardPlayer {
+        SideID side_; //!< LEFT or RIGHT
+        int unum_; //!< uniform number. Unum_Unknown is possible only if goalie_ is true.
+        bool goalie_; //!< true if the player was reported as the opponent goalie
+        Vector2D pos_; //!< heard position
+        double body_; //!< heard body angle [deg], or -360 if it was not reported
+    };
+
+    /*!
+      \struct HeardInput
+      \brief heard players to be matched
+    */
+    struct HeardInput {
+        //! one element for each player: the first report if a uniform number was reported several
+        //! times, and the average if the goalie was reported several times.
+        std::vector< HeardPlayer > heard_;
+        //! the same as SeenInput::memory_
+        std::vector< MemoryPlayer > memory_;
+    };
+
+    /*!
       \class Assignment
       \brief pairs decided by the matcher. This class always has a valid result.
+
+      In this class, index is that of SeenInput::seen_ or HeardInput::heard_, and memory_index is
+      that of memory_ of the same input.
     */
     class Assignment {
     public:
@@ -119,9 +150,9 @@ public:
 
     private:
 
-        std::vector< SideID > M_sides; //!< side of each seen player
+        std::vector< SideID > M_sides; //!< side of each seen or heard player
         std::vector< SideID > M_memory_sides; //!< side of each remembered player
-        std::vector< std::size_t > M_memory_indices; //!< index of the remembered player of each seen player
+        std::vector< std::size_t > M_memory_indices; //!< index of the remembered player of each seen or heard player
         std::vector< bool > M_used; //!< true if the remembered player has a pair
         std::size_t M_rejected_count; //!< the number of the pairs rejected by assign()
 
@@ -139,9 +170,16 @@ public:
         Assignment( const SeenInput & input );
 
         /*!
+          \brief create the result that has no pair. This object keeps no reference to the input.
+          \param input heard players and remembered players
+        */
+        explicit
+        Assignment( const HeardInput & input );
+
+        /*!
           \brief check if the pair can be assigned. The uniform numbers and the distance are not checked.
-          \param index index of SeenInput::seen_
-          \param memory_index index of SeenInput::memory_
+          \param index index of the seen or heard player
+          \param memory_index index of the remembered player
           \return false if an index is out of range, one of the two players already has a pair,
           or the pair is a teammate and an opponent.
         */
@@ -150,8 +188,8 @@ public:
 
         /*!
           \brief assign the pair
-          \param index index of SeenInput::seen_
-          \param memory_index index of SeenInput::memory_
+          \param index index of the seen or heard player
+          \param memory_index index of the remembered player
           \return false if canAssign() is false. In this case, no pair is changed, and the pair
           is counted. WorldModel reports the number of the rejected pairs to std::cerr.
         */
@@ -159,23 +197,23 @@ public:
                      const std::size_t memory_index );
 
         /*!
-          \brief check if the seen player has a pair
-          \param index index of SeenInput::seen_
-          \return true if the seen player has a pair. false if the index is out of range.
+          \brief check if the seen or heard player has a pair
+          \param index index of the seen or heard player
+          \return true if the player has a pair. false if the index is out of range.
         */
         bool isAssigned( const std::size_t index ) const;
 
         /*!
           \brief check if the remembered player has a pair
-          \param memory_index index of SeenInput::memory_
+          \param memory_index index of the remembered player
           \return true if the remembered player has a pair. false if the index is out of range.
         */
         bool isUsed( const std::size_t memory_index ) const;
 
         /*!
-          \brief get the remembered player of the seen player
-          \param index index of SeenInput::seen_
-          \return index of SeenInput::memory_. NOT_ASSIGNED if the seen player has no pair, or the index is out of range.
+          \brief get the remembered player of the seen or heard player
+          \param index index of the seen or heard player
+          \return index of the remembered player. NOT_ASSIGNED if the player has no pair, or the index is out of range.
         */
         std::size_t memoryIndex( const std::size_t index ) const;
 
@@ -220,6 +258,20 @@ public:
     void matchSeen( const WorldModel & wm,
                     const SeenInput & input,
                     Assignment & assignment ) = 0;
+
+    /*!
+      \brief decide the pairs of the heard players and the remembered players.
+      The opponent reported as the goalie and the players reported with the uniform number can
+      be given in different calls. The report as the goalie is not used if its pair is the
+      goalie of the opponents whose position and body angle are seen in the current cycle.
+      \param wm world model. See the description of this class for the values that can be used.
+      \param input heard players and remembered players
+      \param assignment variable to store the pairs
+    */
+    virtual
+    void matchHeard( const WorldModel & wm,
+                     const HeardInput & input,
+                     Assignment & assignment ) = 0;
 };
 
 }

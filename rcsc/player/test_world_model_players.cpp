@@ -118,6 +118,9 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testHeardBody );
     CPPUNIT_TEST( testHeardType );
     CPPUNIT_TEST( testHeardGuessedNumber );
+    CPPUNIT_TEST( testHeardSeveralGuessedNumber );
+    CPPUNIT_TEST( testHeardGuessedGoalie );
+    CPPUNIT_TEST( testHeardTypeOfNumber );
     CPPUNIT_TEST( testRightSide );
     // order of the messages
     CPPUNIT_TEST( testOrder );
@@ -1047,6 +1050,75 @@ public:
           same.localization_->guess_x_ = 0.0;
           same.play( "u(20,0)" );
           CPPUNIT_ASSERT_EQUAL( std::string( "o5#2(60,0)s1000h0 u5#1(20,0)s1" ), same.play( "h16(60,0)" ) );
+      }
+
+    // All the reports are matched before they are applied, and the reports of the same number are always
+    // of the same player, even if the number is not changed by them because it was given in this cycle. (D15)
+    void testHeardSeveralGuessedNumber()
+      {
+          const Case cases[] = {
+              { "u(20,0) h16(20,0) h12(40,0)", "o1#1(20,0)h0 o1#2(40,0)s1000h0" },
+              { "u(20,0) h16(20,0) h16(20,0)", "o1#1(20,0)h0" },
+          };
+          for ( const Case & c : cases )
+          {
+              PlayerScene scene;
+              scene.localization_->guess_unum_ = 1;
+              scene.localization_->guess_x_ = 0.0;
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( c.script, std::string( c.expected ), scene.play( c.script ) );
+          }
+      }
+
+    // Only the goalie in the list of the opponents is not updated when it is seen at the current time.
+    void testHeardGuessedGoalie()
+      {
+          PlayerScene scene( Vector2D( 40.0, 0.0 ) );
+          scene.localization_->guess_goalie_ = true;
+          scene.localization_->guess_x_ = 0.0;
+          CPPUNIT_ASSERT_EQUAL( std::string( "ug#1(48,0)" ), scene.play( "u(48,0)" ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "og#1(48.5,0)h0" ), scene.play( "u(48.5,0) hg(48.6,0)" ) );
+          CPPUNIT_ASSERT_EQUAL( 0, scene.wm_.opponentObjects().front().bodyCount() ); // the direction of the move
+          CPPUNIT_ASSERT_EQUAL( std::string( "og#1(49,0)h1" ), scene.play( "o(49,0) hg(49.1,0)" ) );
+      }
+
+    // which number is used for the type that decides the kickable players
+    void testHeardTypeOfNumber()
+      {
+          PlayerTypeSet::instance().generate( 5 );
+          const PlayerType & type = largestType();
+          const double default_area = PlayerTypeSet::i().get( rcsc::Hetero_Default )->kickableArea();
+          const double fastest_area = PlayerTypeSet::i().get( rcsc::Hetero_Unknown )->kickableArea();
+          CPPUNIT_ASSERT( 0.02 < type.kickableArea() - std::max( default_area, fastest_area ) );
+          // only the player of the largest type can kick the ball (the same as testHeardType())
+          const double y = ( std::max( default_area, fastest_area ) + type.kickableArea() ) * 0.5 + 0.2;
+          const std::string id = std::to_string( type.id() );
+
+          // the heard number, even if the number given in this cycle is kept
+          for ( const int unum : { 1, 5 } )
+          {
+              const std::string pos = "(-5," + std::to_string( y ) + ")";
+              PlayerScene scene;
+              scene.localization_->guess_unum_ = 1;
+              scene.localization_->guess_x_ = -10.0;
+              scene.play( "type:o1=0 type:o5=0 type:o" + std::to_string( unum ) + "=" + id + " u" + pos + " h16" + pos );
+              CPPUNIT_ASSERT_EQUAL( 1, scene.wm_.opponentObjects().front().unum() );
+              CPPUNIT_ASSERT_EQUAL( unum == 5, scene.wm_.kickableOpponent() != nullptr );
+          }
+
+          // the kept number for the goalie
+          for ( const int unum : { 1, 5 } )
+          {
+              const std::string pos = "(40," + std::to_string( y ) + ")";
+              PlayerScene scene( Vector2D( 45.0, 0.0 ) );
+              scene.localization_->guess_unum_ = 5;
+              scene.localization_->guess_goalie_ = true;
+              scene.localization_->guess_x_ = 0.0;
+              scene.wm_.setTheirGoalieUnum( 1 );
+              scene.play( "type:o1=0 type:o5=0 type:o" + std::to_string( unum ) + "=" + id + " o" + pos + " hg" + pos );
+              CPPUNIT_ASSERT_EQUAL( 5, scene.wm_.opponentObjects().front().unum() );
+              CPPUNIT_ASSERT_EQUAL( 0, scene.wm_.opponentObjects().front().heardPosCount() );
+              CPPUNIT_ASSERT_EQUAL( unum == 5, scene.wm_.kickableOpponent() != nullptr );
+          }
       }
 
     void testRightSide()

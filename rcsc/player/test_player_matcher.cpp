@@ -142,14 +142,14 @@ create_input( const std::vector< Localization::PlayerT > & seen_players,
 }
 
 /*!
-  \brief write the index of the remembered player of each seen player. "-" means no pair.
+  \brief write the index of the remembered player of each seen or heard player. "-" means no pair.
 */
 std::string
-to_string( const PlayerMatcher::SeenInput & input,
+to_string( const std::size_t size,
            const PlayerMatcher::Assignment & assignment )
 {
     std::string result;
-    for ( std::size_t i = 0; i < input.seen_.size(); ++i )
+    for ( std::size_t i = 0; i < size; ++i )
     {
         result += ( i == 0 ? "" : " " );
         result += ( assignment.isAssigned( i )
@@ -157,6 +157,20 @@ to_string( const PlayerMatcher::SeenInput & input,
                     : std::string( "-" ) );
     }
     return result;
+}
+
+std::string
+to_string( const PlayerMatcher::SeenInput & input,
+           const PlayerMatcher::Assignment & assignment )
+{
+    return to_string( input.seen_.size(), assignment );
+}
+
+std::string
+to_string( const PlayerMatcher::HeardInput & input,
+           const PlayerMatcher::Assignment & assignment )
+{
+    return to_string( input.heard_.size(), assignment );
 }
 
 /*!
@@ -186,6 +200,75 @@ distance( const Localization::PlayerT & seen_player,
     return PlayerMatcherDefault::movable_distance( create_input( { seen_player }, players ), 0, 0 );
 }
 
+/*!
+  \brief create the player heard with the uniform number
+*/
+PlayerMatcher::HeardPlayer
+heard( const SideID side,
+       const int unum,
+       const double x,
+       const double y )
+{
+    return { side, unum, false, Vector2D( x, y ), -360.0 };
+}
+
+/*!
+  \brief create the opponent heard as the goalie. Our side is LEFT.
+*/
+PlayerMatcher::HeardPlayer
+heard_goalie( const int unum,
+              const double x,
+              const double y )
+{
+    return { RIGHT, unum, true, Vector2D( x, y ), 0.0 };
+}
+
+/*!
+  \brief create the remembered player seen count cycles ago.
+  The heard player can be 1.2 m in each cycle and 0.06 * dist_from_self away from it.
+*/
+Remembered
+remember_far( const SideID side,
+              const int unum,
+              const Vector2D & pos,
+              const int count,
+              const double dist_from_self = 0.0,
+              const bool goalie = false )
+{
+    Remembered r = remember( side, unum, pos, count );
+    r.player_.setTeam( side, unum, goalie );
+    r.player_.updateSelfBallRelated( Vector2D( pos.x - dist_from_self, pos.y ), Vector2D( 0.0, 0.0 ) );
+    return r;
+}
+
+PlayerMatcher::HeardInput
+create_heard_input( const std::vector< PlayerMatcher::HeardPlayer > & heard_players,
+                    const std::vector< Remembered > & memory )
+{
+    PlayerMatcher::HeardInput input;
+    input.heard_ = heard_players;
+    for ( const Remembered & r : memory )
+    {
+        input.memory_.push_back( { r.side_, &r.player_ } );
+    }
+    return input;
+}
+
+/*!
+  \brief get the pairs of the heard players by the default matcher in the format of to_string()
+*/
+std::string
+match_heard( const std::vector< PlayerMatcher::HeardPlayer > & heard_players,
+             const std::vector< Remembered > & memory )
+{
+    const rcsc::WorldModel wm; // not initialized: the default matcher does not use it
+    const PlayerMatcher::HeardInput input = create_heard_input( heard_players, memory );
+    PlayerMatcher::Assignment assignment( input );
+    PlayerMatcherDefault().matchHeard( wm, input, assignment );
+    CPPUNIT_ASSERT_EQUAL( std::size_t( 0 ), assignment.rejectedCount() );
+    return to_string( input, assignment );
+}
+
 }
 
 /*-------------------------------------------------------------------*/
@@ -206,6 +289,14 @@ class PlayerMatcherTest
     CPPUNIT_TEST( testTie );
     CPPUNIT_TEST( testOrder );
     CPPUNIT_TEST( testKeepPairs );
+    CPPUNIT_TEST( testHeardAssignment );
+    CPPUNIT_TEST( testHeardNumber );
+    CPPUNIT_TEST( testHeardDistance );
+    CPPUNIT_TEST( testHeardGoalie );
+    CPPUNIT_TEST( testHeardGoalieDistance );
+    CPPUNIT_TEST( testHeardTie );
+    CPPUNIT_TEST( testHeardOrder );
+    CPPUNIT_TEST( testKeepHeardPairs );
     CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -570,6 +661,278 @@ public:
           PlayerMatcherDefault::assign_same_unum( input, unum_assignment );
           CPPUNIT_ASSERT_EQUAL( std::string( "- 0" ), to_string( input, unum_assignment ) );
           CPPUNIT_ASSERT_EQUAL( std::size_t( 0 ), unum_assignment.rejectedCount() );
+      }
+
+    // M8: the result made from the heard players
+    void testHeardAssignment()
+      {
+          const std::vector< Remembered > memory = {
+              remember( LEFT, 3, Vector2D( 0.0, 0.0 ), 1 ),
+              remember( RIGHT, 5, Vector2D( 0.0, 0.0 ), 1 ),
+              remember( NEUTRAL, Unum_Unknown, Vector2D( 0.0, 0.0 ), 1 ),
+          };
+          PlayerMatcher::HeardInput input
+              = create_heard_input( { heard( RIGHT, 5, 0.0, 0.0 ), heard( LEFT, 3, 0.0, 0.0 ) }, memory );
+          PlayerMatcher::Assignment assignment( input );
+
+          // no reference to the input is kept
+          input.heard_.clear();
+          input.memory_.clear();
+
+          CPPUNIT_ASSERT( ! assignment.assign( 0, 0 ) ); // a teammate and an opponent
+          CPPUNIT_ASSERT( ! assignment.assign( 1, 1 ) );
+          CPPUNIT_ASSERT( ! assignment.assign( 2, 2 ) ); // out of range
+          CPPUNIT_ASSERT( ! assignment.assign( 0, 3 ) );
+          CPPUNIT_ASSERT_EQUAL( std::size_t( 4 ), assignment.rejectedCount() );
+          CPPUNIT_ASSERT_EQUAL( std::string( "- -" ), to_string( 2, assignment ) );
+
+          CPPUNIT_ASSERT( assignment.canAssign( 0, 1 ) );
+          CPPUNIT_ASSERT( assignment.canAssign( 1, 0 ) );
+          CPPUNIT_ASSERT( assignment.assign( 0, 2 ) );
+          CPPUNIT_ASSERT( ! assignment.canAssign( 1, 2 ) );
+          CPPUNIT_ASSERT( assignment.assign( 1, 0 ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "2 0" ), to_string( 2, assignment ) );
+
+          // no player
+          CPPUNIT_ASSERT_EQUAL( std::string(), match_heard( {}, {} ) );
+          CPPUNIT_ASSERT_EQUAL( std::string(), match_heard( {}, memory ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "- -" ), match_heard( { heard( RIGHT, 5, 0.0, 0.0 ), heard_goalie( 1, 45.0, 0.0 ) }, {} ) );
+      }
+
+    // M8: the team and the uniform number
+    void testHeardNumber()
+      {
+          const Vector2D pos( 0.0, 0.0 );
+
+          for ( const SideID side : { LEFT, RIGHT } )
+          {
+              const SideID other_side = ( side == LEFT ? RIGHT : LEFT );
+
+              // the first one that has the number, regardless of the distance
+              CPPUNIT_ASSERT_EQUAL( std::string( "3" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) },
+                                                 { remember_far( other_side, 5, pos, 1, 10.0 ),
+                                                   remember_far( side, Unum_Unknown, pos, 1, 10.0 ),
+                                                   remember_far( side, 6, pos, 1, 10.0 ),
+                                                   remember_far( side, 5, Vector2D( -50.0, 30.0 ), 0 ),
+                                                   remember_far( side, 5, pos, 1, 10.0 ),
+                                                   remember_far( NEUTRAL, 5, pos, 1, 10.0 ) } ) );
+
+              // the nearest one is found only from the players of the same team that have no number, and
+              // the players of the unknown team
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) },
+                                                 { remember_far( other_side, 5, pos, 1, 10.0 ),
+                                                   remember_far( other_side, Unum_Unknown, pos, 1, 10.0 ),
+                                                   remember_far( side, 6, pos, 1, 10.0 ) } ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "1" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) },
+                                                 { remember_far( side, Unum_Unknown, Vector2D( 1.0, 0.0 ), 1, 10.0 ),
+                                                   remember_far( side, Unum_Unknown, Vector2D( 0.5, 0.0 ), 1, 10.0 ) } ) );
+
+              // the number of the player of the unknown team is not checked
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) }, { remember_far( NEUTRAL, 6, pos, 1, 10.0 ) } ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) }, { remember_far( NEUTRAL, 5, Vector2D( 50.0, 0.0 ), 1, 10.0 ) } ) );
+
+              // the goalie is not special
+              CPPUNIT_ASSERT_EQUAL( std::string( "1" ),
+                                    match_heard( { heard( side, 5, 0.0, 0.0 ) },
+                                                 { remember_far( side, 1, pos, 1, 10.0, true ),
+                                                   remember_far( side, Unum_Unknown, pos, 1, 10.0, true ) } ) );
+          }
+      }
+
+    // M8: the limit of the distance
+    void testHeardDistance()
+      {
+          const Vector2D pos( -10.0, 5.0 );
+
+          for ( const SideID memory_side : { LEFT, NEUTRAL } )
+          {
+              // 1.2 m in each cycle, and 0.06 of the distance from self
+              const std::vector< Remembered > memory( 1, remember_far( memory_side, Unum_Unknown, pos, 3, 10.0 ) );
+              CPPUNIT_ASSERT_EQUAL( 3, memory.front().player_.posCount() );
+              CPPUNIT_ASSERT_DOUBLES_EQUAL( 10.0, memory.front().player_.distFromSelf(), 1.0e-9 );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard( LEFT, 5, -10.0 + 4.19, 5.0 ) }, memory ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, -10.0 + 4.21, 5.0 ) }, memory ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard( LEFT, 5, -10.0, 5.0 - 4.19 ) }, memory ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, -10.0, 5.0 - 4.21 ) }, memory ) );
+
+              // the limit itself is not included
+              const std::vector< Remembered > five( 1, remember_far( memory_side, Unum_Unknown, Vector2D( 0.0, 0.0 ), 5 ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard( LEFT, 5, 5.99, 0.0 ) }, five ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, 6.0, 0.0 ) }, five ) );
+              const std::vector< Remembered > now( 1, remember_far( memory_side, Unum_Unknown, pos, 0 ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, pos.x, pos.y ) }, now ) );
+
+              // the upper limit, 1000 m
+              Remembered forgotten = remember_far( memory_side, Unum_Unknown, Vector2D( 0.0, 0.0 ), 1 );
+              forgotten.player_.forget();
+              CPPUNIT_ASSERT_EQUAL( NEVER, forgotten.player_.posCount() );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard( LEFT, 5, 999.9, 0.0 ) }, { forgotten } ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, 1000.0, 0.0 ) }, { forgotten } ) );
+
+              // the heard position is not valid
+              const double nan = std::numeric_limits< double >::quiet_NaN();
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard( LEFT, 5, nan, 0.0 ) }, { forgotten } ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ),
+                                    match_heard( { heard( LEFT, 5, Vector2D::ERROR_VALUE, Vector2D::ERROR_VALUE ) }, { forgotten } ) );
+          }
+      }
+
+    // M9: the opponent heard as the goalie
+    void testHeardGoalie()
+      {
+          const Vector2D pos( 45.0, 0.0 );
+
+          // the first goalie of the opponents, regardless of the distance, the penalty area, and the number
+          CPPUNIT_ASSERT_EQUAL( std::string( "4" ),
+                                match_heard( { heard_goalie( 1, 45.0, 0.0 ) },
+                                             { remember_far( LEFT, 1, pos, 1, 10.0, true ),
+                                               remember_far( RIGHT, Unum_Unknown, pos, 1, 10.0 ),
+                                               remember_far( RIGHT, 1, pos, 1, 10.0 ),
+                                               remember_far( NEUTRAL, Unum_Unknown, pos, 1, 10.0, true ),
+                                               remember_far( RIGHT, 7, Vector2D( -50.0, 30.0 ), 0, 0.0, true ),
+                                               remember_far( RIGHT, 1, pos, 1, 10.0, true ) } ) );
+
+          // the opponent that has the number of the goalie is not the goalie
+          CPPUNIT_ASSERT_EQUAL( std::string( "-" ),
+                                match_heard( { heard_goalie( 1, 45.0, 0.0 ) },
+                                             { remember_far( LEFT, Unum_Unknown, pos, 1, 10.0 ),
+                                               remember_far( RIGHT, 1, pos, 1, 10.0 ),
+                                               remember_far( RIGHT, 2, pos, 1, 10.0 ) } ) );
+
+          // the nearest one, also if the number of the goalie is not known
+          for ( const int unum : { 1, int( Unum_Unknown ) } )
+          {
+              CPPUNIT_ASSERT_EQUAL( std::string( "1" ),
+                                    match_heard( { heard_goalie( unum, 45.0, 0.0 ) },
+                                                 { remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 1.0 ), 1, 10.0 ),
+                                                   remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 0.5 ), 1, 10.0 ),
+                                                   remember_far( NEUTRAL, Unum_Unknown, Vector2D( 46.0, 0.0 ), 1, 10.0 ) } ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "1" ),
+                                    match_heard( { heard_goalie( unum, 45.0, 0.0 ) },
+                                                 { remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 1.0 ), 1, 10.0 ),
+                                                   remember_far( NEUTRAL, 3, Vector2D( 45.5, 0.0 ), 1, 10.0 ) } ) );
+          }
+      }
+
+    // M9: the limit of the distance, and their penalty area
+    void testHeardGoalieDistance()
+      {
+          const rcsc::ServerParam & SP = rcsc::ServerParam::i();
+          CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.05, SP.defaultPlayerSpeedMax(), 1.0e-9 );
+
+          const double line_x = SP.theirPenaltyAreaLineX();
+          const double half_width = SP.penaltyAreaHalfWidth();
+
+          for ( const SideID memory_side : { RIGHT, NEUTRAL } )
+          {
+              // 1.05 m in each cycle, and 0.06 of the distance from self
+              const std::vector< Remembered > memory( 1, remember_far( memory_side, Unum_Unknown, Vector2D( 45.0, 0.0 ), 3, 10.0 ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard_goalie( 1, 45.0, 3.74 ) }, memory ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "-" ), match_heard( { heard_goalie( 1, 45.0, 3.76 ) }, memory ) );
+              // the same player heard with the uniform number
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ), match_heard( { heard( RIGHT, 1, 45.0, 3.76 ) }, memory ) );
+
+              // the remembered position must be in the penalty area. The line is included.
+              struct AreaCase {
+                  double x_;
+                  double y_;
+                  bool inside_;
+              };
+              const AreaCase cases[] = {
+                  { line_x, 0.0, true },
+                  { line_x - 0.01, 0.0, false },
+                  { 45.0, half_width, true },
+                  { 45.0, half_width + 0.01, false },
+                  { 45.0, -half_width, true },
+                  { 45.0, -half_width - 0.01, false },
+                  { -45.0, 0.0, false },
+              };
+              for ( const AreaCase & c : cases )
+              {
+                  const std::vector< Remembered > player( 1, remember_far( memory_side, Unum_Unknown, Vector2D( c.x_, c.y_ ), 3, 10.0 ) );
+                  const std::string message = "(" + std::to_string( c.x_ ) + ", " + std::to_string( c.y_ ) + ")";
+                  CPPUNIT_ASSERT_EQUAL_MESSAGE( message,
+                                                std::string( c.inside_ ? "0" : "-" ),
+                                                match_heard( { heard_goalie( 1, c.x_, c.y_ ) }, player ) );
+                  CPPUNIT_ASSERT_EQUAL_MESSAGE( message,
+                                                std::string( "0" ),
+                                                match_heard( { heard( RIGHT, 1, c.x_, c.y_ ) }, player ) );
+              }
+          }
+      }
+
+    // M8, M9: the remembered players at the same distance. The first one, unlike the seen players.
+    void testHeardTie()
+      {
+          const Vector2D upper( 45.0, -1.0 );
+          const Vector2D lower( 45.0, 1.0 );
+
+          for ( const PlayerMatcher::HeardPlayer & h : { heard( RIGHT, 5, 45.0, 0.0 ), heard_goalie( 1, 45.0, 0.0 ) } )
+          {
+              for ( const SideID side : { RIGHT, NEUTRAL } )
+              {
+                  CPPUNIT_ASSERT_EQUAL( std::string( "0" ),
+                                        match_heard( { h }, { remember_far( side, Unum_Unknown, upper, 1, 10.0 ),
+                                                              remember_far( side, Unum_Unknown, lower, 1, 10.0 ) } ) );
+              }
+              CPPUNIT_ASSERT_EQUAL( std::string( "0" ),
+                                    match_heard( { h }, { remember_far( RIGHT, Unum_Unknown, upper, 1, 10.0 ),
+                                                          remember_far( NEUTRAL, Unum_Unknown, lower, 1, 10.0 ) } ) );
+          }
+      }
+
+    // the heard players are processed one by one
+    void testHeardOrder()
+      {
+          const Remembered near = remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 0.0 ), 1, 10.0 );
+          const Remembered far = remember_far( NEUTRAL, Unum_Unknown, Vector2D( 45.0, 1.0 ), 1, 10.0 );
+
+          // the former one takes the nearest one, even if the latter one is nearer
+          CPPUNIT_ASSERT_EQUAL( std::string( "0 1 -" ),
+                                match_heard( { heard( RIGHT, 5, 45.0, 0.1 ), heard( RIGHT, 6, 45.0, 0.0 ), heard( RIGHT, 7, 45.0, 0.0 ) },
+                                             { near, far } ) );
+
+          // the goalie and the other players in the same call
+          const Remembered goalie = remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 0.0 ), 1, 10.0, true );
+          CPPUNIT_ASSERT_EQUAL( std::string( "0 1" ),
+                                match_heard( { heard( RIGHT, 5, 45.0, 0.0 ), heard_goalie( 1, 45.0, 0.0 ) }, { goalie, far } ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "0 1" ),
+                                match_heard( { heard_goalie( 1, 45.0, 0.0 ), heard( RIGHT, 5, 45.0, 0.0 ) }, { goalie, far } ) );
+      }
+
+    // M10: the pairs already in the assignment are kept
+    void testKeepHeardPairs()
+      {
+          const rcsc::WorldModel wm;
+          const std::vector< Remembered > memory = {
+              remember_far( RIGHT, 5, Vector2D( 45.0, 0.0 ), 1, 10.0 ),
+              remember_far( RIGHT, 7, Vector2D( 45.0, 0.0 ), 1, 10.0, true ),
+              remember_far( RIGHT, Unum_Unknown, Vector2D( 45.0, 0.0 ), 1, 10.0 ),
+              remember_far( NEUTRAL, Unum_Unknown, Vector2D( 45.0, 1.0 ), 1, 10.0 ),
+          };
+          const PlayerMatcher::HeardInput input
+              = create_heard_input( { heard( RIGHT, 5, 45.0, 0.0 ), heard_goalie( 1, 45.0, 0.0 ), heard( RIGHT, 6, -45.0, 0.0 ), heard( RIGHT, 8, -45.0, 0.0 ) },
+                                    memory );
+
+          // without them
+          {
+              PlayerMatcher::Assignment assignment( input );
+              PlayerMatcherDefault().matchHeard( wm, input, assignment );
+              CPPUNIT_ASSERT_EQUAL( std::string( "0 1 - -" ), to_string( input, assignment ) );
+          }
+
+          // the remembered player 5 and the goalie are given to the far players
+          PlayerMatcher::Assignment assignment( input );
+          CPPUNIT_ASSERT( assignment.assign( 2, 0 ) );
+          CPPUNIT_ASSERT( assignment.assign( 3, 1 ) );
+          PlayerMatcherDefault().matchHeard( wm, input, assignment );
+          CPPUNIT_ASSERT_EQUAL( std::string( "2 3 0 1" ), to_string( input, assignment ) );
+          CPPUNIT_ASSERT_EQUAL( std::size_t( 0 ), assignment.rejectedCount() );
       }
 };
 

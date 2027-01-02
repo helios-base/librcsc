@@ -82,6 +82,7 @@ public:
     bool ball_valid_ = true;
     int guess_unum_ = Unum_Unknown; //!< given to the players seen without the number at guess_x_ or more
     double guess_x_ = 1000.0;
+    bool guess_goalie_ = false; //!< true if the same players are the goalie
 
     bool updateBySenseBody( const BodySensor & ) override
       {
@@ -128,6 +129,7 @@ public:
                && guess_x_ <= to->pos_.x )
           {
               to->unum_ = guess_unum_;
+              to->goalie_ = ( to->goalie_ || guess_goalie_ );
           }
           return from.dir_ < 99.0; // y = 99 is a failure
       }

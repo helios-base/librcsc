@@ -86,7 +86,7 @@ private:
     double M_client_version;
 
     std::shared_ptr< Localization > M_localize; //!< localization module
-    std::shared_ptr< PlayerMatcher > M_player_matcher; //!< matching between the seen players and the remembered players. never null
+    std::shared_ptr< PlayerMatcher > M_player_matcher; //!< matching between the seen or heard players and the remembered players. never null
     InterceptTable M_intercept_table; //!< interception info table
     std::shared_ptr< AudioMemory > M_audio_memory; //!< heard message holder
     PenaltyKickState M_penalty_kick_state; //!< penalty kick mode status
@@ -581,7 +581,7 @@ private:
     void updateBallByHear( const ActionEffector & act );
 
     /*!
-      \brief update opponent goalie by heard info
+      \brief update opponent goalie by heard info. all the reports are averaged.
     */
     void updateGoalieByHear();
 
@@ -589,6 +589,13 @@ private:
       \brief update players by heard info
     */
     void updatePlayerByHear();
+
+    /*!
+      \brief match the heard players to the remembered players by M_player_matcher, and update or create the player objects.
+      the opponent goalie is not updated if it is seen at the current time.
+      \param reports heard players. a uniform number can be reported several times.
+    */
+    void updateHeardPlayers( const std::vector< PlayerMatcher::HeardPlayer > & reports );
 
     /*!
       \brief update other players' stamina by heard info
