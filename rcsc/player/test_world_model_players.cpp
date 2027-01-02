@@ -45,7 +45,9 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <memory>
+#include <new>
 #include <set>
 #include <string>
 #include <vector>
@@ -125,6 +127,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testKickable );
     // fixed bugs
     CPPUNIT_TEST( testManyGoalies );
+    CPPUNIT_TEST( testNewPlayer );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1217,6 +1220,25 @@ public:
           // the goalies are compared in the same way as the other players: the one (#1) without the number is removed
           checkIds( "/ 2 3 4 5 6 7 8 9 10 11 12 / ",
                     "hg(65,-20) | o1g(20,0) o1g(25,0) o1g(30,0) o1g(35,0) o1g(40,0) o1g(45,0) o1g(50,0) o1g(55,0) o1g(60,0) o1g(65,0) o1g(70,0)" );
+      }
+
+    // B2: some values of a new seen player were the old contents of the memory
+    void testNewPlayer()
+      {
+          rcsc::Localization::PlayerT seen;
+          seen.pos_.assign( 20.0, 0.0 );
+
+          alignas( PlayerObject ) unsigned char memory[sizeof( PlayerObject )];
+          std::memset( memory, 0xff, sizeof( memory ) );
+          PlayerObject * player = new ( memory ) PlayerObject( rcsc::RIGHT, seen );
+          const rcsc::Card card = player->card();
+          const Vector2D move = player->lastSeenMove();
+          const int move_accuracy = player->lastSeenMoveAccuracy();
+          player->~PlayerObject();
+
+          CPPUNIT_ASSERT_EQUAL( static_cast< int >( rcsc::NO_CARD ), static_cast< int >( card ) );
+          CPPUNIT_ASSERT( ! move.isValid() );
+          CPPUNIT_ASSERT_EQUAL( 1000, move_accuracy );
       }
 };
 

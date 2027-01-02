@@ -16,6 +16,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 - (2027-01-02) Fixed `WorldModel`: when two or more players of a team were recognized as the goalie and 17 or more players of the team were in the memory,
   the program could crash or never return from the update by a see message, because the order of the goalies was inconsistent.
+- (2027-01-02) Fixed `PlayerObject` made from a seen player: `card()` and `lastSeenMoveAccuracy()` were not initialized until they were updated.
+  They are now `NO_CARD` and 1000, and `lastSeenMove()` is `Vector2D::INVALIDATED` instead of (0, 0), as those of the other new players.
 
 ## 20270101.03
 
