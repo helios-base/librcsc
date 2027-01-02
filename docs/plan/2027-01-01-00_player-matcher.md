@@ -33,7 +33,7 @@
 - 視覚と聴覚の照合を、`WorldModel` から独立したクラスに分ける (D1、D8)。手で組んだ選手のリストで、照合だけをテストできるようにする。
 - 利用者が、照合のアルゴリズムを自分の実装に置き換えられるようにする (D2)。置き換え方は、位置推定 (`WorldModel::setLocalization()`) とボールの捕捉の予測 (`WorldModel::setInterceptSimulator()`) に揃える。
 - 利用者に任せるのは、対応の決定だけにする (D3、S1)。選手の更新、生成、削除は `WorldModel` が行うので、利用者の照合に誤りがあっても、`WorldModel` の中は壊れない。
-- この計画で行うのは、分離と移植だけである。今まで動いていたものは、明らかな不具合を除いて変えずに移す (D9)。照合を呼ぶ時点も変えない (D11)。何も設定しない利用者から見た結果が変わるのは、2.4 の不具合 B1〜B10 の影響を受けていた場合だけである。
+- この計画で行うのは、分離と移植だけである。今まで動いていたものは、明らかな不具合を除いて変えずに移す (D9)。照合を呼ぶ時点も変えない (D11)。何も設定しない利用者から見た結果が変わるのは、2.4 の不具合 B1〜B11 の影響を受けていた場合と、S20 の場面だけである。
 - テスト、不具合の修正、視覚の切り出し、聴覚の切り出し、公開の順に進める。
 - PR は、すべての Phase の後に 1 つ作る。PR の前に `./bump-version.sh` で版を上げる (`docs/versioning.md`)。
 
@@ -963,3 +963,11 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 - `docs/todo.md` の元の項目 (選手の照合を `WorldModel` から分ける) にチェックを入れた。`setLocalization()` の使い方をコメントに書いたので、位置推定の既定の項目の記述も直した。
 - 確かめていないこと: macOS。fullstate を使う設定での実際の試合。
 - この後: 取り込みの準備 (`./bump-version.sh`、PR の案)。
+
+### 2027-01-02: 版を付けた
+
+- `develop` に新しいコミットはなかった (`2dce2f7` のまま)。`./bump-version.sh` で、この計画の版を `20270102.01` にした。`PlayerMatcher` と `setPlayerMatcher()` を使うプログラムが求める版は、この番号になる。
+- 版を変えた後に、手元で確かめた。CMake (GCC) で警告 0 件、CTest 42 件が通った。Autotools (GCC) で警告 0 件、`make check` 36 件、`make distcheck` 36 件、`test/check_config_macros.sh` が通った。CI の版の検査 (`test/check_version_bump.sh origin/develop`) も通った (ライブラリのファイルの変更は 14 個)。
+- この版の librcsc で、利用側の `develop` を Release でビルドした。helios-base (`08cd912`)、helios (`189915fa`)、soccerwindow2 (`eb8e5d2`) のどれも、ソースを変えずに警告 0 件でビルドできた (4.6)。
+- §1 の、結果が変わる場合の説明に、計画の後から決めた B11 と S20 を足した。
+- この後: PR を作り、`develop` に取り込む。

@@ -12,7 +12,7 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
-## Unreleased
+## 20270102.01
 
 - (2027-01-02) Added `rcsc::PlayerMatcher`, the abstract class of the algorithm that decides which player in the memory of `WorldModel` each seen or heard player is,
   and `WorldModel::setPlayerMatcher()`, which replaces the algorithm with yours.
