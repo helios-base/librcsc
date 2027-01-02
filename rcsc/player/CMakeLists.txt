@@ -16,6 +16,8 @@ add_library(rcsc_player OBJECT
   player_command.cpp
   player_agent.cpp
   player_config.cpp
+  player_matcher.cpp
+  player_matcher_default.cpp
   player_object.cpp
   player_state.cpp
   say_message_builder.cpp
@@ -52,6 +54,8 @@ install(FILES
   player_command.h
   player_agent.h
   player_config.h
+  player_matcher.h
+  player_matcher_default.h
   player_object.h
   player_predicate.h
   player_state.h
@@ -98,4 +102,12 @@ if(LIBRCSC_UNIT_TESTS)
   add_test(NAME run_test_world_model_players COMMAND run_test_world_model_players)
   librcsc_set_unit_test_environment(run_test_world_model_players)
   set_tests_properties(run_test_world_model_players PROPERTIES TIMEOUT 180)
+
+  # the pairs of the seen players and the remembered players decided by rcsc::PlayerMatcherDefault
+  # (docs/plan/2027-01-01-00_player-matcher.md 4.3)
+  add_executable(run_test_player_matcher test_player_matcher.cpp)
+  target_link_libraries(run_test_player_matcher PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_player_matcher COMMAND run_test_player_matcher)
+  librcsc_set_unit_test_environment(run_test_player_matcher)
+  set_tests_properties(run_test_player_matcher PROPERTIES TIMEOUT 180)
 endif()

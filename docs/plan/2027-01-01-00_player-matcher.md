@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 1 | 今の照合の結果を固定するテストを足す。ライブラリは変えない (§4.1、S10) | 4.1.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/187 |
 | 2 | 照合の周りの不具合 B1〜B10 を直す (§4.2、D5、D7、D10、D14、S9、S18、S19) | 4.2.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/188 |
-| 3 | 視覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.3、D1、D4、S1〜S8、S11、S12) | — | https://github.com/helios-base/librcsc/issues/189 |
+| 3 | 視覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.3、D1、D4、S1〜S8、S11、S12) | 4.3.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/189 |
 | 4 | 聴覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.4、D8、S14〜S17) | — | https://github.com/helios-base/librcsc/issues/190 |
 | 5 | `WorldModel::setPlayerMatcher()` を公開し、利用者の照合で差し替えられるようにする (§4.5、D2、D12、S3、S6) | — | https://github.com/helios-base/librcsc/issues/191 |
 
@@ -176,7 +176,7 @@
 | S8 | 2.3 の 4 つの癖は、そのまま残す (D9)。コードのコメントとテストで、残していることを示す | 一緒に直すと、「挙動が変わらない」ことを、前後の比較で確かめられなくなる |
 | S9 | B1〜B10 を、切り出しの前に直す。直し方は 4.2.1 に書く | B1、B4、B8 を残すと、正しい使い方の差し替えで、エージェントが止まったり、解放したメモリを読んだりする。B2 を直すと、切り出しの前後で、選手のすべての値を比べられる。B3 を直すと、`playerTypePtr()` が null でないことを、利用者に約束できる。B5 を直すと、所属不明のリストの選手が所属を持たないので、利用者への説明が簡単になる。B6 を直すと、状態を持つ照合が `id()` で選手を見分けられる |
 | S10 | 今の挙動を固定するテストを、ライブラリを変える前に足し、後の Phase では期待する値を変えない。位置推定には、決まった座標を返すテスト用の `Localization` を使う | 修正と切り出しの前後で同じテストが通ることが、挙動が変わらないことの根拠になる。不具合 B1〜B10 に関わる場面は、このテストに入れず、Phase 2 で別のケースとして足す。`LocalizationDefault` は、自分の位置の推定に乱数を使い、その値が GCC と Clang で違うので、期待する値に使えない |
-| S11 | すべての見えた選手の位置推定を先に済ませ、その後で照合する | 照合に全員を 1 回で渡すために要る。利用者の `Localization` が `localizePlayer()` の中で `teammateObjects()` などを読むと、今は処理の途中のリストが見え、分けた後は完全なリストが見える。`LocalizationDefault` と helios の `LocalizationPFilter` は読まない。リリースノートに書く |
+| S11 | すべての見えた選手の位置推定を先に済ませ、その後で照合する | 照合に全員を 1 回で渡すために要る。利用者の `Localization` が `localizePlayer()` の中で `teammateObjects()` などを読むと、今は処理の途中のリストが見え、分けた後は完全なリストが見える。`LocalizationDefault` と helios の `LocalizationPFilter` は読まない。リリースノートに書く。(2027-01-02、Phase 3) B3 のタイプの設定も、位置推定の後になった。fullstate で作った選手の `playerTypePtr()` は、次に行動を決めるまで、`localizePlayer()` の中では null のことがある (`playerTypePtr()` のコメントのとおり)。これもリリースノートに書く |
 | S12 | 見えた選手の所属は、`Localization::PlayerT::side_` に入れて渡す。`WorldModel` が、`localizePlayer()` の後に設定する | `side_` は今もあるが、ビルドされるコードには、使う所がない。新しい型が要らない。後に設定すれば、利用者の `Localization` が書いた値に影響されない |
 | S13 | 状態を持つ照合のための `reset()` は、設けない。聴覚の照合の差し替えも設けないとしていたが、2027-01-02 に、設けることに変えた (D8、S14〜S17) | `reset()` は、使う人がまだいない。既定の実装を持つ仮想関数は、後から足しても利用者は壊れない |
 | S14 | 聴覚の照合 (`matchHeard()`) にも、聞いた選手をまとめて渡し、視覚の照合と同じ `Assignment` で結果を受け取る。`WorldModel` は、ゴールキーパーとして聞いた敵、背番号で聞いた選手の順に、別々に呼ぶ | 1 人ずつ渡す形も作って比べた。コードの量はほぼ同じで、まとめて渡すほうが、聞いた選手の全員を見て決められ、視覚の照合と同じ書き方になる。2 つを 1 回にまとめないのは、結果が変わる場合があるためである (2.2) |
@@ -455,6 +455,7 @@ public:
 **照合の関数の決まり** (`player_matcher.h` のコメントに書く)
 
 - 呼ばれる時点と、1 サイクルに呼ばれる回数は、約束しない (S16)。状態を持つ照合は、呼ばれた回数ではなく `wm.time()` を使う。
+- 組になった選手の所属と背番号は、見えたものになる。見えなければ、記憶の選手のものを保つ。
 - 組にならなかった選手は、新しい選手になる。人数の制限で、すぐに消えることがある。
 - `PlayerObject::id()` は、`WorldModel` がその選手を持つ間は変わらず、別の選手に再び使われない (B6 の修正の後)。状態を持つ照合は、これで選手を見分けられる。
 - 記憶の選手のうち 2 人が、同じ背番号を持つことがある。
@@ -463,10 +464,36 @@ public:
 
 | 状態 | 値 |
 |---|---|
-| 使える | `self()` と `ball()` の位置・速度・向き (有効とは限らないので、`posValid()` などを確かめる。`matchHeard()` は、自分の位置が有効でないときも呼ばれる)、`time()`、`gameMode()`、`ourSide()`、`theirSide()`、`ourPlayerType()`、`theirPlayerType()`、`getState()` (前のサイクルまで) |
+| 使える | `self()` と `ball()` の `pos()` と `vel()`、`self()` の `body()`・`neck()`・`face()` (有効とは限らないので、`posValid()` などを確かめる。`matchHeard()` は、自分の位置が有効でないときも呼ばれる)、`time()`、`gameMode()`、`ourSide()`、`theirSide()`、`ourPlayerType()`、`theirPlayerType()`、`getState()` (前のサイクルまで) |
 | 選手にまだ反映されていないことがある | `audioMemory()` の聞いた情報。使うときは、`playerTime()` と `goalieTime()` を `wm.time()` と比べ、そのサイクルのものかどうかを確かめる |
-| 前に行動を決めたときの値が入っている | オフサイドラインなどの各ライン。選手とボールと自分の間の距離・向き (`distFromSelf()`、`distFromBall()` など) と `ballReachStep()`。`self()` の `isKickable()` と、捕球やタックルの確率。距離は、`pos()` から計算する |
-| 使わない | `teammates()`、`opponents()`、`allPlayers()`、`ourPlayer()`、`theirPlayer()`、ボールを蹴れる選手 (空のことも、前に決めたときの選手が入っていることもある。記憶の選手は `input.memory_` から読む)。`interceptTable()` (消えた選手へのポインタを持つことがある) |
+| 前に行動を決めたときの値が入っている | オフサイドラインなどの各ライン。選手とボールと自分の間の距離・向き (`distFromSelf()`、`distFromBall()`、`angleFromSelf()` など) と `ballReachStep()`。そのサイクルにボールが見えていないときの、`ball()` の `rpos()`。`self()` の `isKickable()` と、捕球やタックルの確率。距離と相対位置は、`pos()` から計算する |
+| 使わない | ほかの選手を返す関数と、探す関数。`teammates()`、`opponentsFromBall()`、`allPlayers()`、`ourPlayer()`、`getTheirGoalie()`、`getPlayers()`、`getOpponentNearestTo()`、ボールを蹴れる選手など (空のことも、前に決めたときの選手が入っていることもある。記憶の選手は `input.memory_` から読む)。`interceptTable()` (消えた選手へのポインタを持つことがある) |
+
+#### 4.3.2 実装 (2027-01-02)
+
+4.3.1 のとおりに切り出した。`world_model.cpp` は 5,835 行から 5,256 行になった。計画から決めたことと、確かめたことだけを書く。
+
+- 計画から決めたこと
+  - `removeOverflowPlayers()` は、元の処理をそのまま移し、デバッグ出力の関数名だけを変えた。
+  - `localizePlayer()` に失敗した選手のデバッグ出力は、5 か所に分かれていたものを 1 か所にまとめた。
+  - リストは、所属から `playerList()` で選ぶ。`ourSide()` が決まっていること (`init()` の後であること) を前提にする。`init()` の前は、切り出しの前も、行動を決めるときに配列の範囲の外へ書くので、使えない。
+  - `movable_distance()` は、距離が NaN のときも `IMPOSSIBLE` を返す。今の照合でも、NaN の選手はどの選手にも対応しない。
+  - 照合の関数の中で読める `WorldModel` の値の表 (4.3.1) を、実際の値を読んで確かめ、直した。そのサイクルにボールが見えていないときの `ball().rpos()` は、前に行動を決めたときの値である。`rposValid()` は true のままなので、それでは見分けられない。`getTheirGoalie()` などの、ほかの選手を探す関数も、使わない関数に入れた。
+  - S11 の違いをリリースノートに書くのは、計画のとおり Phase 5 とする。
+- `run_test_player_matcher` を足した。ケースは 10 個で、6.1 の M1〜M7 に当たる。
+- 確かめたこと (コンパイラは 4.1.2 と同じ)
+
+| 確かめたこと | 結果 |
+|---|---|
+| テスト | `run_test_world_model_players` の 43 個のケースは、変えずに通る。足した 10 個のケースも通る |
+| ビルド | CMake は GCC と Clang で警告 0 件、CTest が 42 件中 42 件。Autotools (GCC) も警告 0 件で、`make check` と `make distcheck` が 36 件中 36 件。2 つのヘッダはインストールされる。デバッグ出力を有効にしても、警告 0 件でビルドできる |
+| 乱数で作った試合の、切り出しの前後の比較 (6.2 の 2。32 種類の条件で、230,400 サイクル) | 選手のすべての値で、差 0 件 |
+| 実際の試合の再生の比較 (4.2.2 と同じ 121 のログ、74,125 回の決定) | 選手のすべての値、捕球の予測、蹴れる選手、ラインで、差 0 件 |
+| 切り出す前の 2 つの関数の写しとの比較 (乱数で作ったリスト 100,000 組、見えた選手 750,738 人) | 対応がすべて同じ |
+| 切り出したコードの条件を 1 か所ずつ変えた 85 種類の変更 | 82 種類を見つけた。残りの 3 つのうち 2 つは、既定の照合では結果が変わらない (記憶の選手を渡す順と、所属不明の新しい選手を入れる位置)。渡す順は、Phase 5 の U2 で確かめる。もう 1 つは、範囲の外の番号を 1 つだけ受け付けるもので、AddressSanitizer を付けると見つかる |
+| サニタイザ | AddressSanitizer と UndefinedBehaviorSanitizer の報告は 0 件 (2 つのテスト) |
+| `updateAfterSee()` の時間 (選手 21 人、20,000 サイクル) | 前が 63〜78 µs、後が 61〜80 µs で、差は見えない。1 回のメモリの確保は、4 回から 26 回に増えた |
+| doxygen | ライブラリの警告は 3 件減った |
 
 ### 4.4 Phase 4: 聴覚の照合の切り出し
 
@@ -689,10 +716,10 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 
 | # | Phase | 内容 |
 |---|---|---|
-| M1、M2 | 3 | `Assignment`: 範囲の外の番号、すでに組のある見えた選手、すでに組のある記憶の選手、味方と敵の組の 4 つで、組が変わらず、数が増える |
-| M3 | 3 | `assign_same_unum()` と `movable_distance()`。距離の上限 100 m のすぐ内側と外側を含む (Q3) |
-| M4〜M6 | 3 | 手で組んだ選手での `PlayerMatcherDefault::matchSeen()`: 動ける距離、見た位置と聞いた位置、等しい距離のうち、`WorldModel` を通すと作りにくいもの (無効な位置、カウントが 1000 など) |
-| M7 | 3 | 先に作った組を保つ |
+| M1、M2 | 3 | `Assignment`: 範囲の外の番号、すでに組のある見えた選手、すでに組のある記憶の選手、味方と敵の組の 4 つで、組が変わらず、数が増える (`testAssignment`、`testAssignmentOutOfRange`) |
+| M3 | 3 | `assign_same_unum()` と `movable_distance()`。距離の上限 100 m のすぐ内側と外側を含む (Q3) (`testSameUnum`、`testMovableDistance`、`testMovableDistanceOfPair`) |
+| M4〜M6 | 3 | 手で組んだ選手での `PlayerMatcherDefault::matchSeen()`: 動ける距離、見た位置と聞いた位置、等しい距離のうち、`WorldModel` を通すと作りにくいもの (無効な位置、カウントが 1000 など)。見えた選手を 1 人ずつ処理する順も含む (`testSeenHeardPosition`、`testInvalidPosition`、`testTie`、`testOrder`) |
+| M7 | 3 | 先に作った組を保つ (`testKeepPairs`) |
 | M8、M9 | 4 | 手で組んだ選手での `PlayerMatcherDefault::matchHeard()`: 背番号で聞いた選手と、ゴールキーパーとして聞いた敵 |
 | M10 | 4 | `matchHeard()` でも、先に作った組を保つ |
 | U1 | 5 | 自分の位置が有効でないときは、`matchSeen()` が呼ばれず、`matchHeard()` は呼ばれる (聴覚の照合は、今も自分の位置を確かめない)。fullstate の後は、どちらも呼ばれない。何も聞いていないときは、`matchHeard()` が呼ばれない |
@@ -735,7 +762,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 | 計画の作成 | `docs/plan/2027-01-01-00_player-matcher.md` (新規)、`docs/todo.md` |
 | 1 | `rcsc/player/test_world_model_players.cpp`、`rcsc/player/detail/test_player_scene.h` (ここまで新規)、`rcsc/player/CMakeLists.txt`、`rcsc/player/Makefile.am`、`docs/build.md` |
 | 2 | `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/test_world_model_players.cpp`、`RELEASE_NOTES.md`、`docs/todo.md` |
-| 3 | `rcsc/player/player_matcher.h`・`.cpp`、`rcsc/player/player_matcher_default.h`・`.cpp`、`rcsc/player/test_player_matcher.cpp` (ここまで新規)、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object_updater.h`・`.cpp` (削除)、`rcsc/player/CMakeLists.txt`、`rcsc/player/Makefile.am`、`docs/build.md` |
+| 3 | `rcsc/player/player_matcher.h`・`.cpp`、`rcsc/player/player_matcher_default.h`・`.cpp`、`rcsc/player/test_player_matcher.cpp` (ここまで新規)、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object_updater.h`・`.cpp` (削除)、`rcsc/player/CMakeLists.txt`、`rcsc/player/Makefile.am`、`docs/build.md`、`docs/todo.md` |
 | 4 | `rcsc/player/player_matcher.h`・`.cpp`、`rcsc/player/player_matcher_default.h`・`.cpp`、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/test_player_matcher.cpp` |
 | 5 | `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_matcher.h`、`rcsc/player/test_player_matcher.cpp`、`docs/build.md`、`RELEASE_NOTES.md`、`docs/todo.md` |
 | 取り込みの前 | `VERSION.txt`、`RELEASE_NOTES.md` (`./bump-version.sh`) |
@@ -851,3 +878,12 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 - B1〜B8 の確かめの記録で、修正を元へ戻した変更の数を 1 つ少なく数えていたので、直した (4.2.2 の表)。
 - 確かめていないこと: macOS。修正した形での実際の試合 (記録の再生だけを行った)。
 - この後: Phase 3 (視覚の照合の切り出し)。
+
+### 2027-01-02: Phase 3 を実装した
+
+- 視覚の照合を、挙動を変えずに `PlayerMatcherDefault` へ切り出し、2012 年の試作を消した。実装したことと確かめたことは、4.3.2 に書いた。切り出しの前後で、選手のすべての値に差はなかった。
+- 照合の関数の中で読める `WorldModel` の値の表 (4.3.1) を直した。計画の表では、`ball()` の向きと相対位置が、使える値に読めた。
+- S11 に、B3 のタイプの設定が位置推定の後になったことを書き足した。影響を受けるのは、fullstate の後に行動を決めず、`localizePlayer()` の中で記憶の選手のタイプを読む `Localization` だけで、調べた利用側にはない。
+- `docs/todo.md` の、喋った本人の位置の項目と、人数の制限の項目で、関数の名前を切り出した後のものに直した。
+- 確かめていないこと: macOS。切り出した形での実際の試合 (記録の再生だけを行った。Phase 5 で行う)。
+- この後: Phase 4 (聴覚の照合の切り出し)。初めに、3.3 のことを決める。

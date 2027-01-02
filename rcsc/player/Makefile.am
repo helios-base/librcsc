@@ -19,6 +19,8 @@ librcsc_player_la_SOURCES = \
 	player_command.cpp \
 	player_agent.cpp \
 	player_config.cpp \
+	player_matcher.cpp \
+	player_matcher_default.cpp \
 	player_object.cpp \
 	player_state.cpp \
 	say_message_builder.cpp \
@@ -54,6 +56,8 @@ librcsc_playerinclude_HEADERS = \
 	player_command.h \
 	player_agent.h \
 	player_config.h \
+	player_matcher.h \
+	player_matcher_default.h \
 	player_object.h \
 	player_predicate.h \
 	player_state.h \
@@ -85,7 +89,8 @@ TESTS = \
 	run_test_player_predicate \
 	run_test_debug_client \
 	run_test_player_agent \
-	run_test_world_model_players
+	run_test_world_model_players \
+	run_test_player_matcher
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -133,6 +138,25 @@ run_test_player_agent_LDADD = \
 run_test_player_predicate_SOURCES = test_player_predicate.cpp
 run_test_player_predicate_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
 run_test_player_predicate_LDADD = \
+	librcsc_player.la \
+	$(top_builddir)/rcsc/formation/librcsc_formation.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
+	$(top_builddir)/rcsc/clang/librcsc_clang.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)
+
+# the pairs of the seen players and the remembered players decided by rcsc::PlayerMatcherDefault
+# (docs/plan/2027-01-01-00_player-matcher.md 4.3).
+# librcsc.la is built after this directory. Link the convenience libraries used by WorldModel.
+run_test_player_matcher_SOURCES = test_player_matcher.cpp
+run_test_player_matcher_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_player_matcher_LDADD = \
 	librcsc_player.la \
 	$(top_builddir)/rcsc/formation/librcsc_formation.la \
 	$(top_builddir)/rcsc/common/librcsc_common.la \

@@ -38,6 +38,7 @@
 #include "action_effector.h"
 #include "intercept_simulator_self.h"
 #include "localization_default.h"
+#include "player_matcher_default.h"
 #include "body_sensor.h"
 #include "visual_sensor.h"
 #include "fullstate_sensor.h"
@@ -57,6 +58,8 @@
 #include <set>
 #include <algorithm>
 #include <limits>
+#include <utility>
+#include <vector>
 #include <cassert>
 #include <cmath>
 
@@ -316,6 +319,7 @@ const std::size_t WorldModel::MAX_RECORD = 30;
 WorldModel::WorldModel()
     : M_client_version( 8 ),
       M_localize(),
+      M_player_matcher( std::make_shared< PlayerMatcherDefault >() ),
       M_intercept_table(),
       M_audio_memory( std::make_shared< AudioMemory >() ),
       M_our_side( NEUTRAL ),
@@ -2747,52 +2751,30 @@ WorldModel::estimateBallVelByPosDiff( const VisualSensor & see,
 void
 WorldModel::localizePlayers( const VisualSensor & see )
 {
-#if 0
-    PlayerObjectUpdater updater;
-    if ( ! updater.localizePlayers( M_self, see, M_localize,
-                                    M_teammates, M_opponents, M_unknown_players ) )
-    {
-        return;
-    }
-#else
     if ( ! self().faceValid()
          || ! self().posValid() )
     {
         return;
     }
 
-    ////////////////////////////////////////////////////////////////
-    // update policy
-    //   for each (seen player objects)
-    //       if exist matched player in memory list
-    //           -> splice from memory to temporary
-    //       else
-    //           -> assign new data to temporary list
-    //   after loop, copy from temporary to memory again
-
-    // temporary data list
-    PlayerObject::List new_teammates;
-    PlayerObject::List new_opponents;
-    PlayerObject::List new_unknown_players;
-
-    const Vector2D MYPOS = self().pos();
-    const Vector2D MYVEL = self().vel();
-    const double MY_FACE = self().face().degree();
-    const double MY_FACE_ERR = self().faceError();
+    updateSeenPlayers( localizeSeenPlayers( see ) );
+    removeOverflowPlayers();
 
     //////////////////////////////////////////////////////////////////
-    // The type is used by the matching. It is null, if the player was created by
-    // fullstate and no decision was made after that.
-    for ( PlayerObject::List * players : { &M_teammates, &M_opponents, &M_unknown_players } )
-    {
-        for ( PlayerObject & p : *players )
-        {
-            if ( ! p.playerTypePtr() )
-            {
-                p.setPlayerType( Hetero_Default );
-            }
-        }
-    }
+    // ghost check is done in checkGhost()
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+std::vector< Localization::PlayerT >
+WorldModel::localizeSeenPlayers( const VisualSensor & see ) const
+{
+    struct SeenGroup {
+        const VisualSensor::PlayerCont & players_;
+        SideID side_;
+    };
 
     //////////////////////////////////////////////////////////////////
     // search order is very important !!
@@ -2802,205 +2784,174 @@ WorldModel::localizePlayers( const VisualSensor & see )
     // current version search order is
     //   [unum opp -> side opp -> unum mate -> side mate -> unknown]
 
-    // if matched, that player is removed from memory list
-    // and copy to temporary
+    // PlayerMatcher::SeenInput::seen_ has this order, and the new players are created in this order.
+    const SeenGroup groups[] = {
+        { see.opponents(), theirSide() },
+        { see.unknownOpponents(), theirSide() },
+        { see.teammates(), ourSide() },
+        { see.unknownTeammates(), ourSide() },
+        { see.unknownPlayers(), NEUTRAL },
+    };
 
-    //////////////////////////////////////////////////////////////////
-    // localize, matching and splice from memory list to temporary list
+    const Vector2D MYPOS = self().pos();
+    const Vector2D MYVEL = self().vel();
+    const double MY_FACE = self().face().degree();
+    const double MY_FACE_ERR = self().faceError();
+
+    std::vector< Localization::PlayerT > seen_players;
+
+    for ( const SeenGroup & group : groups )
+    {
+        for ( const VisualSensor::PlayerT & p : group.players_ )
+        {
+            Localization::PlayerT player;
+            if ( ! M_localize->localizePlayer( *this,
+                                               p,
+                                               MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
+                                               &player ) )
+            {
+#ifdef DEBUG_PRINT_PLAYER_UPDATE
+                dlog.addText( Logger::WORLD,
+                              __FILE__" (localizeSeenPlayers) failed %s %d",
+                              side_str( group.side_ ), p.unum_ );
+#endif
+                continue;
+            }
+
+            player.side_ = group.side_; // the value set by M_localize is not used
+            seen_players.push_back( player );
+        }
+    }
+
+    return seen_players;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::updateSeenPlayers( std::vector< Localization::PlayerT > seen_players )
+{
+    PlayerMatcher::SeenInput input;
+    input.our_side_ = ourSide();
+    input.seen_ = std::move( seen_players );
+
+    std::vector< PlayerObject::List::iterator > iterators; // the same order as input.memory_
+    collectMemoryPlayers( input.memory_, iterators );
 
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
     dlog.addText( Logger::WORLD,
-                  __FILE__" ========== (localizePlayers) ==========" );
+                  __FILE__" ========== (updateSeenPlayers) ==========" );
 #ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
     dlog.addText( Logger::WORLD,
                   "<<<<< old players start" );
-    for ( const PlayerObject & p : M_teammates )
+    for ( const PlayerMatcher::MemoryPlayer & m : input.memory_ )
     {
         dlog.addText( Logger::WORLD,
-                      "teammate %d (%.2f %.2f)", p.unum(), p.pos().x, p.pos().y );
-    }
-    for ( const PlayerObject & p : M_opponents )
-    {
-        dlog.addText( Logger::WORLD,
-                      "opponent %d (%.2f %.2f)", p.unum(), p.pos().x, p.pos().y );
-    }
-    for ( const PlayerObject & p : M_unknown_players )
-    {
-        dlog.addText( Logger::WORLD,
-                      "unknown %d (%.2f %.2f)", p.unum(), p.pos().x, p.pos().y );
+                      "%s %d (%.2f %.2f)",
+                      side_str( m.side_ ), m.player_->unum(), m.player_->pos().x, m.player_->pos().y );
     }
     dlog.addText( Logger::WORLD,
                   "<<<<< old players end" );
 #endif
 #endif
 
-    //
-    // opponent (side & unum)
-    //
-    for ( const VisualSensor::PlayerT & p : see.opponents() )
-    {
-        Localization::PlayerT player;
-        if ( ! M_localize->localizePlayer( *this,
-                                           p,
-                                           MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
-                                           &player ) )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          "(localizePlayers) failed opponent %d",
-                          player.unum_ );
-#endif
-            continue;
-        }
+    //////////////////////////////////////////////////////////////////
+    // matching
+    // The lists and the players are not changed until matchSeen() returns.
 
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      "(localizePlayers)"
-                      " opponent %d pos=(%.2f, %.2f) vel=(%.2f, %.2f)",
-                      player.unum_,
-                      player.pos_.x, player.pos_.y,
-                      player.vel_.x, player.vel_.y );
-#endif
-        // matching, splice or create
-        checkTeamPlayer( theirSide(),
-                         player,
-                         M_opponents,
-                         M_unknown_players,
-                         new_opponents );
+    PlayerMatcher::Assignment assignment( input );
+    {
+        // the matcher must exist until it returns, even if it is replaced during the call
+        const std::shared_ptr< PlayerMatcher > matcher = M_player_matcher;
+        matcher->matchSeen( *this, input, assignment );
     }
 
-    //
-    // unknown opponent (no uniform number)
-    //
-    for ( const VisualSensor::PlayerT & p : see.unknownOpponents() )
+    if ( 0 < assignment.rejectedCount() )
     {
-        Localization::PlayerT player;
-        if ( ! M_localize->localizePlayer( *this,
-                                           p,
-                                           MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
-                                           &player ) )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          "(localizePlayers) failed unknown opponent" );
-#endif
-            continue;
-        }
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      "(localizePlayers)"
-                      " unknown opponent pos=(%.2f, %.2f)",
-                      player.pos_.x, player.pos_.y );
-#endif
-        // matching, splice or create
-        checkTeamPlayer( theirSide(),
-                         player,
-                         M_opponents,
-                         M_unknown_players,
-                         new_opponents );
+        std::cerr << teamName() << " : " << self().unum() << ' '
+                  << time()
+                  << " ***ERROR*** (WorldModel::updateSeenPlayers) "
+                  << assignment.rejectedCount()
+                  << " illegal pair(s) assigned by the player matcher were ignored."
+                  << std::endl;
     }
 
-    //
-    // teammate (side & unum)
-    //
-    for ( const VisualSensor::PlayerT & p : see.teammates() )
+#ifdef DEBUG_PRINT_PLAYER_UPDATE
+    for ( std::size_t i = 0; i < input.seen_.size(); ++i )
     {
-        Localization::PlayerT player;
-        if ( ! M_localize->localizePlayer( *this,
-                                           p,
-                                           MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
-                                           &player ) )
+        const Localization::PlayerT & seen = input.seen_[i];
+        if ( assignment.isAssigned( i ) )
         {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
+            const PlayerMatcher::MemoryPlayer & m = input.memory_[assignment.memoryIndex( i )];
             dlog.addText( Logger::WORLD,
-                          __FILE__" (localizePlayers) failed teammate %d",
-                          player.unum_ );
-#endif
-            continue;
+                          "(updateSeenPlayers)"
+                          " >>> %s %d pos=(%.2f, %.2f) vel=(%.2f, %.2f)"
+                          " -> %s player %d %s (%.2f, %.2f)",
+                          side_str( seen.side_ ), seen.unum_,
+                          seen.pos_.x, seen.pos_.y,
+                          seen.vel_.x, seen.vel_.y,
+                          side_str( m.side_ ), m.player_->unum(),
+                          ( m.player_->goalie() ? "goalie" : "field" ),
+                          m.player_->pos().x, m.player_->pos().y );
         }
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      "(localizePlayers)"
-                      " teammate %d pos=(%.2f, %.2f) vel=(%.2f, %.2f)",
-                      player.unum_,
-                      player.pos_.x, player.pos_.y,
-                      player.vel_.x, player.vel_.y );
-#endif
-        // matching, splice or create
-        checkTeamPlayer( ourSide(),
-                         player,
-                         M_teammates,
-                         M_unknown_players,
-                         new_teammates );
+        else
+        {
+            dlog.addText( Logger::WORLD,
+                          "(updateSeenPlayers)"
+                          " XXX %s %d pos=(%.2f, %.2f) vel=(%.2f, %.2f)"
+                          " unmatch. generate new player",
+                          side_str( seen.side_ ), seen.unum_,
+                          seen.pos_.x, seen.pos_.y,
+                          seen.vel_.x, seen.vel_.y );
+        }
     }
+#endif
 
-    //
-    // unknown teammate (no uniform number)
-    //
-    for ( const VisualSensor::PlayerT & p : see.unknownTeammates() )
+    //////////////////////////////////////////////////////////////////
+    // update policy
+    //   for each (seen player objects)
+    //       if exist matched player in memory list
+    //           -> update, and splice from memory to temporary
+    //       else
+    //           -> create new player in temporary list
+    //   after loop, splice from temporary to memory again
+
+    // The elements of the lists must not be copied, because the other members can have the pointers to them.
+
+    // temporary data list
+    PlayerObject::List new_teammates;
+    PlayerObject::List new_opponents;
+    PlayerObject::List new_unknown_players;
+
+    for ( std::size_t i = 0; i < input.seen_.size(); ++i )
     {
-        Localization::PlayerT player;
-        if ( ! M_localize->localizePlayer( *this,
-                                           p,
-                                           MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
-                                           &player ) )
+        const Localization::PlayerT & seen = input.seen_[i];
+        const std::size_t memory_index = assignment.memoryIndex( i );
+
+        // if the side is not seen, the side of the matched player is used
+        const SideID side = ( seen.side_ == NEUTRAL
+                              && assignment.isAssigned( i )
+                              ? input.memory_[memory_index].side_
+                              : seen.side_ );
+        PlayerObject::List & new_players = ( side == ourSide()
+                                             ? new_teammates
+                                             : side == theirSide()
+                                             ? new_opponents
+                                             : new_unknown_players );
+
+        if ( assignment.isAssigned( i ) )
         {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          "(localizePlayers) failed uunknown teammate" );
-#endif
-            continue;
+            iterators[memory_index]->updateBySee( side, seen );
+            new_players.splice( new_players.end(),
+                                playerList( input.memory_[memory_index].side_ ),
+                                iterators[memory_index] );
         }
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      "(localizePlayers)"
-                      " unknown teammate pos=(%.2f, %.2f)",
-                      player.pos_.x, player.pos_.y );
-#endif
-        // matching, splice or create
-        checkTeamPlayer( ourSide(),
-                         player,
-                         M_teammates,
-                         M_unknown_players,
-                         new_teammates );
-    }
-
-    //
-    // unknown player
-    //
-    for ( const VisualSensor::PlayerT & p : see.unknownPlayers() )
-    {
-        Localization::PlayerT player;
-        // localize
-        if ( ! M_localize->localizePlayer( *this,
-                                           p,
-                                           MY_FACE, MY_FACE_ERR, MYPOS, MYVEL,
-                                           &player ) )
+        else
         {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-            dlog.addText( Logger::WORLD,
-                          __FILE__" (localizePlayers) failed unknown player" );
-#endif
-            continue;
+            new_players.emplace_back( side, seen );
         }
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        dlog.addText( Logger::WORLD,
-                      "(localizePlayers)"
-                      " unknown player: pos=(%.2f, %.2f)",
-                      player.pos_.x, player.pos_.y );
-#endif
-        // matching, splice or create
-        checkUnknownPlayer( player,
-                            M_teammates,
-                            M_opponents,
-                            M_unknown_players,
-                            new_teammates,
-                            new_opponents,
-                            new_unknown_players );
     }
 
     //////////////////////////////////////////////////////////////////
@@ -3012,8 +2963,57 @@ WorldModel::localizePlayers( const VisualSensor & see )
                         new_opponents );
     M_unknown_players.splice( M_unknown_players.end(),
                               new_unknown_players );
-#endif
+}
 
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+PlayerObject::List &
+WorldModel::playerList( const SideID side )
+{
+    return ( side == ourSide()
+             ? M_teammates
+             : side == theirSide()
+             ? M_opponents
+             : M_unknown_players );
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::collectMemoryPlayers( std::vector< PlayerMatcher::MemoryPlayer > & memory,
+                                  std::vector< PlayerObject::List::iterator > & iterators )
+{
+    for ( const SideID side : { ourSide(), theirSide(), NEUTRAL } )
+    {
+        PlayerObject::List & players = playerList( side );
+        for ( PlayerObject::List::iterator it = players.begin(), end = players.end();
+              it != end;
+              ++it )
+        {
+            // The type is used by the matching. It is null, if the player was created by
+            // fullstate and no decision was made after that.
+            if ( ! it->playerTypePtr() )
+            {
+                it->setPlayerType( Hetero_Default );
+            }
+
+            memory.push_back( { side, &( *it ) } );
+            iterators.push_back( it );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::removeOverflowPlayers()
+{
     //////////////////////////////////////////////////////////////////
     // create team member pointer vector for sort
 
@@ -3054,7 +3054,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         // reset least confidence value player
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
-                      __FILE__" (localizePlayers)"
+                      __FILE__" (removeOverflowPlayers)"
                       " erase overflow teammate, %d pos=(%.2f, %.2f)",
                       all_teammates_ptr.back()->unum(),
                       all_teammates_ptr.back()->pos().x,
@@ -3072,7 +3072,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
         // reset least confidence value player
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
-                      __FILE__" (localizePlayers)"
+                      __FILE__" (removeOverflowPlayers)"
                       " erase overflow opponent, %d pos=(%.2f, %.2f)",
                       all_opponents_ptr.back()->unum(),
                       all_opponents_ptr.back()->pos().x,
@@ -3091,7 +3091,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
     {
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,
-                      __FILE__" (localizePlayers)"
+                      __FILE__" (removeOverflowPlayers)"
                       " erase over flow unknown player, pos=(%.2f, %.2f)",
                       M_unknown_players.back().pos().x,
                       M_unknown_players.back().pos().y );
@@ -3120,585 +3120,6 @@ WorldModel::localizePlayers( const VisualSensor & see )
     //////////////////////////////////////////////////////////////////
     // it is not necessary to check the all unknown list
     // because invalid unknown player is already removed.
-
-
-    //////////////////////////////////////////////////////////////////
-    // ghost check is done in checkGhost()
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-void
-WorldModel::checkTeamPlayer( const SideID side,
-                             const Localization::PlayerT & player,
-                             PlayerObject::List & old_known_players,
-                             PlayerObject::List & old_unknown_players,
-                             PlayerObject::List & new_known_players )
-{
-    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
-    //  if matched player is found, that player is removed from old list
-    //  and updated data is splice to new container
-    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
-
-    //////////////////////////////////////////////////////////////////
-    // pre check
-    // unum is seen -> search the player that has the same uniform number
-    if ( player.unum_ != Unum_Unknown )
-    {
-        // search from old unum known players
-        for ( PlayerObject::List::iterator it = old_known_players.begin(), end = old_known_players.end();
-              it != end;
-              ++it )
-        {
-            if ( it->unum() == player.unum_ )
-            {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-                dlog.addText( Logger::WORLD,
-                              "(checkTeamPlayer)"
-                              " >>> matched!"
-                              " unum = %d pos =(%.1f %.1f)",
-                              player.unum_, player.pos_.x, player.pos_.y );
-#endif
-                it->updateBySee( side, player );
-                new_known_players.splice( new_known_players.end(),
-                                          old_known_players,
-                                          it );
-                return; // success!!
-            }
-        }
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // find nearest player
-
-    const double dash_noise = 1.0 + ServerParam::i().playerRand();
-    const double self_error = 0.5 * 2.0;
-
-    double min_team_dist = 10.0 * 10.0;
-    double min_unknown_dist = 10.0 * 10.0;
-
-    PlayerObject::List::iterator candidate_team = old_known_players.end();
-    PlayerObject::List::iterator candidate_unknown = old_unknown_players.end();
-
-    //////////////////////////////////////////////////////////////////
-    // search from old same team players
-    for ( PlayerObject::List::iterator it = old_known_players.begin(), end = old_known_players.end();
-          it != end;
-          ++it )
-    {
-        if ( player.unum_ != Unum_Unknown
-             && it->unum() != Unum_Unknown
-             && it->unum() != player.unum_ )
-        {
-            // unum is seen
-            // and it does not match with old player's unum.
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          __FILE__" (checkTeamPlayer)"
-                          "___ known player: unum is not match."
-                          " seen unum = %d, old_unum = %d",
-                          player.unum_, it->unum() );
-#endif
-            continue;
-        }
-
-        int count = it->seenPosCount();
-        Vector2D old_pos = it->seenPos();
-        double heard_error = 0.0;
-        if ( it->heardPosCount() < it->seenPosCount() )
-        {
-            count = it->heardPosCount();
-            old_pos = it->heardPos();
-            heard_error = 2.0;
-        }
-
-        const double d = player.pos_.dist( old_pos );
-
-        if ( d > ( it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                   + heard_error
-                   + self_error
-                   + player.dist_error_ * 2.0 ) )
-        {
-            // TODO: inertia movement should be considered.
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkTeamPlayer)"
-                          "___ known player: dist over."
-                          " dist=%.2f > buf=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                          + heard_error
-                          + self_error
-                          + player.dist_error_ * 2.0,
-                          player.pos_.x, player.pos_.y,
-                          it->pos().x, it->pos().y );
-#endif
-            continue;
-        }
-
-        if ( d < min_team_dist )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkTeamPlayer)"
-                          "___ known player: update."
-                          " dist=%.2f < min_team_dist=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          min_team_dist,
-                          player.pos_.x, player.pos_.y,
-                          it->pos().x, it->pos().y );
-#endif
-            min_team_dist = d;
-            candidate_team = it;
-        }
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // search from unknown players
-    for ( PlayerObject::List::iterator it = old_unknown_players.begin(),
-              end = old_unknown_players.end();
-          it != end;
-          ++it )
-    {
-        int count = it->seenPosCount();
-        Vector2D old_pos = it->seenPos();
-        double heard_error = 0.0;
-        if ( it->heardPosCount() < it->seenPosCount() )
-        {
-            count = it->heardPosCount();
-            old_pos = it->heardPos();
-            heard_error = 2.0;
-        }
-
-        const double d = player.pos_.dist( old_pos );
-
-        if ( d > ( it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                   + heard_error
-                   + self_error
-                   + player.dist_error_ * 2.0 ) )
-        {
-            // TODO: inertia movement should be considered.
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkTeamPlayer)"
-                          "__ unknown player: dist over. "
-                          "dist=%.2f > buf=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                          + heard_error
-                          + self_error
-                          + player.dist_error_ * 2.0,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            continue;
-        }
-
-        if ( d < min_unknown_dist )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkTeamPlayer)"
-                          "__ unknown player: update. "
-                          " dist=%.2f < min_unknown_dist=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          min_unknown_dist,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            min_unknown_dist = d;
-            candidate_unknown = it;
-        }
-    }
-
-    PlayerObject::List::iterator candidate = old_unknown_players.end();
-    PlayerObject::List * target_list = nullptr;
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-    double min_dist = 1000.0;
-#endif
-
-    if ( candidate_team != old_known_players.end()
-         && min_team_dist < min_unknown_dist )
-    {
-        candidate = candidate_team;
-        target_list = &old_known_players;
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        min_dist = min_team_dist;
-        dlog.addText( Logger::WORLD,
-                      "(checkTeamPlayer)"
-                      ">>> %d (%.1f %.1f)"
-                      " -> %s player %d %s (%.2f, %.2f) dist=%.2f",
-                      player.unum_,
-                      player.pos_.x, player.pos_.y,
-                      side_str( candidate->side() ),
-                      candidate->unum(),
-                      ( candidate->goalie() ? "goalie" : "field" ),
-                      candidate->pos().x, candidate->pos().y,
-                      min_dist );
-#endif
-    }
-
-    if ( candidate_unknown != old_unknown_players.end()
-         && min_unknown_dist < min_team_dist )
-    {
-        candidate = candidate_unknown;
-        target_list = &old_unknown_players;
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        min_dist = min_unknown_dist;
-        dlog.addText( Logger::WORLD,
-                      "(checkTeamPlayer)"
-                      ">>> %d (%.1f %.1f)"
-                      " -> unknown player (%.2f, %.2f) dist=%.2f",
-                      player.unum_,
-                      player.pos_.x, player.pos_.y,
-                      candidate->pos().x, candidate->pos().y,
-                      min_dist );
-#endif
-    }
-
-    if ( candidate != old_unknown_players.end()
-         && target_list )
-    {
-        // update & splice to new list
-        candidate->updateBySee( side, player );
-
-        new_known_players.splice( new_known_players.end(),
-                                  *target_list,
-                                  candidate );
-        return;
-    }
-
-    //
-    // not found -> generate new player
-    //
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-    dlog.addText( Logger::WORLD,
-                  "(checkTeamPlayer)"
-                  " XXX unmatch. min_dist= %.2f"
-                  " generate new known player pos=(%.2f, %.2f)",
-                  min_dist,
-                  player.pos_.x, player.pos_.y );
-#endif
-
-    new_known_players.emplace_back( side, player );
-}
-
-/*-------------------------------------------------------------------*/
-/*!
-
- */
-void
-WorldModel::checkUnknownPlayer( const Localization::PlayerT & player,
-                                PlayerObject::List & old_teammates,
-                                PlayerObject::List & old_opponents,
-                                PlayerObject::List & old_unknown_players,
-                                PlayerObject::List & new_teammates,
-                                PlayerObject::List & new_opponents,
-                                PlayerObject::List & new_unknown_players )
-{
-    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
-    //  if matched player is found, that player is removed from old list
-    //  and updated data is splice to new container
-    // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! //
-
-    // matching start
-    // search the nearest player
-
-    double min_opponent_dist = 100.0;
-    double min_teammate_dist = 100.0;
-    double min_unknown_dist = 100.0;
-
-    PlayerObject::List::iterator candidate_opponent = old_opponents.end();
-    PlayerObject::List::iterator candidate_teammate = old_teammates.end();
-    PlayerObject::List::iterator candidate_unknown = old_unknown_players.end();
-
-    const double dash_noise = 1.0 + ServerParam::i().playerRand();
-    const double self_error = 0.5 * 2.0;
-
-    //////////////////////////////////////////////////////////////////
-    // search from old opponents
-    for ( PlayerObject::List::iterator it = old_opponents.begin(), end = old_opponents.end();
-          it != end;
-          ++it )
-    {
-        int count = it->seenPosCount();
-        Vector2D old_pos = it->seenPos();
-        double heard_error = 0.0;
-        if ( it->heardPosCount() < it->seenPosCount() )
-        {
-            count = it->heardPosCount();
-            old_pos = it->heardPos();
-            heard_error = 2.0;
-        }
-
-        const double d = player.pos_.dist( old_pos );
-
-        if ( d > ( it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                   + heard_error
-                   + self_error
-                   + player.dist_error_ * 2.0 ) )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ opp %d: dist over."
-                          " dist=%.2f > buf=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          it->unum(),
-                          d,
-                          it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                          + heard_error
-                          + self_error
-                          + player.dist_error_ * 2.0,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            continue;
-        }
-
-        if ( d < min_opponent_dist )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ opp player: update."
-                          " dist=%.2f < min_opp_dist=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          min_opponent_dist,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            min_opponent_dist = d;
-            candidate_opponent = it;
-        }
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // search from old teammates
-    for ( PlayerObject::List::iterator it = old_teammates.begin(), end = old_teammates.end();
-          it != end;
-          ++it )
-    {
-        int count = it->seenPosCount();
-        Vector2D old_pos = it->seenPos();
-        double heard_error = 0.0;
-        if ( it->heardPosCount() <= it->seenPosCount() )
-        {
-            count = it->heardPosCount();
-            old_pos = it->heardPos();
-            heard_error = 2.0;
-        }
-
-        const double d = player.pos_.dist( old_pos );
-
-        if ( d > ( it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                   + heard_error
-                   + self_error
-                   + player.dist_error_ * 2.0 ) )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ our %d: dist over."
-                          " dist=%.2f > buf=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          it->unum(),
-                          d,
-                          it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                          + heard_error
-                          + self_error
-                          + player.dist_error_ * 2.0,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            continue;
-        }
-
-        if ( d < min_teammate_dist )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ our player: update."
-                          " dist=%.2f < min_our_dist=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          min_teammate_dist,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            min_teammate_dist = d;
-            candidate_teammate = it;
-        }
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // search from old unknown players
-    for ( PlayerObject::List::iterator it = old_unknown_players.begin(), end = old_unknown_players.end();
-          it != end;
-          ++it )
-    {
-        int count = it->seenPosCount();
-        Vector2D old_pos = it->seenPos();
-        double heard_error = 0.0;
-        if ( it->heardPosCount() < it->seenPosCount() )
-        {
-            count = it->heardPosCount();
-            old_pos = it->heardPos();
-            heard_error = 2.0;
-        }
-
-        const double d = player.pos_.dist( old_pos );
-
-        if ( d > ( it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                   + heard_error
-                   + self_error
-                   + player.dist_error_ * 2.0 ) )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ unknown player: dist over."
-                          " dist=%.2f > buf=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          it->playerTypePtr()->realSpeedMax() * dash_noise * count
-                          + heard_error
-                          + self_error
-                          + player.dist_error_ * 2.0,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            continue;
-        }
-
-        if ( d < min_unknown_dist )
-        {
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-            dlog.addText( Logger::WORLD,
-                          "(checkUnknownPlayer)"
-                          "__ unknown player: update."
-                          " dist=%.2f < min_unknown_dist=%.2f"
-                          " seen_pos(%.1f %.1f) old_pos(%.1f %.1f)",
-                          d,
-                          min_unknown_dist,
-                          player.pos_.x, player.pos_.y,
-                          old_pos.x, old_pos.y );
-#endif
-            min_unknown_dist = d;
-            candidate_unknown = it;
-        }
-    }
-
-    PlayerObject::List::iterator candidate = old_unknown_players.end();;
-    PlayerObject::List * new_list = nullptr;
-    PlayerObject::List * old_list = nullptr;
-    SideID side = NEUTRAL;
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-    double min_dist = 1000.0;
-#endif
-
-    if ( candidate_teammate != old_teammates.end()
-         && min_teammate_dist < min_opponent_dist
-         && min_teammate_dist < min_unknown_dist )
-    {
-        candidate = candidate_teammate;
-        new_list = &new_teammates;
-        old_list = &old_teammates;
-        side = ourSide();
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        min_dist = min_teammate_dist;
-        dlog.addText( Logger::WORLD,
-                      "(checkUnknownPlayer)"
-                      ">>> (%.1f %.1f) -> teammate %d (%.1f %.1f) dist=%.2f",
-                      player.pos_.x, player.pos_.y,
-                      candidate->unum(),
-                      candidate->pos().x, candidate->pos().y,
-                      min_dist );
-#endif
-    }
-
-    if ( candidate_opponent != old_opponents.end()
-         //&& min_opponent_dist * 0.5 - 3.0 < min_teammate_dist
-         && min_opponent_dist < min_teammate_dist
-         && min_opponent_dist < min_unknown_dist )
-    {
-        candidate = candidate_opponent;
-        new_list = &new_opponents;
-        old_list = &old_opponents;
-        side = theirSide();
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE
-        min_dist = min_opponent_dist;
-        dlog.addText( Logger::WORLD,
-                      "(checkUnknownPlayer)"
-                      ">>> (%.1f %.1f) -> opponent %d (%.1f %.1f) dist=%.2f",
-                      player.pos_.x, player.pos_.y,
-                      candidate->unum(),
-                      candidate->pos().x, candidate->pos().y,
-                      min_dist );
-#endif
-    }
-
-    if ( candidate_unknown != old_unknown_players.end()
-         //&& min_unknown_dist * 0.5 - 3.0 < min_teammate_dist
-         && min_unknown_dist < min_teammate_dist
-         && min_unknown_dist < min_opponent_dist )
-    {
-        candidate = candidate_unknown;
-        new_list = &new_unknown_players;
-        old_list = &old_unknown_players;
-        side = NEUTRAL;
-
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-        min_dist = min_unknown_dist;
-        dlog.addText( Logger::WORLD,
-                      "(checkUnknownPlayer)"
-                      ">>> (%.1f %.1f) -> unknown (%.1f %.1f) dist=%.2f",
-                      player.pos_.x, player.pos_.y,
-                      candidate->pos().x, candidate->pos().y,
-                      min_dist );
-#endif
-    }
-
-
-    //////////////////////////////////////////////////////////////////
-    // check player movable radius
-    if ( candidate != old_unknown_players.end()
-         && new_list
-         && old_list )
-    {
-        // update & splice to new list
-        candidate->updateBySee( side, player );
-        new_list->splice( new_list->end(),
-                          *old_list,
-                          candidate );
-        return;
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // generate new player
-#ifdef DEBUG_PRINT_PLAYER_UPDATE_DETAIL
-    dlog.addText( Logger::WORLD,
-                  "(checkUnknownPlayer)"
-                  " XXX unmatch. dist_error=%f"
-                  " generate new unknown player. pos=(%.2f, %.2f)",
-                  player.dist_error_,
-                  player.pos_.x, player.pos_.y );
-#endif
-
-    new_unknown_players.emplace_back( NEUTRAL, player );
 }
 
 /*-------------------------------------------------------------------*/

@@ -35,6 +35,7 @@
 #include <rcsc/player/self_object.h>
 #include <rcsc/player/ball_object.h>
 #include <rcsc/player/player_object.h>
+#include <rcsc/player/player_matcher.h>
 #include <rcsc/player/view_area.h>
 #include <rcsc/player/view_grid_map.h>
 #include <rcsc/player/intercept_table.h>
@@ -50,6 +51,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace rcsc {
 
@@ -57,7 +59,7 @@ class AudioMemory;
 class ActionEffector;
 class BodySensor;
 class FullstateSensor;
-class InterceptSimualtorSelf;
+class InterceptSimulatorSelf;
 class Localization;
 class PlayerPredicate;
 class PlayerType;
@@ -84,6 +86,7 @@ private:
     double M_client_version;
 
     std::shared_ptr< Localization > M_localize; //!< localization module
+    std::shared_ptr< PlayerMatcher > M_player_matcher; //!< matching between the seen players and the remembered players. never null
     InterceptTable M_intercept_table; //!< interception info table
     std::shared_ptr< AudioMemory > M_audio_memory; //!< heard message holder
     PenaltyKickState M_penalty_kick_state; //!< penalty kick mode status
@@ -505,43 +508,44 @@ private:
                                    int & vel_count );
 
     /*!
-      \brief players localization
+      \brief update the players by the seen players. localizeSeenPlayers(), updateSeenPlayers(), and
+      removeOverflowPlayers() are called. nothing is done if the position or the face angle of self is not valid.
       \param see analyzed see info
-      \param current current game time
     */
     void localizePlayers( const VisualSensor & see );
 
     /*!
-      \brief check player that has team info
-      \param side seen side info
-      \param player localized info
-      \param old_known_players old team known players
-      \param old_unknown_players previous unknown players
-      \param new_known_players new team known players
+      \brief localize the seen players
+      \param see analyzed see info
+      \return localized players in the order of PlayerMatcher::SeenInput::seen_. side_ is the seen side, or NEUTRAL.
     */
-    void checkTeamPlayer( const SideID side,
-                          const Localization::PlayerT & player,
-                          PlayerObject::List & old_known_players,
-                          PlayerObject::List & old_unknown_players,
-                          PlayerObject::List & new_known_players );
+    std::vector< Localization::PlayerT > localizeSeenPlayers( const VisualSensor & see ) const;
 
     /*!
-      \brief check player that has no identifier. matching to unknown players
-      \param player localized info
-      \param old_teammates previous seen teammates
-      \param old_opponents previous seen opponents
-      \param old_unknown_players previous seen unknown player
-      \param new_teammates current seen teammates
-      \param new_opponents current seen opponents
-      \param new_unknown_players current seen unknown players
+      \brief match the seen players to the remembered players by M_player_matcher, and update or create the player objects
+      \param seen_players localized players
     */
-    void checkUnknownPlayer( const Localization::PlayerT & player,
-                             PlayerObject::List & old_teammates,
-                             PlayerObject::List & old_opponent,
-                             PlayerObject::List & old_unknown_players,
-                             PlayerObject::List & new_teammates,
-                             PlayerObject::List & new_opponents,
-                             PlayerObject::List & new_unknown_players );
+    void updateSeenPlayers( std::vector< Localization::PlayerT > seen_players );
+
+    /*!
+      \brief remove the players of low accuracy if there are too many players
+    */
+    void removeOverflowPlayers();
+
+    /*!
+      \brief get the list of the remembered players
+      \param side our side, their side, or NEUTRAL
+      \return reference to the list of the teammates, the opponents, or the players of the unknown team
+    */
+    PlayerObject::List & playerList( const SideID side );
+
+    /*!
+      \brief collect all the remembered players for M_player_matcher. the default type is set to the player that has no type.
+      \param memory variable to store the players: the teammates, the opponents, and the players of the unknown team
+      \param iterators variable to store the iterators of the lists in the same order
+    */
+    void collectMemoryPlayers( std::vector< PlayerMatcher::MemoryPlayer > & memory,
+                               std::vector< PlayerObject::List::iterator > & iterators );
 
     /*!
       \brief set collision effect with ball
