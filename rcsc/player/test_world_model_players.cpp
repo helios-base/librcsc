@@ -136,6 +136,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testSeenVelCount );
     CPPUNIT_TEST( testLostKickableByFullstate );
     CPPUNIT_TEST( testUnregisteredType );
+    CPPUNIT_TEST( testNewPlayerVelocity );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1447,6 +1448,32 @@ public:
               player.setPlayerType( id );
               CPPUNIT_ASSERT( player.playerTypePtr() );
               CPPUNIT_ASSERT_EQUAL( id == 99 ? static_cast< int >( rcsc::Hetero_Default ) : id, player.playerTypePtr()->id() );
+          }
+      }
+
+    // B10: seenVel() and seenVelCount() were not set by the first observation of the player
+    void testNewPlayerVelocity()
+      {
+          rcsc::Localization::PlayerT seen;
+          seen.pos_ = seen.rpos_ = Vector2D( 20.0, 0.0 );
+
+          PlayerObject not_seen( rcsc::RIGHT, seen );
+          CPPUNIT_ASSERT_EQUAL( 1000, not_seen.seenVelCount() );
+          CPPUNIT_ASSERT_EQUAL( 1000, not_seen.velCount() );
+
+          seen.vel_.assign( 0.5, -0.25 );
+          PlayerObject player( rcsc::RIGHT, seen );
+          not_seen.updateBySee( rcsc::RIGHT, seen ); // now seen
+          for ( PlayerObject * p : { &player, &not_seen } ) // the same values as those of the known player
+          {
+              for ( int i = 0; i <= 2; ++i )
+              {
+                  CPPUNIT_ASSERT_EQUAL( 0.5, p->seenVel().x );
+                  CPPUNIT_ASSERT_EQUAL( -0.25, p->seenVel().y );
+                  CPPUNIT_ASSERT_EQUAL( i, p->seenVelCount() );
+                  CPPUNIT_ASSERT_EQUAL( i, p->velCount() );
+                  p->update();
+              }
           }
       }
 };

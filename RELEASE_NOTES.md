@@ -35,6 +35,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
   or another player was regarded as the kickable player. `kickableOpponent()` now returns null after such a message.
 - (2027-01-02) Fixed `AbstractPlayerObject::setPlayerType()`: if the type was not registered in `PlayerTypeSet`, `playerTypePtr()` became null, and the program could crash at the decision.
   The default type is now used for such a player.
+- (2027-01-02) Fixed `PlayerObject` made from a seen player: when the velocity was seen, `seenVel()` stayed (0, 0) and `seenVelCount()` stayed 1000. They are now the seen velocity and 0.
+  As a result, if such a player is seen again and its velocity is not known, the interception prediction uses the velocity seen before, as it does for the other players.
 
 ## 20270101.03
 

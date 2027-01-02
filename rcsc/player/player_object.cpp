@@ -82,6 +82,8 @@ PlayerObject::PlayerObject( const SideID side,
     {
         M_vel = p.vel_;
         M_vel_count = 0;
+        M_seen_vel = p.vel_;
+        M_seen_vel_count = 0;
     }
 
     if ( p.hasAngle() )
