@@ -1278,6 +1278,8 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
                   "*************** updateAfterFullstate ***************" );
 
     M_unknown_players.clear(); // clear unkown players
+    // This must be done before new players are created, because they can have the same address as the removed players.
+    clearRemovedKickablePlayers();
 
     // update teammates
     for ( const FullstateSensor::PlayerT & fp : fullstate.ourPlayers() )

@@ -23,7 +23,7 @@
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
 | 1 | 今の照合の結果を固定するテストを足す。ライブラリは変えない (§4.1、S10) | 4.1.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/187 |
-| 2 | 照合の周りの不具合 B1〜B8 を直す (§4.2、D5、D7、D10、S9、S18) | — | https://github.com/helios-base/librcsc/issues/188 |
+| 2 | 照合の周りの不具合 B1〜B8 を直す (§4.2、D5、D7、D10、S9、S18) | 4.2.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/188 |
 | 3 | 視覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.3、D1、D4、S1〜S8、S11、S12) | — | https://github.com/helios-base/librcsc/issues/189 |
 | 4 | 聴覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.4、D8、S14〜S17) | — | https://github.com/helios-base/librcsc/issues/190 |
 | 5 | `WorldModel::setPlayerMatcher()` を公開し、利用者の照合で差し替えられるようにする (§4.5、D2、D12、S3、S6) | — | https://github.com/helios-base/librcsc/issues/191 |
@@ -268,6 +268,19 @@ B1〜B8 を、1 つずつ別のコミットで直す。それぞれ、直した�
 - B5: `testHeardGoalieOfUnknownPlayers` では、知っているゴールキーパー、背番号のない敵、所属不明の選手、新しい選手の 4 つの場合に、そのサイクルに変わったタイプで、ボールを蹴れる選手が決まることも確かめる。敵のリストへ移した選手は、背番号の推定 (`estimateUnknownPlayerUnum()`) の対象になる。推定は、ゴールキーパーに背番号を付けるときに `goalie()` を false に戻すことがあり、次にゴールキーパーとして聞くと、同じ場所に 2 人目の敵ができる。聴覚で新しく作ったゴールキーパーでは前から起きるもので、条件が狭いので、変えずに `docs/todo.md` に記録した。
 - B6: 番号は、`PlayerObject` の private の静的関数 `next_id()` で作る。`id()` のコメントに、選手が `WorldModel` にいる間は変わらず、別の選手に使い回されないことを書いた。
 - B7: 初めて見えた選手は、速度が見えても、`seenVel()` が (0, 0)、`seenVelCount()` が 1000 のままである (`PlayerObject` のコンストラクタが設定しない)。B7 とは別に前からあるもので、変えずに `docs/todo.md` に記録した。
+- B8: `testLostKickableByFullstate` では、新しい選手が敵の場合と味方の場合を確かめる。
+
+8 つをすべて直した後に、次のことを確かめた (コンパイラは 4.1.2 と同じ)。
+
+| 確かめたこと | 結果 |
+|---|---|
+| テスト | Phase 1 の 33 個のケースは、期待する値を変えずに通る。足した 8 個のケースは、直す前のライブラリではすべて失敗し、直した後に通る |
+| ビルド | CMake は GCC と Clang で警告 0 件、CTest が 41 件中 41 件。Autotools (GCC) も警告 0 件で、`make check` と `make distcheck` が 35 件中 35 件。1 つずつ直した 8 つの段階のそれぞれでも、GCC で警告 0 件で、その段階までのケースが通る |
+| サニタイザ | AddressSanitizer と UndefinedBehaviorSanitizer の報告は 0 件 (Phase 1 で出ていた `card()` の報告もなくなった) |
+| 修正を 1 か所ずつ元へ戻した 33 種類の変更 | 32 種類を見つけた。残りの 1 つは、B3 で所属不明の選手を調べないもので、所属不明の選手にはいつも登録のあるタイプが入るので、結果が変わらない |
+| 乱数で作った試合の、隣どうしの段階の比較 (6.2 の 2。32 種類の条件で、段階ごとに 768,000 サイクル) | B1、B2、B6、B7、B8 の前後では差 0 件。B3 の前は、fullstate の後に行動を決めない条件で異常終了し、後は最後まで進む。B4 では 23 サイクル、B5 では 2,750 サイクルに差があり、どれも修正の対象の場面だった |
+| 実際の試合の再生 (6.2 の 2。10 章の 6 試合の 121 のログ、74,125 回の決定) | 差は 1 回だけで、B5 によるもの。聞いて新しく作った敵のゴールキーパーのタイプが、ボールを蹴れる選手の推定より先に入るようになり、`maybeKickableOpponent()` がそのゴールキーパーを返すようになった。捕球の予測、蹴れる選手、ラインには差がない |
+| doxygen | ライブラリの警告は増えない |
 
 ### 4.3 Phase 3: 視覚の照合の切り出し
 
@@ -697,7 +710,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 |---|---|
 | 計画の作成 | `docs/plan/2027-01-01-00_player-matcher.md` (新規)、`docs/todo.md` |
 | 1 | `rcsc/player/test_world_model_players.cpp`、`rcsc/player/detail/test_player_scene.h` (ここまで新規)、`rcsc/player/CMakeLists.txt`、`rcsc/player/Makefile.am`、`docs/build.md` |
-| 2 | `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/test_world_model_players.cpp`、`RELEASE_NOTES.md` |
+| 2 | `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object.h`・`.cpp`、`rcsc/player/abstract_player_object.h`・`.cpp`、`rcsc/player/test_world_model_players.cpp`、`RELEASE_NOTES.md`、`docs/todo.md` |
 | 3 | `rcsc/player/player_matcher.h`・`.cpp`、`rcsc/player/player_matcher_default.h`・`.cpp`、`rcsc/player/test_player_matcher.cpp` (ここまで新規)、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_object_updater.h`・`.cpp` (削除)、`rcsc/player/CMakeLists.txt`、`rcsc/player/Makefile.am`、`docs/build.md` |
 | 4 | `rcsc/player/player_matcher.h`・`.cpp`、`rcsc/player/player_matcher_default.h`・`.cpp`、`rcsc/player/world_model.h`・`.cpp`、`rcsc/player/test_player_matcher.cpp` |
 | 5 | `rcsc/player/world_model.h`・`.cpp`、`rcsc/player/player_matcher.h`、`rcsc/player/test_player_matcher.cpp`、`docs/build.md`、`RELEASE_NOTES.md`、`docs/todo.md` |
@@ -790,3 +803,16 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
   - B2 を直すまで、UndefinedBehaviorSanitizer の報告が出る (6.1)。
 - 確かめていないこと: macOS。
 - この後: Phase 2 (照合の周りの不具合の修正)。
+
+### 2027-01-02: Phase 2 を実装した
+
+- B1〜B8 を、1 つずつ別のコミットで直し、ケースを 8 個足した。実装したことと確かめたことは、4.2.2 に書いた。
+- 作る間に見つけた、前からある問題を 3 つ、`docs/todo.md` に記録した。どれも照合の外か、条件の狭いものなので、この計画では直さない。
+  - 登録のないタイプの選手がいると、行動を決めるときに異常終了する (B3)。
+  - 背番号の推定が、聞いたゴールキーパーの `goalie()` を false に戻す (B5)。
+  - 初めて見えた選手の速度が、`seenVel()` と `seenVelCount()` に入らない (B7)。
+- 計画書の誤りを直した。
+  - 4.6: 所属不明のゴールキーパーは、直す前から `opponents()` の要素である。変わるのは `opponentObjects()`、`getTheirGoalie()`、`theirPlayer()` である。
+  - 6.1 の注意: 直す前のライブラリで、B1 のケースは異常終了せず、終わらない。
+- 確かめていないこと: macOS。修正した形での実際の試合 (記録の再生だけを行った)。
+- この後: Phase 3 (視覚の照合の切り出し)。

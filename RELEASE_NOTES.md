@@ -31,6 +31,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
 - (2027-01-02) Fixed `PlayerObject::seenVelCount()`: it stayed 0 after the velocity was seen once. It is now the number of the cycles since then, as those of the ball and self.
   If your program uses a condition such as `player->seenVelCount() == 0`, the condition is now true only in the cycle in which the velocity was seen,
   calculated from the two seen positions, or given by a fullstate message.
+- (2027-01-02) Fixed `WorldModel`: when a fullstate message that arrived after the decision removed the kickable player of the unknown team, the removed player was read in the next cycle,
+  or another player was regarded as the kickable player. `kickableOpponent()` now returns null after such a message.
 
 ## 20270101.03
 

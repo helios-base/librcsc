@@ -134,6 +134,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testHeardGoalieOfUnknownPlayers );
     CPPUNIT_TEST( testId );
     CPPUNIT_TEST( testSeenVelCount );
+    CPPUNIT_TEST( testLostKickableByFullstate );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1407,6 +1408,23 @@ public:
           {
               scene.play( c.script );
               CPPUNIT_ASSERT_EQUAL_MESSAGE( c.script, std::stoi( c.expected ), scene.wm_.opponentObjects().front().seenVelCount() );
+          }
+      }
+
+    // B8: the kickable player of the unknown team is removed by the fullstate message after the decision.
+    // The new player can have the same address, so it is not enough that the pointer is in the lists.
+    void testLostKickableByFullstate()
+      {
+          for ( const char * late : { "decide fo5(20,0)", "decide ft3(20,0)" } )
+          {
+              PlayerScene scene;
+              scene.play( "u(-5,0.5) t3(-5,-0.5)" );
+              CPPUNIT_ASSERT( scene.wm_.kickableTeammate() );
+              CPPUNIT_ASSERT( scene.wm_.kickableOpponent() );
+              scene.play( late );
+              CPPUNIT_ASSERT_MESSAGE( late, &scene.wm_.teammateObjects().front() == scene.wm_.kickableTeammate() );
+              CPPUNIT_ASSERT_MESSAGE( late, ! scene.wm_.kickableOpponent() );
+              scene.play( "see" );
           }
       }
 };
