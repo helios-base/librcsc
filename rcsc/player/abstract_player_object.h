@@ -216,7 +216,10 @@ public:
 
     /*!
       \brief get the ID number for this object
-      \return ID number
+      \return ID number. 0 is self. The other players of WorldModel have 1 or more.
+
+      A player keeps the same value while WorldModel has it, even if its team or uniform number is changed.
+      The value is never reused for a new player. A copy of the player object has the same value.
     */
     int id() const
     {

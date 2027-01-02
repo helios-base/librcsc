@@ -25,6 +25,9 @@ The first version also has all the changes made since 2026-11-21, when the versi
 - (2027-01-02) Fixed `WorldModel`: when a player of the unknown team was recognized as the opponent goalie by the audio information, it stayed in `unknownPlayerObjects()`.
   It is now moved to `opponentObjects()`, and is found by `getTheirGoalie()`, and by `theirPlayer()` if the uniform number of the goalie is known.
   The player type of the heard goalie is also set before the kickable players are decided in the cycle, as those of the other heard players.
+- (2027-01-02) Fixed `PlayerObject::id()`: two players of `WorldModel` could have the same value, because the values restarted from 1 by a fullstate message, or when another `WorldModel` in the program was updated.
+  They now keep increasing in the program, and are never used again for another player.
+  The library no longer calls `PlayerObject::reset_player_count()`, which is only for the tests.
 
 ## 20270101.03
 

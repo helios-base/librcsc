@@ -821,8 +821,6 @@ WorldModel::update( const ActionEffector & act,
         M_teammates.clear();
         M_opponents.clear();
         M_unknown_players.clear();
-
-        PlayerObject::reset_player_count();
     }
 
     // update teammates
@@ -1279,7 +1277,6 @@ WorldModel::updateAfterFullstate( const FullstateSensor & fullstate,
     dlog.addText( Logger::WORLD,
                   "*************** updateAfterFullstate ***************" );
 
-    PlayerObject::reset_player_count();
     M_unknown_players.clear(); // clear unkown players
 
     // update teammates

@@ -42,6 +42,7 @@
 #include <rcsc/common/player_type.h>
 
 #include <algorithm>
+#include <limits>
 
 // #define DEBUG_PRINT
 
@@ -58,7 +59,7 @@ int PlayerObject::S_player_count = 0;
 
 */
 PlayerObject::PlayerObject()
-    : AbstractPlayerObject( ++S_player_count ),
+    : AbstractPlayerObject( next_id() ),
       M_ghost_count( 0 ),
       M_tackle_count( 1000 )
 {
@@ -71,7 +72,7 @@ PlayerObject::PlayerObject()
 */
 PlayerObject::PlayerObject( const SideID side,
                             const Localization::PlayerT & p )
-    : AbstractPlayerObject( ++S_player_count, side, p ),
+    : AbstractPlayerObject( next_id(), side, p ),
       M_ghost_count( 0 ),
       M_tackle_count( 1000 )
 {
@@ -124,6 +125,20 @@ PlayerObject::set_count_thr( const int pos_thr,
     S_pos_count_thr = pos_thr;
     S_vel_count_thr = vel_thr;
     S_face_count_thr = face_thr;
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+*/
+int
+PlayerObject::next_id()
+{
+    // restart from 1 before the overflow. 0 is used by self.
+    S_player_count = ( S_player_count < std::numeric_limits< int >::max()
+                       ? S_player_count + 1
+                       : 1 );
+    return S_player_count;
 }
 
 /*-------------------------------------------------------------------*/

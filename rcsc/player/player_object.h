@@ -69,11 +69,18 @@ private:
     //! validation count threshold value for M_body and M_face
     static int S_face_count_thr;
 
-    //! the player observation count, used as the id value for each player object.
+    //! the last id() value given to a player object. All the WorldModel objects in the process share this.
     static int S_player_count;
 
     int M_ghost_count; //!< count that this object is recognized as a ghost object.
     int M_tackle_count; //!< time count since the last tackle observation
+
+    /*!
+      \brief get the id() value for a new player
+      \return new value, 1 or more
+    */
+    static
+    int next_id();
 
 public:
 
@@ -108,7 +115,10 @@ public:
                         const int face_thr );
 
     /*!
-      \brief reset player count to 0.
+      \brief restart the id() values from 1. This is only for the tests.
+
+      The library never calls this function, because the existing players, including the copies in WorldState, keep their id().
+      If this is called while such players exist, two different players can have the same id().
     */
     static
     void reset_player_count();

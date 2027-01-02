@@ -132,6 +132,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testNoPlayerType );
     CPPUNIT_TEST( testLostKickable );
     CPPUNIT_TEST( testHeardGoalieOfUnknownPlayers );
+    CPPUNIT_TEST( testId );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1358,6 +1359,23 @@ public:
               unknown.play( before + goalie );
               CPPUNIT_ASSERT_EQUAL_MESSAGE( before, default_area < fastest_area, unknown.wm_.kickableOpponent() != nullptr );
           }
+      }
+
+    // B6: id() restarted from 1, although the players that have the values were still in the lists
+    void testId()
+      {
+          // fullstate: #1 and #2 remain, #3 is removed, and the others are new
+          PlayerScene scene;
+          CPPUNIT_ASSERT_EQUAL( std::string( "t3#2(40,0) t4#4(40,10) o5#1(20,0) o8#5(50,0)" ),
+                                scene.play( "t3(40,0) o5(20,0) u(60,0) | ft3(40,0) ft4(40,10) fo5(20,0) fo8(50,0)" ) );
+
+          // The value is not reused after the players are cleared before the kick-off, or in another WorldModel.
+          PlayerScene other; // restarts the values for this test
+          CPPUNIT_ASSERT_EQUAL( std::string( "o5#1(20,0)" ), other.play( "o5(20,0)" ) );
+          scene.play( "o7(60,0)" ); // 2
+          other.wm_.updateGameMode( rcsc::GameMode( rcsc::GameMode::BeforeKickOff, rcsc::NEUTRAL, other.now(), 0, 0 ), other.now() );
+          CPPUNIT_ASSERT_EQUAL( std::string( "o8#3(60,0)" ), other.play( "o8(60,0)" ) );
+          CPPUNIT_ASSERT_EQUAL( std::string( "o9#4(70,0)" ), other.play( "o9(70,0)" ) );
       }
 };
 
