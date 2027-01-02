@@ -129,6 +129,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testManyGoalies );
     CPPUNIT_TEST( testNewPlayer );
     CPPUNIT_TEST( testNoPlayerType );
+    CPPUNIT_TEST( testLostKickable );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1264,6 +1265,49 @@ public:
           const double d = ( default_speed + fastest_speed ) * 0.5 * 1.1 * 10 + 1.5;
           scene.play( "fo5(20,0) skip | skip | skip | skip | skip | skip | skip | skip | skip | skip | u(" + std::to_string( 20.0 + d ) + ",0)" );
           CPPUNIT_ASSERT_EQUAL( std::string( "/ 1 / 2 " ), scene.ids() );
+      }
+
+    // B4: the kickable player is removed by the see message after the decision. The next update() read the removed player.
+    // The ball is at (-5,0).
+    void testLostKickable()
+      {
+          // by the limit of the number of players. The numbers 10 and 11 are not estimated from the other numbers.
+          PlayerScene limit;
+          limit.play( TEAMMATES.substr( 0, TEAMMATES.find( "t10" ) ) + "t(-5,0.5) t(70,20)" );
+          CPPUNIT_ASSERT_EQUAL( std::string( "1 2 3 4 5 6 7 8 9 10 / / " ), limit.ids() );
+          CPPUNIT_ASSERT( limit.wm_.kickableTeammate() );
+          CPPUNIT_ASSERT_EQUAL( 9, limit.wm_.kickableTeammate()->id() );
+          limit.play( "decide t10(60,20) t11(65,20)" );
+          CPPUNIT_ASSERT_EQUAL( std::string( "1 2 3 4 5 6 7 8 11 12 / / " ), limit.ids() );
+          CPPUNIT_ASSERT( ! limit.wm_.kickableTeammate() );
+          limit.play( "see" );
+
+          // by the ghost check
+          PlayerScene ghost;
+          ghost.play( "u(-5,0.5)" );
+          CPPUNIT_ASSERT( ghost.wm_.kickableOpponent() );
+          CPPUNIT_ASSERT_EQUAL( std::string( "" ), ghost.play( "decide see" ) );
+          CPPUNIT_ASSERT( ! ghost.wm_.kickableOpponent() );
+          ghost.play( "see" );
+
+          // only the removed one
+          PlayerScene teammate;
+          teammate.play( "u(-5,0.5) t3(-5,-0.5)" );
+          CPPUNIT_ASSERT( teammate.wm_.kickableTeammate() );
+          CPPUNIT_ASSERT( teammate.wm_.kickableOpponent() );
+          teammate.play( "decide see" );
+          CPPUNIT_ASSERT( &teammate.wm_.teammateObjects().front() == teammate.wm_.kickableTeammate() );
+          CPPUNIT_ASSERT( ! teammate.wm_.kickableOpponent() );
+
+          for ( const std::string & player : { std::string( "o5" ), std::string( "u" ) } )
+          {
+              PlayerScene opponent; // without the kickable teammate
+              opponent.play( player + "(-5,0.5)" );
+              const PlayerObject * kickable = opponent.wm_.kickableOpponent();
+              CPPUNIT_ASSERT_MESSAGE( player, kickable );
+              opponent.play( "decide " + player + "(-5,0.5)" );
+              CPPUNIT_ASSERT_MESSAGE( player, kickable == opponent.wm_.kickableOpponent() );
+          }
       }
 };
 

@@ -560,6 +560,12 @@ private:
     void checkGhost( const ViewArea & varea );
 
     /*!
+      \brief set null to the pointers to the kickable players if the players were removed from the lists.
+      A message that arrives after the decision can remove the players, and update() reads the pointers in the next cycle.
+    */
+    void clearRemovedKickablePlayers();
+
+    /*!
       \brief update seen direction accuracy
       \param varea seen view area info
     */

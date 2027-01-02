@@ -1220,6 +1220,9 @@ WorldModel::updateAfterSee( const VisualSensor & see,
         updateDirCount( varea );
     }
 
+    // the players can be removed by localizePlayers() and checkGhost()
+    clearRemovedKickablePlayers();
+
     //////////////////////////////////////////////////////////////////
     // debug output
 #ifdef DEBUG_PROFILE
@@ -5481,6 +5484,30 @@ WorldModel::checkGhost( const ViewArea & varea )
         }
     }
 
+}
+
+/*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::clearRemovedKickablePlayers()
+{
+    bool teammate_exists = false;
+    bool opponent_exists = false;
+
+    // The pointers are only compared. The removed player objects are never read.
+    for ( const PlayerObject::List * players : { &M_teammates, &M_opponents, &M_unknown_players } )
+    {
+        for ( const PlayerObject & p : *players )
+        {
+            if ( &p == M_kickable_teammate ) teammate_exists = true;
+            if ( &p == M_kickable_opponent ) opponent_exists = true;
+        }
+    }
+
+    if ( ! teammate_exists ) M_kickable_teammate = nullptr;
+    if ( ! opponent_exists ) M_kickable_opponent = nullptr;
 }
 
 /*-------------------------------------------------------------------*/
