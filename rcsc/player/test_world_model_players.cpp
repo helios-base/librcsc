@@ -44,6 +44,7 @@
 #include <cppunit/extensions/HelperMacros.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -130,6 +131,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testNewPlayer );
     CPPUNIT_TEST( testNoPlayerType );
     CPPUNIT_TEST( testLostKickable );
+    CPPUNIT_TEST( testHeardGoalieOfUnknownPlayers );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1307,6 +1309,54 @@ public:
               CPPUNIT_ASSERT_MESSAGE( player, kickable );
               opponent.play( "decide " + player + "(-5,0.5)" );
               CPPUNIT_ASSERT_MESSAGE( player, kickable == opponent.wm_.kickableOpponent() );
+          }
+      }
+
+    // B5: the player of the unknown team stayed in the list of the unknown players after it was heard as the goalie,
+    // and the type of the heard goalie was not set before the kickable players were decided.
+    void testHeardGoalieOfUnknownPlayers()
+      {
+          check( {
+              { "u(50,0) | hg(50,0)", "og#1(50,0)s1h0" },
+              { "u(50,0) o5(60,0) u(60,30) | hg(50,1)", "o5#1(60,0)s1 og#2(50,0)s1h0 u#3(60,30)s1" }, // the last one of the opponents
+              { "u(50,0) | hg(50,1) | hg(50,2.9)", "og#1(50,2.9)s2h0" }, // the same goalie
+              { "u(48,0) | h12(48,0) hg(48,0)", "o1g#1(48,0)s1h0" },
+              { "u(48,1) o(48,-1.1) | hg(48,0)", "o#1(48,-1.1)s1 og#2(48,1)s1h0" },
+          },
+              Vector2D( 40.0, 0.0 ) );
+
+          PlayerTypeSet::instance().generate( 5 );
+
+          PlayerScene scene( Vector2D( 40.0, 0.0 ) );
+          scene.wm_.setTheirGoalieUnum( 1 );
+          scene.play( "type:o1=3 u(50,0) | hg(50,0)" );
+          CPPUNIT_ASSERT( scene.wm_.getTheirGoalie() );
+          CPPUNIT_ASSERT( scene.wm_.getTheirGoalie() == scene.wm_.theirPlayer( 1 ) );
+          CPPUNIT_ASSERT_EQUAL( 3, scene.wm_.getTheirGoalie()->playerTypePtr()->id() );
+
+          // The ball is at (40,0). The goalie can kick the ball only if the type is used (the same as testHeardType()).
+          const PlayerType & type = largestType();
+          const double y = ( PlayerTypeSet::i().get( rcsc::Hetero_Default )->kickableArea() + type.kickableArea() ) * 0.5 + 0.2;
+          const std::string pos = "(40," + std::to_string( y ) + ")";
+          for ( const std::string & before : { "o1g" + pos, "o" + pos, "u" + pos, std::string( "see" ) } )
+          {
+              PlayerScene kickable( Vector2D( 45.0, 0.0 ) );
+              kickable.wm_.setTheirGoalieUnum( 1 );
+              kickable.play( before + " | type:o1=" + std::to_string( type.id() ) + " hg" + pos );
+              CPPUNIT_ASSERT_MESSAGE( before, kickable.wm_.kickableOpponent() );
+              CPPUNIT_ASSERT_MESSAGE( before, kickable.wm_.kickableOpponent() == kickable.wm_.getTheirGoalie() );
+          }
+
+          // The type of the goalie without the number is the fastest one. (the new player, and then the known goalie)
+          PlayerScene unknown( Vector2D( 45.0, 0.0 ) );
+          const double default_area = PlayerTypeSet::i().get( rcsc::Hetero_Default )->kickableArea();
+          const double fastest_area = PlayerTypeSet::i().get( rcsc::Hetero_Unknown )->kickableArea();
+          CPPUNIT_ASSERT( 0.05 < std::fabs( fastest_area - default_area ) );
+          const std::string goalie = "hg(40," + std::to_string( ( default_area + fastest_area ) * 0.5 + 0.2 ) + ")";
+          for ( const char * before : { "see ", "" } )
+          {
+              unknown.play( before + goalie );
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( before, default_area < fastest_area, unknown.wm_.kickableOpponent() != nullptr );
           }
       }
 };

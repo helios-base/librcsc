@@ -22,6 +22,9 @@ The first version also has all the changes made since 2026-11-21, when the versi
   i.e. when no decision was made after a fullstate message, or when the type was not registered in `PlayerTypeSet`. The matching now uses the default type for the player.
 - (2027-01-02) Fixed `WorldModel`: when a see message that arrived after the decision removed the kickable player from the memory, the removed player was read in the next cycle.
   `kickableTeammate()` and `kickableOpponent()` now return null after such a message.
+- (2027-01-02) Fixed `WorldModel`: when a player of the unknown team was recognized as the opponent goalie by the audio information, it stayed in `unknownPlayerObjects()`.
+  It is now moved to `opponentObjects()`, and is found by `getTheirGoalie()`, and by `theirPlayer()` if the uniform number of the goalie is known.
+  The player type of the heard goalie is also set before the kickable players are decided in the cycle, as those of the other heard players.
 
 ## 20270101.03
 

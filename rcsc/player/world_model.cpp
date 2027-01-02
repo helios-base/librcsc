@@ -1637,6 +1637,10 @@ WorldModel::updateGoalieByHear()
                               true,
                               heard_pos,
                               heard_body );
+        // the number can be changed. See the comment at the end of this function.
+        goalie->setPlayerType( 1 <= goalie->unum() && goalie->unum() <= 11
+                               ? M_their_player_type[goalie->unum() - 1]
+                               : Hetero_Unknown );
         return;
     }
 
@@ -1668,24 +1672,28 @@ WorldModel::updateGoalieByHear()
         }
     }
 
-    for ( PlayerObject & u : M_unknown_players )
+    PlayerObject::List::iterator unknown = M_unknown_players.end();
+
+    for ( PlayerObject::List::iterator u = M_unknown_players.begin(), u_end = M_unknown_players.end();
+          u != u_end;
+          ++u )
     {
-        if ( u.pos().x < ServerParam::i().theirPenaltyAreaLineX()
-             || u.pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
+        if ( u->pos().x < ServerParam::i().theirPenaltyAreaLineX()
+             || u->pos().absY() > ServerParam::i().penaltyAreaHalfWidth() )
         {
             // out of penalty area
             continue;
         }
 
-        double d = u.pos().dist( heard_pos );
+        double d = u->pos().dist( heard_pos );
         if ( d < min_dist
-             && d < u.posCount() * goalie_speed_max + u.distFromSelf() * 0.06 )
+             && d < u->posCount() * goalie_speed_max + u->distFromSelf() * 0.06 )
         {
             min_dist = d;
-            goalie = &u;
+            goalie = &(*u);
+            unknown = u;
         }
     }
-
 
     if ( goalie )
     {
@@ -1701,6 +1709,17 @@ WorldModel::updateGoalieByHear()
                               true,
                               heard_pos,
                               heard_body );
+
+        if ( unknown != M_unknown_players.end() )
+        {
+#ifdef DEBUG_PRINT_PLAYER_UPDATE
+            dlog.addText( Logger::WORLD,
+                          __FILE__" (updateGoalieByHear) splice unknown player to opponent list" );
+#endif
+            M_opponents.splice( M_opponents.end(),
+                                M_unknown_players,
+                                unknown );
+        }
     }
     else
     {
@@ -1719,6 +1738,11 @@ WorldModel::updateGoalieByHear()
                               heard_pos,
                               heard_body );
     }
+
+    // the same rule as updatePlayerType(), which is called after the kickable players are decided
+    goalie->setPlayerType( 1 <= goalie->unum() && goalie->unum() <= 11
+                           ? M_their_player_type[goalie->unum() - 1]
+                           : Hetero_Unknown );
 }
 
 /*-------------------------------------------------------------------*/

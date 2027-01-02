@@ -265,6 +265,7 @@ B1〜B8 を、1 つずつ別のコミットで直す。それぞれ、直した�
 - B2: `lastSeenMove()` の値は (0, 0) から `INVALIDATED` に変わる。helios-base と helios に、この値を読む所はない。
 - B3: fullstate で作った選手は、次に行動を決めるときにタイプが入るので、null が使われるのは照合だけである。登録のないタイプの選手は、行動を決めるときにも null が使われ、そこでは今も異常終了する (敵が見えなくなると、`updateTheirDefenseLine()` が落ちることを確かめた)。照合の外の問題なので、直さずに `docs/todo.md` に記録した。
 - B4: `testLostKickable` では、蹴れる味方と敵のうち片方だけが消えたときに、残ったほうが変わらないことも確かめる。
+- B5: `testHeardGoalieOfUnknownPlayers` では、知っているゴールキーパー、背番号のない敵、所属不明の選手、新しい選手の 4 つの場合に、そのサイクルに変わったタイプで、ボールを蹴れる選手が決まることも確かめる。敵のリストへ移した選手は、背番号の推定 (`estimateUnknownPlayerUnum()`) の対象になる。推定は、ゴールキーパーに背番号を付けるときに `goalie()` を false に戻すことがあり、次にゴールキーパーとして聞くと、同じ場所に 2 人目の敵ができる。聴覚で新しく作ったゴールキーパーでは前から起きるもので、条件が狭いので、変えずに `docs/todo.md` に記録した。
 
 ### 4.3 Phase 3: 視覚の照合の切り出し
 
@@ -576,7 +577,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 - helios-base、helios、soccerwindow2 のソースの変更は要らない。切り出す関数は private で、`PlayerObjectUpdater` を使うコードはない。soccerwindow2 は `rcsc/player` を使わない。
 - `WorldModel` のメンバが増え、`WorldModel` と `PlayerAgent` の大きさが変わるので、利用側はビルドし直す。
 - B5、B6、B7 の修正で、読める値が変わる。
-  - 所属不明だった敵のゴールキーパーが、聴覚で分かったサイクルから `opponents()` の要素になり、`theirPlayer()` と `getTheirGoalie()` で見つかる。10 章で再生した 6 試合では、この場面は 1 度もなかった。
+  - 所属不明だった敵のゴールキーパーが、聴覚で分かったサイクルから `opponentObjects()` の要素になり、`getTheirGoalie()` と、背番号がわかれば `theirPlayer()` で見つかる (`opponents()` は所属不明の選手を含むので、前から要素だった)。10 章で再生した 6 試合では、この場面は 1 度もなかった。
   - `PlayerObject::id()` は、試合を通して増え続ける。
   - 選手の `seenVelCount()` は、速度を見てから経ったサイクルの数になる。librcsc の捕球の予測 (`rcsc/player/intercept_simulator_player.cpp` の 71 行) は、再生した 74,125 回の決定で、1 度も変わらなかった。helios は、パスの受け手の速度を決める条件 `seenVelCount() == 0` が、速度を 1 度見た選手にはいつも成り立つことを前提にしている (`generator_pass2023.cpp` の 113・163 行と、`generator_pass2026.cpp` の 114・164 行)。調べた試合の記録では、条件が成り立つ受け手が、1,890 人中 1,871 人から 621 人に減る。条件の見直しは、追従 Issue で行う (D13)。
 - 視覚メッセージ 1 回につき、`localizePlayers()` の時間が約 4 マイクロ秒増える (見えた選手 10 人で 2.5 → 5.8、21 人で 2.8 → 6.9。GCC、確かめ用のコード)。1 サイクルの 100 ミリ秒に対して小さいので、速くする工夫はしない。
@@ -627,7 +628,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 | 1 | `testHeardGoalie`、`testHeardGoalieArea` | 知っているゴールキーパー、いま見えているゴールキーパー、ペナルティエリアの境界、距離の上限。背番号で聞いた選手より先に処理する |
 | 1 | `testHeardIgnored` | 自分についての報告、前のサイクルの報告、不正な背番号 |
 | 1 | `testHeardBody` | 聞いた体の向き。ゴールキーパーは報告の平均、背番号で聞いた選手は、体の向きのある最初の報告になる |
-| 1 | `testHeardType` | 背番号で聞いた選手のタイプを、ボールを蹴れる選手の判定の前に設定する (ゴールキーパーとして聞いた敵には、今は設定しない。B5) |
+| 1 | `testHeardType` | 背番号で聞いた選手のタイプを、ボールを蹴れる選手の判定の前に設定する (ゴールキーパーとして聞いた敵は、B5 を直すまで設定されないので、`testHeardGoalieOfUnknownPlayers` で確かめる) |
 | 1 | `testHeardGuessedNumber` | 所属不明の選手に `Localization` が付けた背番号は、聴覚の照合に使わない |
 | 1 | `testRightSide` | 右側のチームでも、同じ結果になる |
 | 1 | `testOrder` | メッセージの届く順を入れ替えても、今、同じ結果になる場面 |
