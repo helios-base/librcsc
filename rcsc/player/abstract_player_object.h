@@ -163,7 +163,7 @@ public:
 
     /*!
       \brief update player type id
-      \param type new player type id
+      \param type new player type id. If it is not registered in PlayerTypeSet, the default type is used.
     */
     virtual
     void setPlayerType( const int type );
@@ -265,7 +265,8 @@ public:
 
     /*!
       \brief get the player type as a pointer.
-      \return player type pointer variable
+      \return player type pointer variable. It is null until setPlayerType() is called.
+      In WorldModel, only the players newly created by a fullstate message have null, until the next decision at the latest.
     */
     const PlayerType * playerTypePtr() const
     {

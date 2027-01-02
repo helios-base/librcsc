@@ -2782,7 +2782,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
 
     //////////////////////////////////////////////////////////////////
     // The type is used by the matching. It is null, if the player was created by
-    // fullstate and no decision was made after that, or if the type is not registered.
+    // fullstate and no decision was made after that.
     for ( PlayerObject::List * players : { &M_teammates, &M_opponents, &M_unknown_players } )
     {
         for ( PlayerObject & p : *players )

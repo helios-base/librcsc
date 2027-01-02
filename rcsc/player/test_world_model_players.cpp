@@ -29,7 +29,7 @@
 // The expected values are those of the matching before it is separated from
 // WorldModel, including its quirks (Q1-Q4). Do not change them in the
 // refactoring. (docs/plan/2027-01-01-00_player-matcher.md 2.2, 2.3, 4.1, S10)
-// The cases of the bugs fixed before the separation (B1-B8) are at the end. (2.4, 4.2)
+// The cases of the bugs fixed before the separation (B1-B10) are at the end. (2.4, 4.2)
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -135,6 +135,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testId );
     CPPUNIT_TEST( testSeenVelCount );
     CPPUNIT_TEST( testLostKickableByFullstate );
+    CPPUNIT_TEST( testUnregisteredType );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1255,10 +1256,6 @@ public:
               // no decision after fullstate
               { "fo5(20,0) ft3(30,0) skip | o(21,0) t(31,0)", "t3#1(31,0) o5#2(21,0)" },
               { "fo5(20,0) ft3(30,0) skip | u(22.59,0) u(32.61,0)", "t3#1(30,0)s1 o5#2(22.59,0) u#3(32.61,0)" },
-              // The type is not registered. The type is null again after the matching, and is also used in the
-              // decision, if the opponent is not seen in the cycle. So, the opponent is always seen here.
-              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | o(21,0) t(31,0)", "t3#2(31,0)? o5#1(21,0)?" },
-              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | u(22.59,0) u(32.61,0)", "t3#2(30,0)s1? o5#1(22.59,0)? u#3(32.61,0)" },
           } );
 
           // not the fastest type: the player is between the limits of the two types after 10 cycles without decisions
@@ -1425,6 +1422,31 @@ public:
               CPPUNIT_ASSERT_MESSAGE( late, &scene.wm_.teammateObjects().front() == scene.wm_.kickableTeammate() );
               CPPUNIT_ASSERT_MESSAGE( late, ! scene.wm_.kickableOpponent() );
               scene.play( "see" );
+          }
+      }
+
+    // B9: the type was null if it was not registered, and was used in the matching and the decision
+    void testUnregisteredType()
+      {
+          check( {
+              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | o(21,0) t(31,0)", "t3#2(31,0) o5#1(21,0)" },
+              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | u(22.59,0) u(32.61,0)", "t3#2(30,0)s1 o5#1(22.59,0) u#3(32.61,0)" },
+              // the defense line by the opponent that is not seen in the cycle, and the teammate that could kick the ball at (-5,0)
+              { "type:o5=3 o5(20,0) | see", "o5#1(20,0)s1" },
+              { "type:t3=3 t3(-5,0.5) | t3(-6,3)", "t3#1(-6,3)" },
+              // the heard players
+              { "type:o5=3 type:t3=3 h16(20,0) h3(30,0) | see", "t3#2(30,0)s1000h1 o5#1(20,0)s1000h1" },
+          } );
+
+          PlayerTypeSet::instance().generate( 5 );
+
+          PlayerObject player;
+          CPPUNIT_ASSERT( ! player.playerTypePtr() );
+          for ( const int id : { 3, 99, 4, static_cast< int >( rcsc::Hetero_Unknown ), 99 } )
+          {
+              player.setPlayerType( id );
+              CPPUNIT_ASSERT( player.playerTypePtr() );
+              CPPUNIT_ASSERT_EQUAL( id == 99 ? static_cast< int >( rcsc::Hetero_Default ) : id, player.playerTypePtr()->id() );
           }
       }
 };

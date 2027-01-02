@@ -23,7 +23,7 @@
 | Phase | 内容 | 実装の記録 | Issue |
 |---|---|---|---|
 | 1 | 今の照合の結果を固定するテストを足す。ライブラリは変えない (§4.1、S10) | 4.1.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/187 |
-| 2 | 照合の周りの不具合 B1〜B8 を直す (§4.2、D5、D7、D10、S9、S18) | 4.2.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/188 |
+| 2 | 照合の周りの不具合 B1〜B10 を直す (§4.2、D5、D7、D10、D14、S9、S18、S19) | 4.2.2 (2027-01-02) | https://github.com/helios-base/librcsc/issues/188 |
 | 3 | 視覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.3、D1、D4、S1〜S8、S11、S12) | — | https://github.com/helios-base/librcsc/issues/189 |
 | 4 | 聴覚の照合を、挙動を変えずに `PlayerMatcherDefault` に切り出す (§4.4、D8、S14〜S17) | — | https://github.com/helios-base/librcsc/issues/190 |
 | 5 | `WorldModel::setPlayerMatcher()` を公開し、利用者の照合で差し替えられるようにする (§4.5、D2、D12、S3、S6) | — | https://github.com/helios-base/librcsc/issues/191 |
@@ -33,7 +33,7 @@
 - 視覚と聴覚の照合を、`WorldModel` から独立したクラスに分ける (D1、D8)。手で組んだ選手のリストで、照合だけをテストできるようにする。
 - 利用者が、照合のアルゴリズムを自分の実装に置き換えられるようにする (D2)。置き換え方は、位置推定 (`WorldModel::setLocalization()`) とボールの捕捉の予測 (`WorldModel::setInterceptSimulator()`) に揃える。
 - 利用者に任せるのは、対応の決定だけにする (D3、S1)。選手の更新、生成、削除は `WorldModel` が行うので、利用者の照合に誤りがあっても、`WorldModel` の中は壊れない。
-- この計画で行うのは、分離と移植だけである。今まで動いていたものは、明らかな不具合を除いて変えずに移す (D9)。照合を呼ぶ時点も変えない (D11)。何も設定しない利用者から見た結果が変わるのは、2.4 の不具合 B1〜B8 の影響を受けていた場合だけである。
+- この計画で行うのは、分離と移植だけである。今まで動いていたものは、明らかな不具合を除いて変えずに移す (D9)。照合を呼ぶ時点も変えない (D11)。何も設定しない利用者から見た結果が変わるのは、2.4 の不具合 B1〜B10 の影響を受けていた場合だけである。
 - テスト、不具合の修正、視覚の切り出し、聴覚の切り出し、公開の順に進める。
 - PR は、すべての Phase の後に 1 つ作る。PR の前に `./bump-version.sh` で版を上げる (`docs/versioning.md`)。
 
@@ -97,7 +97,7 @@
 
 ### 2.4 照合の近くにある不具合
 
-どれも前からあるもので、切り出しとは別の問題である。B1〜B4 と B8 は、照合を差し替えると起きやすくなるか、利用者への約束に関わる。B5〜B7 は、選手の情報の誤りである。すべて Phase 2 で直す (D5、D7、D10)。行番号は、断りがなければ `rcsc/player/world_model.cpp` のものである。
+どれも前からあるもので、切り出しとは別の問題である。B1〜B4 と B8 は、照合を差し替えると起きやすくなるか、利用者への約束に関わる。B5〜B7 と B10 は、選手の情報の誤りである。B9 は、B3 の原因の 1 つが、照合の外にも及ぶものである。B9 と B10 は、B1〜B8 を直す間に見つけた。すべて Phase 2 で直す (D5、D7、D10、D14)。行番号は、断りがなければ `rcsc/player/world_model.cpp` のものである。
 
 | # | 不具合 |
 |---|---|
@@ -109,6 +109,8 @@
 | B6 | `update()` (823 行) と `updateAfterFullstate()` (1277 行) は、`PlayerObject::id()` の番号を 0 に戻す。fullstate では選手が残るので、2 人の選手が同じ番号になることがある。番号は、すべての `WorldModel` が共有する静的な変数で作るので、ほかの `WorldModel` (`debug_fullstate` を使うときの `M_fullstate_worldmodel`) の更新も、`M_worldmodel` の番号に影響する |
 | B7 | `PlayerObject::update()` が `M_seen_vel_count` を増やさない。`seenVelCount()` は、速度を 1 度見た後は、何サイクル経っても 0 のままである |
 | B8 | 行動を決めた後に fullstate のメッセージが届くと、`updateAfterFullstate()` (1278 行) が、所属不明の選手を消す。ボールを蹴れる選手がその中にいると、B4 と同じく、次の `update()` が消えた選手を読む。同じメッセージで新しく作った選手が同じアドレスに置かれて、別の選手を蹴れる選手と間違えることもある (20 m 先の敵になる例を確かめた) |
+| B9 | 選手のタイプが `PlayerTypeSet` に登録されていないと、`AbstractPlayerObject::setPlayerType()` (`abstract_player_object.cpp` の 131 行) が `playerTypePtr()` を null にする。行動を決めるときに、`updateTheirDefenseLine()` (4598 行)、`updatePlayersCollision()` (1061〜1091 行)、`estimateMaybeKickableTeammate()` (4209 行)、`updateLastKicker()` (5139 行) が null を参照して、異常終了する。サーバの `player_type` のメッセージが届かなかったタイプが使われると起きる |
+| B10 | 見えた選手から `PlayerObject` を作るコンストラクタ (`player_object.cpp` の 72 行) が、見えた速度を `vel()` と `velCount()` だけに入れる。`seenVel()` は (0, 0)、`seenVelCount()` は 1000 のままになる。`updateBySee()` は、4 つとも設定する |
 
 ほかに、人数の制限の `total_count > 25` (3050 行) に、古いコメント `//11 * 2 - 1 )` が残っている。1.2.1 までの上限 21 の式で、1.3.0 で上限だけが 25 になった。
 
@@ -158,6 +160,7 @@
 | D11 | 見た情報と聞いた情報を、意思決定の直前にまとめて統合する仕組みは、別の計画にする | 2027-01-02 | 計画の確認 |
 | D12 | `setLocalization()` は、`initImpl()` で設定する想定のままにする。サーバの値を使うときは `handleServerParam()` から呼ぶのが正しいので、これを todo.md に書く | 2027-01-02 | 計画の確認 |
 | D13 | B7 の修正で影響を受ける helios の条件の見直しを、helios の追従 Issue にする | 2027-01-02 | 計画の確認 |
+| D14 | B1〜B8 を直す間に見つけた 3 つの問題のうち、B9 と B10 を、この計画で直す。背番号の推定が、聞いたゴールキーパーの `goalie()` を false に戻す問題は、todo.md に残す | 2027-01-02 | Phase 2 の途中 (B8 を直した後) |
 
 ### 3.2 設計上の判断 (Claude)
 
@@ -171,8 +174,8 @@
 | S6 | `WorldModel::setPlayerMatcher( std::shared_ptr< PlayerMatcher > )` で設定する。既定 (`PlayerMatcherDefault`) は、`WorldModel` のコンストラクタが作る。null を渡すと、既定に戻る。`WorldModel::init()` と `PlayerAgent` は変えない | 引数の型は、`WorldModel` のほかの設定 (`setLocalization()`、`setInterceptSimulator()`、`setAudioMemory()`) に揃える。既定を `WorldModel` が作れば、利用者は、エージェントのコンストラクタでも `initImpl()` でも設定できる (2.5)。照合を行うのは `M_worldmodel` だけで、`M_fullstate_worldmodel` への設定は要らない |
 | S7 | 既定の視覚の照合は、今と同じく、見えた選手を順に 1 回だけ見る。似た 5 つのループは、1 つの関数にまとめる。利用者が部品として使えるように、`assign_same_unum()` (同じ背番号の組を作る) と `movable_distance()` (動ける距離の中なら距離、外なら無限大を返す) を、公開の静的関数にする | 背番号の組を先にすべて作る形は、`Localization` が背番号を書き換える場合に、今と違う結果になる (10 章)。部品がないと、利用者は 4 つの定数と式を写すことになる。距離の計算だけを仮想関数にして、利用者に上書きさせる形は採らない。距離が等しいと新しい選手を作る決まり (Q2) と、背番号の組では距離を使わないことが、上書きする利用者に伝わりにくいためである。後から足すことはできる |
 | S8 | 2.3 の 4 つの癖は、そのまま残す (D9)。コードのコメントとテストで、残していることを示す | 一緒に直すと、「挙動が変わらない」ことを、前後の比較で確かめられなくなる |
-| S9 | B1〜B8 を、切り出しの前に直す。直し方は 4.2.1 に書く | B1、B4、B8 を残すと、正しい使い方の差し替えで、エージェントが止まったり、解放したメモリを読んだりする。B2 を直すと、切り出しの前後で、選手のすべての値を比べられる。B3 を直すと、`playerTypePtr()` が null でないことを、利用者に約束できる。B5 を直すと、所属不明のリストの選手が所属を持たないので、利用者への説明が簡単になる。B6 を直すと、状態を持つ照合が `id()` で選手を見分けられる |
-| S10 | 今の挙動を固定するテストを、ライブラリを変える前に足し、後の Phase では期待する値を変えない。位置推定には、決まった座標を返すテスト用の `Localization` を使う | 修正と切り出しの前後で同じテストが通ることが、挙動が変わらないことの根拠になる。不具合 B1〜B8 に関わる場面は、このテストに入れず、Phase 2 で別のケースとして足す。`LocalizationDefault` は、自分の位置の推定に乱数を使い、その値が GCC と Clang で違うので、期待する値に使えない |
+| S9 | B1〜B10 を、切り出しの前に直す。直し方は 4.2.1 に書く | B1、B4、B8 を残すと、正しい使い方の差し替えで、エージェントが止まったり、解放したメモリを読んだりする。B2 を直すと、切り出しの前後で、選手のすべての値を比べられる。B3 を直すと、`playerTypePtr()` が null でないことを、利用者に約束できる。B5 を直すと、所属不明のリストの選手が所属を持たないので、利用者への説明が簡単になる。B6 を直すと、状態を持つ照合が `id()` で選手を見分けられる |
+| S10 | 今の挙動を固定するテストを、ライブラリを変える前に足し、後の Phase では期待する値を変えない。位置推定には、決まった座標を返すテスト用の `Localization` を使う | 修正と切り出しの前後で同じテストが通ることが、挙動が変わらないことの根拠になる。不具合 B1〜B10 に関わる場面は、このテストに入れず、Phase 2 で別のケースとして足す。`LocalizationDefault` は、自分の位置の推定に乱数を使い、その値が GCC と Clang で違うので、期待する値に使えない |
 | S11 | すべての見えた選手の位置推定を先に済ませ、その後で照合する | 照合に全員を 1 回で渡すために要る。利用者の `Localization` が `localizePlayer()` の中で `teammateObjects()` などを読むと、今は処理の途中のリストが見え、分けた後は完全なリストが見える。`LocalizationDefault` と helios の `LocalizationPFilter` は読まない。リリースノートに書く |
 | S12 | 見えた選手の所属は、`Localization::PlayerT::side_` に入れて渡す。`WorldModel` が、`localizePlayer()` の後に設定する | `side_` は今もあるが、ビルドされるコードには、使う所がない。新しい型が要らない。後に設定すれば、利用者の `Localization` が書いた値に影響されない |
 | S13 | 状態を持つ照合のための `reset()` は、設けない。聴覚の照合の差し替えも設けないとしていたが、2027-01-02 に、設けることに変えた (D8、S14〜S17) | `reset()` は、使う人がまだいない。既定の実装を持つ仮想関数は、後から足しても利用者は壊れない |
@@ -181,6 +184,7 @@
 | S16 | 照合の関数が呼ばれる時点と、1 サイクルに呼ばれる回数は、約束しない。ヘッダのコメントにも、そう書く | 意思決定の直前に統合する仕組み (D11) を後で作ると、`matchSeen()` を呼ぶ時点が変わる。初めから約束しなければ、利用者の実装は壊れない |
 | S17 | ゴールキーパーの報告の平均、同じ背番号の複数の報告の扱い、いま見えているゴールキーパーを更新しない決まりは、`WorldModel` に残す。`matchHeard()` には、1 人の選手につき 1 つの要素を渡す | 対応の決定ではなく、更新の決まりである。1 人に 2 つの要素があると、片方を「すでに組のある選手」として断ることになる |
 | S18 | `PlayerObject::reset_player_count()` は、公開のまま残し、ライブラリからは呼ばない。ヘッダのコメントに、テスト用と書く | 番号を決まった値から始められるので、テストで `id()` を比べられる |
+| S19 | 登録のないタイプの代わりに、味方と敵のどちらでも、既定のタイプ (`Hetero_Default`) を使う。`setPlayerType()` の 1 か所で決める (B9) | 既定のタイプは、いつも登録されている。1 か所で決めれば、null を参照する 4 つの関数と、聴覚で設定する所を、まとめて直せる。`theirPlayerType()` は、敵の登録のないタイプに `Hetero_Unknown` のタイプを返すので、`theirPlayer()` の `playerTypePtr()` とは `id()` が違う。ただし、`Hetero_Unknown` のタイプが最も速いタイプになるのは、すべてのタイプが登録されたときである。`player_type` のメッセージが届かなかったときは、既定のタイプの写しのままなので、能力の値は同じである。このため、合わせない |
 
 ### 3.3 Phase の初めに決めること
 
@@ -245,7 +249,7 @@
 
 #### 4.2.1 設計
 
-B1〜B8 を、1 つずつ別のコミットで直す。それぞれ、直した動作を確かめるケース (6.1) と、リリースノートの項目を足す。
+B1〜B10 を、1 つずつ別のコミットで直す。それぞれ、直した動作を確かめるケース (6.1) と、リリースノートの項目を足す。
 
 - B1: `PlayerPtrAccuracySorter` で、ゴールキーパーかどうかが違うときだけ、ゴールキーパーを先にする。ゴールキーパーどうしは、ほかの選手と同じ決まりで比べる。
 - B2: 3 つのメンバを、もう 1 つのコンストラクタと同じ値 (`NO_CARD`、`INVALIDATED`、1000) で初期化する。
@@ -255,6 +259,8 @@ B1〜B8 を、1 つずつ別のコミットで直す。それぞれ、直した�
 - B6: `reset_player_count()` の呼び出しを、2 か所 (823 行と 1277 行) とも消す。番号は増え続け、`int` の上限に達したときだけ 1 に戻る。
 - B7: `PlayerObject::update()` に、`M_seen_vel_count = std::min( 1000, M_seen_vel_count + 1 );` を足す。
 - B8: `updateAfterFullstate()` で所属不明の選手を消した直後に、`clearRemovedKickablePlayers()` を呼ぶ。新しい選手を作る前に確かめるので、同じアドレスに置かれた別の選手と間違えない。
+- B9: `AbstractPlayerObject::setPlayerType()` で、タイプが登録されていなければ、`Hetero_Default` のタイプを設定する (S19)。タイプが登録されていれば、何も変わらない。B3 の、照合の直前の設定は残す (fullstate で作った選手は、まだ `setPlayerType()` が呼ばれていない)。
+- B10: コンストラクタで、見えた速度を `M_seen_vel` と `M_seen_vel_count` にも入れる (`updateBySee()` と同じ)。
 - 人数の制限の古いコメント `//11 * 2 - 1 )` は、B1 のコミットで消す。
 
 #### 4.2.2 実装 (2027-01-02)
@@ -263,14 +269,15 @@ B1〜B8 を、1 つずつ別のコミットで直す。それぞれ、直した�
 
 - B1: `testManyGoalies` では、人数のほかに、ゴールキーパーがほかの選手より先に消されないことと、ゴールキーパーどうしもほかの選手と同じ決まりで比べることを確かめる。直す前のライブラリでは、`std::sort()` が終わらない。
 - B2: `lastSeenMove()` の値は (0, 0) から `INVALIDATED` に変わる。helios-base と helios に、この値を読む所はない。
-- B3: fullstate で作った選手は、次に行動を決めるときにタイプが入るので、null が使われるのは照合だけである。登録のないタイプの選手は、行動を決めるときにも null が使われ、そこでは今も異常終了する (敵が見えなくなると、`updateTheirDefenseLine()` が落ちることを確かめた)。照合の外の問題なので、直さずに `docs/todo.md` に記録した。
+- B3: fullstate で作った選手は、次に行動を決めるときにタイプが入るので、null が使われるのは照合だけである。登録のないタイプの選手は、行動を決めるときにも null が使われるので、B3 を直しただけでは、そこで異常終了した (敵が見えなくなると、`updateTheirDefenseLine()` が落ちることを確かめた)。照合の外の問題なので、`docs/todo.md` に記録し、その後に B9 で直した (D14)。
 - B4: `testLostKickable` では、蹴れる味方と敵のうち片方だけが消えたときに、残ったほうが変わらないことも確かめる。
-- B5: `testHeardGoalieOfUnknownPlayers` では、知っているゴールキーパー、背番号のない敵、所属不明の選手、新しい選手の 4 つの場合に、そのサイクルに変わったタイプで、ボールを蹴れる選手が決まることも確かめる。敵のリストへ移した選手は、背番号の推定 (`estimateUnknownPlayerUnum()`) の対象になる。推定は、ゴールキーパーに背番号を付けるときに `goalie()` を false に戻すことがあり、次にゴールキーパーとして聞くと、同じ場所に 2 人目の敵ができる。聴覚で新しく作ったゴールキーパーでは前から起きるもので、条件が狭いので、変えずに `docs/todo.md` に記録した。
+- B5: `testHeardGoalieOfUnknownPlayers` では、知っているゴールキーパー、背番号のない敵、所属不明の選手、新しい選手の 4 つの場合に、そのサイクルに変わったタイプで、ボールを蹴れる選手が決まることも確かめる。敵のリストへ移した選手は、背番号の推定 (`estimateUnknownPlayerUnum()`) の対象になる。推定は、ゴールキーパーに背番号を付けるときに `goalie()` を false に戻すことがあり、次にゴールキーパーとして聞くと、同じ場所に 2 人目の敵ができる。聴覚で新しく作ったゴールキーパーでは前から起きるもので、条件が狭いので、変えずに `docs/todo.md` に記録した (D14)。
 - B6: 番号は、`PlayerObject` の private の静的関数 `next_id()` で作る。`id()` のコメントに、選手が `WorldModel` にいる間は変わらず、別の選手に使い回されないことを書いた。
 - B7: 初めて見えた選手は、速度が見えても、`seenVel()` が (0, 0)、`seenVelCount()` が 1000 のままである (`PlayerObject` のコンストラクタが設定しない)。B7 とは別に前からあるもので、変えずに `docs/todo.md` に記録した。
 - B8: `testLostKickableByFullstate` では、新しい選手が敵の場合と味方の場合を確かめる。
+- B9: 登録のないタイプの場面を、B3 の `testNoPlayerType` から、新しいケース `testUnregisteredType` へ移した。期待する値は、タイプが null の印 (`?`) のないものに変わった。視覚の照合に加えて、行動を決めるときに前は異常終了した場面 (`updateTheirDefenseLine()` と `estimateMaybeKickableTeammate()`) と、聞いた選手を確かめる。`playerTypePtr()` のコメントに、null になる場合を書いた。
 
-8 つをすべて直した後に、次のことを確かめた (コンパイラは 4.1.2 と同じ)。
+B1〜B8 をすべて直した後に、次のことを確かめた (コンパイラは 4.1.2 と同じ)。
 
 | 確かめたこと | 結果 |
 |---|---|
@@ -591,10 +598,11 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 
 - helios-base、helios、soccerwindow2 のソースの変更は要らない。切り出す関数は private で、`PlayerObjectUpdater` を使うコードはない。soccerwindow2 は `rcsc/player` を使わない。
 - `WorldModel` のメンバが増え、`WorldModel` と `PlayerAgent` の大きさが変わるので、利用側はビルドし直す。
-- B5、B6、B7 の修正で、読める値が変わる。
+- B5、B6、B7、B9 の修正で、読める値が変わる。
   - 所属不明だった敵のゴールキーパーが、聴覚で分かったサイクルから `opponentObjects()` の要素になり、`getTheirGoalie()` と、背番号がわかれば `theirPlayer()` で見つかる (`opponents()` は所属不明の選手を含むので、前から要素だった)。10 章で再生した 6 試合では、この場面は 1 度もなかった。
   - `PlayerObject::id()` は、試合を通して増え続ける。
   - 選手の `seenVelCount()` は、速度を見てから経ったサイクルの数になる。librcsc の捕球の予測 (`rcsc/player/intercept_simulator_player.cpp` の 71 行) は、再生した 74,125 回の決定で、1 度も変わらなかった。helios は、パスの受け手の速度を決める条件 `seenVelCount() == 0` が、速度を 1 度見た選手にはいつも成り立つことを前提にしている (`generator_pass2023.cpp` の 113・163 行と、`generator_pass2026.cpp` の 114・164 行)。調べた試合の記録では、条件が成り立つ受け手が、1,890 人中 1,871 人から 621 人に減る。条件の見直しは、追従 Issue で行う (D13)。
+  - 登録のないタイプの選手の `playerTypePtr()` は、null ではなく、既定のタイプになる (B9)。
 - 視覚メッセージ 1 回につき、`localizePlayers()` の時間が約 4 マイクロ秒増える (見えた選手 10 人で 2.5 → 5.8、21 人で 2.8 → 6.9。GCC、確かめ用のコード)。1 サイクルの 100 ミリ秒に対して小さいので、速くする工夫はしない。
 - 追従 Issue は、https://github.com/helios-base/helios/issues/869 の 1 つである。追従は独立しているので、計画 Issue のサブ Issue にはせず、B7 を直す Phase 2 の Issue を blocked by に設定する。計画 ID が決まったら、タイトルの先頭に付ける。
 
@@ -603,7 +611,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 | # | 作業 | 完了条件 |
 |---|---|---|
 | 1 | `run_test_world_model_players` を足す (4.1.1) | ライブラリのソースに差分がない。6.1 の Phase 1 のケースが、今のライブラリで通る。6.2 の 1 の確かめで、変えたライブラリのそれぞれで、テストが失敗する (4.1.2 の表のものを除く)。CTest が 41 件、`make check` が 35 件 |
-| 2 | B1〜B8 の修正と、古いコメントの削除 (4.2.1) | Phase 1 のケースが、期待する値を変えずに通る。足した 8 個のケースが、直す前のライブラリで失敗し、直した後に通る。6.2 の 2 の比較で、B1〜B8 の影響を受けない場合に差がない。リリースノートに 8 つの項目がある |
+| 2 | B1〜B10 の修正と、古いコメントの削除 (4.2.1) | Phase 1 のケースが、期待する値を変えずに通る。足した 10 個のケースが、直す前のライブラリで失敗し、直した後に通る。6.2 の 2 の比較で、B1〜B10 の影響を受けない場合に差がない。リリースノートに 10 個の項目がある |
 | 3 | 視覚の照合の切り出し、M1〜M7、古い関数と 2012 年の試作の削除 (4.3.1) | 前の Phase のケースが、期待する値を変えずに通る。6.2 の 2 の比較で、選手のすべての値に差がない。`world_model.cpp` に `checkTeamPlayer` と `checkUnknownPlayer` が残っていない。CTest が 42 件、`make check` が 36 件 |
 | 4 | 聴覚の照合の切り出し、M8〜M10 (4.4.1) | 前の Phase のケースが、期待する値を変えずに通る。6.2 の 2 の比較で、選手のすべての値に差がない (3.3 の場面を受け入れる場合は、`Localization` が所属の見えない選手に背番号を付ける試合を除く) |
 | 5 | `setPlayerMatcher()`、例のコメント、U1〜U10、リリースノート、todo.md (4.5.1) | U1〜U10 が通り、2 つのテストで AddressSanitizer と UndefinedBehaviorSanitizer の報告がない (手元)。helios-base、helios、soccerwindow2 の `develop` が、ソースを変えずに警告 0 件でビルドできる。6.2 の 3 の試合が、最後まで進む |
@@ -654,12 +662,13 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 | 1 | `testKickable` | ボールを蹴れる選手が、行動を決めた後の視覚メッセージと fullstate で変わらない (その選手が残る場合)。判定に使うタイプ |
 | 2 | `testManyGoalies` | ゴールキーパーが 2 人以上いて、選手が 17 人以上のとき、人数の制限が正しく終わる (B1) |
 | 2 | `testNewPlayer` | 見えた選手から作った選手の `card()`、`lastSeenMove()`、`lastSeenMoveAccuracy()` (B2) |
-| 2 | `testNoPlayerType` | fullstate の後に行動を決めずに届いた視覚メッセージと、登録のないタイプ (B3) |
+| 2 | `testNoPlayerType` | fullstate の後に行動を決めずに届いた視覚メッセージ (B3) |
 | 2 | `testLostKickable` | 行動を決めた後の視覚メッセージで、蹴れる選手が消える。`checkGhost()` で消えた場合と、人数の制限で消えた場合 (B4) |
 | 2 | `testHeardGoalieOfUnknownPlayers` | 所属不明の選手をゴールキーパーとして聞くと、敵のリストへ移る。`theirPlayer()`、`getTheirGoalie()`、タイプ (B5) |
 | 2 | `testId` | `id()` が、fullstate の後も、別の `WorldModel` を更新した後も、重ならない (B6) |
 | 2 | `testSeenVelCount` | `seenVelCount()` が、サイクルごとに 1 増える (B7) |
 | 2 | `testLostKickableByFullstate` | 行動を決めた後の fullstate で、蹴れる選手が消えると、`kickableOpponent()` が null になる (B8) |
+| 2 | `testUnregisteredType` | 登録のないタイプの選手に、既定のタイプが使われる。視覚の照合、行動の決定、聞いた選手 (B9) |
 
 `run_test_player_matcher`:
 
@@ -733,6 +742,7 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 8. ゴールキーパーの複数の報告の体の向きを、角度の数値のまま平均すること。
 9. 人数の制限が、いま見えた背番号のない選手より、見えていない背番号のある選手を残すこと (D7)。
 10. 位置推定の既定を、`server_param` を受け取った後に作ること。今は接続の前に作るので、サーバの `goal_width` が、ゴールポストの旗の座標に反映されない (2.5、D12)。
+11. 背番号の推定が、聞いたゴールキーパーの `goalie()` を false に戻すこと。直すと、ゴールキーパーの推定の全体が変わる (D14)。
 
 次のものは、行わず、todo にも記録しない。
 

@@ -134,6 +134,12 @@ void
 AbstractPlayerObject::setPlayerType( const int id )
 {
     M_player_type = PlayerTypeSet::i().get( id );
+
+    if ( ! M_player_type )
+    {
+        // The default type is always registered.
+        M_player_type = PlayerTypeSet::i().get( Hetero_Default );
+    }
 }
 
 /*-------------------------------------------------------------------*/

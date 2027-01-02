@@ -33,6 +33,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
   calculated from the two seen positions, or given by a fullstate message.
 - (2027-01-02) Fixed `WorldModel`: when a fullstate message that arrived after the decision removed the kickable player of the unknown team, the removed player was read in the next cycle,
   or another player was regarded as the kickable player. `kickableOpponent()` now returns null after such a message.
+- (2027-01-02) Fixed `AbstractPlayerObject::setPlayerType()`: if the type was not registered in `PlayerTypeSet`, `playerTypePtr()` became null, and the program could crash at the decision.
+  The default type is now used for such a player.
 
 ## 20270101.03
 
