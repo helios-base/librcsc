@@ -35,6 +35,7 @@
 #include <rcsc/player/self_object.h>
 #include <rcsc/player/ball_object.h>
 #include <rcsc/player/player_object.h>
+#include <rcsc/player/player_matcher.h>
 #include <rcsc/player/view_area.h>
 #include <rcsc/player/view_grid_map.h>
 #include <rcsc/player/intercept_table.h>
@@ -50,6 +51,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace rcsc {
 
@@ -57,7 +59,7 @@ class AudioMemory;
 class ActionEffector;
 class BodySensor;
 class FullstateSensor;
-class InterceptSimualtorSelf;
+class InterceptSimulatorSelf;
 class Localization;
 class PlayerPredicate;
 class PlayerType;
@@ -84,6 +86,7 @@ private:
     double M_client_version;
 
     std::shared_ptr< Localization > M_localize; //!< localization module
+    std::shared_ptr< PlayerMatcher > M_player_matcher; //!< matching between the seen or heard players and the remembered players. never null
     InterceptTable M_intercept_table; //!< interception info table
     std::shared_ptr< AudioMemory > M_audio_memory; //!< heard message holder
     PenaltyKickState M_penalty_kick_state; //!< penalty kick mode status
@@ -296,9 +299,24 @@ public:
 
     /*!
       \brief set new localization method
-      \param localization pointer to the localization instance.
+      \param localization pointer to the localization instance. must not be null.
+
+      Call this in initImpl() of the agent, after PlayerAgent::initImpl(). PlayerAgent::initImpl()
+      sets LocalizationDefault, and overwrites the instance set in the constructor of the agent.
+      initImpl() is called before the connection to the server. If the instance needs the values
+      of ServerParam sent by the server, call this in handleServerParam() of the agent.
     */
     void setLocalization( std::shared_ptr< Localization > localization );
+
+    /*!
+      \brief set the matching algorithm between the seen or heard players and the remembered players.
+      \param matcher pointer to the matcher instance. if null, the default (PlayerMatcherDefault) is set.
+
+      This can be called in the constructor or in initImpl() of the agent.
+      Set it to PlayerAgent::M_worldmodel. The world model for fullstate does not use it.
+      See PlayerMatcher for an example.
+    */
+    void setPlayerMatcher( std::shared_ptr< PlayerMatcher > matcher );
 
     /*!
       \brief set intercept simuator.
@@ -505,43 +523,44 @@ private:
                                    int & vel_count );
 
     /*!
-      \brief players localization
+      \brief update the players by the seen players. localizeSeenPlayers(), updateSeenPlayers(), and
+      removeOverflowPlayers() are called. nothing is done if the position or the face angle of self is not valid.
       \param see analyzed see info
-      \param current current game time
     */
     void localizePlayers( const VisualSensor & see );
 
     /*!
-      \brief check player that has team info
-      \param side seen side info
-      \param player localized info
-      \param old_known_players old team known players
-      \param old_unknown_players previous unknown players
-      \param new_known_players new team known players
+      \brief localize the seen players
+      \param see analyzed see info
+      \return localized players in the order of PlayerMatcher::SeenInput::seen_. side_ is the seen side, or NEUTRAL.
     */
-    void checkTeamPlayer( const SideID side,
-                          const Localization::PlayerT & player,
-                          PlayerObject::List & old_known_players,
-                          PlayerObject::List & old_unknown_players,
-                          PlayerObject::List & new_known_players );
+    std::vector< Localization::PlayerT > localizeSeenPlayers( const VisualSensor & see ) const;
 
     /*!
-      \brief check player that has no identifier. matching to unknown players
-      \param player localized info
-      \param old_teammates previous seen teammates
-      \param old_opponents previous seen opponents
-      \param old_unknown_players previous seen unknown player
-      \param new_teammates current seen teammates
-      \param new_opponents current seen opponents
-      \param new_unknown_players current seen unknown players
+      \brief match the seen players to the remembered players by M_player_matcher, and update or create the player objects
+      \param seen_players localized players
     */
-    void checkUnknownPlayer( const Localization::PlayerT & player,
-                             PlayerObject::List & old_teammates,
-                             PlayerObject::List & old_opponent,
-                             PlayerObject::List & old_unknown_players,
-                             PlayerObject::List & new_teammates,
-                             PlayerObject::List & new_opponents,
-                             PlayerObject::List & new_unknown_players );
+    void updateSeenPlayers( std::vector< Localization::PlayerT > seen_players );
+
+    /*!
+      \brief remove the players of low accuracy if there are too many players
+    */
+    void removeOverflowPlayers();
+
+    /*!
+      \brief get the list of the remembered players
+      \param side our side, their side, or NEUTRAL
+      \return reference to the list of the teammates, the opponents, or the players of the unknown team
+    */
+    PlayerObject::List & playerList( const SideID side );
+
+    /*!
+      \brief collect all the remembered players for M_player_matcher. the default type is set to the player that has no type.
+      \param memory variable to store the players: the teammates, the opponents, and the players of the unknown team
+      \param iterators variable to store the iterators of the lists in the same order
+    */
+    void collectMemoryPlayers( std::vector< PlayerMatcher::MemoryPlayer > & memory,
+                               std::vector< PlayerObject::List::iterator > & iterators );
 
     /*!
       \brief set collision effect with ball
@@ -560,6 +579,12 @@ private:
     void checkGhost( const ViewArea & varea );
 
     /*!
+      \brief set null to the pointers to the kickable players if the players were removed from the lists.
+      A message that arrives after the decision can remove the players, and update() reads the pointers in the next cycle.
+    */
+    void clearRemovedKickablePlayers();
+
+    /*!
       \brief update seen direction accuracy
       \param varea seen view area info
     */
@@ -571,7 +596,7 @@ private:
     void updateBallByHear( const ActionEffector & act );
 
     /*!
-      \brief update opponent goalie by heard info
+      \brief update opponent goalie by heard info. all the reports are averaged.
     */
     void updateGoalieByHear();
 
@@ -579,6 +604,13 @@ private:
       \brief update players by heard info
     */
     void updatePlayerByHear();
+
+    /*!
+      \brief match the heard players to the remembered players by M_player_matcher, and update or create the player objects.
+      the opponent goalie is not updated if it is seen at the current time.
+      \param reports heard players. a uniform number can be reported several times.
+    */
+    void updateHeardPlayers( const std::vector< PlayerMatcher::HeardPlayer > & reports );
 
     /*!
       \brief update other players' stamina by heard info

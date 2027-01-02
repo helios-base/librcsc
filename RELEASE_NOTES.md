@@ -12,6 +12,54 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## 20270102.01
+
+- (2027-01-02) Added `rcsc::PlayerMatcher`, the abstract class of the algorithm that decides which player in the memory of `WorldModel` each seen or heard player is,
+  and `WorldModel::setPlayerMatcher()`, which replaces the algorithm with yours.
+  The algorithm used so far was moved from `WorldModel` to `rcsc::PlayerMatcherDefault`, and is still the default.
+
+  To replace it, derive a class from `PlayerMatcherDefault`, override `matchSeen()`, `matchHeard()`, or both of them,
+  and set it in the constructor or in `initImpl()` of your agent:
+  ```cpp
+  M_worldmodel.setPlayerMatcher( std::make_shared< MyPlayerMatcher >() );
+  ```
+  The matcher only decides the pairs of the players. `WorldModel` still updates, creates, and removes the players.
+  The comment of `PlayerMatcher` (`rcsc/player/player_matcher.h`) has the rules for the matcher and an example.
+
+  Build your program again, because the sizes of `WorldModel` and `PlayerAgent` changed. You do not need to change your source code.
+  Apart from the fixes below, the default gives different results from the previous version only in these rare cases:
+  - Your `Localization` reads the players of `WorldModel` in `localizePlayer()`. All the seen players are now localized before the matching,
+    so the lists of the players have all the players in the memory, instead of those that are not matched yet.
+    After a fullstate message, `playerTypePtr()` of these players can be null until the next decision.
+  - Your `Localization` gives a uniform number to a player whose team was not seen, and two or more reports of the players are heard in the same cycle.
+  - No decision is made in the cycle of a fullstate message, and in the next cycle a player is heard without a see message.
+    `kickableOpponent()` and `maybeKickableOpponent()` can be different.
+- (2027-01-02) Fixed `WorldModel`: when two or more players of a team were recognized as the goalie and 17 or more players of the team were in the memory,
+  the program could crash or never return from the update by a see message, because the order of the goalies was inconsistent.
+- (2027-01-02) Fixed `PlayerObject` made from a seen player: `card()` and `lastSeenMoveAccuracy()` were not initialized until they were updated.
+  They are now `NO_CARD` and 1000, and `lastSeenMove()` is `Vector2D::INVALIDATED` instead of (0, 0), as those of the other new players.
+- (2027-01-02) Fixed `WorldModel`: the program crashed when the players of a see message were matched with a player in the memory whose `playerTypePtr()` was null,
+  i.e. when no decision was made after a fullstate message, or when the type was not registered in `PlayerTypeSet`. The matching now uses the default type for the player.
+- (2027-01-02) Fixed `WorldModel`: when a see message that arrived after the decision removed the kickable player from the memory, the removed player was read in the next cycle.
+  `kickableTeammate()` and `kickableOpponent()` now return null after such a message.
+- (2027-01-02) Fixed `WorldModel`: when a player of the unknown team was recognized as the opponent goalie by the audio information, it stayed in `unknownPlayerObjects()`.
+  It is now moved to `opponentObjects()`, and is found by `getTheirGoalie()`, and by `theirPlayer()` if the uniform number of the goalie is known.
+  The player type of the heard goalie is also set before the kickable players are decided in the cycle, as those of the other heard players.
+- (2027-01-02) Fixed `PlayerObject::id()`: two players of `WorldModel` could have the same value, because the values restarted from 1 by a fullstate message, or when another `WorldModel` in the program was updated.
+  They now keep increasing in the program, and are never used again for another player.
+  The library no longer calls `PlayerObject::reset_player_count()`, which is only for the tests.
+- (2027-01-02) Fixed `PlayerObject::seenVelCount()`: it stayed 0 after the velocity was seen once. It is now the number of the cycles since then, as those of the ball and self.
+  If your program uses a condition such as `player->seenVelCount() == 0`, the condition is now true only in the cycle in which the velocity was seen,
+  calculated from the two seen positions, or given by a fullstate message.
+- (2027-01-02) Fixed `WorldModel`: when a fullstate message that arrived after the decision removed the kickable player of the unknown team, the removed player was read in the next cycle,
+  or another player was regarded as the kickable player. `kickableOpponent()` now returns null after such a message.
+- (2027-01-02) Fixed `AbstractPlayerObject::setPlayerType()`: if the type was not registered in `PlayerTypeSet`, `playerTypePtr()` became null, and the program could crash at the decision.
+  The default type is now used for such a player.
+- (2027-01-02) Fixed `PlayerObject` made from a seen player: when the velocity was seen, `seenVel()` stayed (0, 0) and `seenVelCount()` stayed 1000. They are now the seen velocity and 0.
+  As a result, if such a player is seen again and its velocity is not known, the interception prediction uses the velocity seen before, as it does for the other players.
+- (2027-01-02) Fixed `WorldModel`: if your `Localization` gave a seen player a uniform number other than 1 to 11, the program wrote out of the range of an array.
+  Such a number is now replaced with `Unum_Unknown`, and the number of the replaced players is reported to `std::cerr`.
+
 ## 20270101.03
 
 - (2027-01-01) Added the virtual function `copy()` to `rcsc::NeckAction`, `ViewAction`, `FocusAction` and `ArmAction`. It returns the copy of the action as `std::unique_ptr`.

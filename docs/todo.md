@@ -36,9 +36,9 @@
 
 ## Issue #135〜#137 と todo の項目への対応 (`docs/plan/2026-12-21-00_maintenance.md`)
 
-- [x] (2026-12-21) `PlayerAgent` の、生ポインタで所有を受け取る API (`setArmAction()`、`setNeckAction()`、`setViewAction()`、`setFocusAction()`、`addSayMessage()`、`setIntention()`、`addSayMessageParser()`、`addFreeformMessageParser()`)。helios-base と helios で `new` を伴う呼び出しが 900 か所を超え、古い形に `[[deprecated]]` を付けると、利用側のビルドが警告で埋まるため見送った。所有を移す形 (`std::unique_ptr` で受ける形など) を足すときは、古い形を残すかを含めて、利用側と合わせて決める。(S6、§2.4、§8)
-  - (2027-01-01) 計画書を作らずに対応した。`std::unique_ptr` で受ける形を足し、古い形に `[[deprecated]]` を付けた。`ActionEffector`、`CoachAgent`、CLang の同じ種類の API も合わせて変えた。残した作業は「所有を受け取る API の `std::unique_ptr` への移行」に書く。
-- [ ] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
+- [x] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
+  - (2027-01-01) `docs/plan/2027-01-01-00_player-matcher.md` の Phase 1〜5 で対応する。
+  - (2027-01-02) 対応した。視覚と聴覚の照合を `PlayerMatcherDefault` に切り出し、`WorldModel::setPlayerMatcher()` で差し替えられるようにした。2012 年の試作と `#if 0` の分岐は消した。(同じ計画書の 4.3.2、4.4.2、4.5.2)
 
 ## ヒートマップの形式の読み書きと、Logger・DebugClient からの書き出し (`docs/plan/2026-12-26-00_heatmap.md`)
 
@@ -67,8 +67,47 @@
 ## 所有を受け取る API の `std::unique_ptr` への移行 (計画書なし)
 
 - [ ] (2027-01-01) 生ポインタで所有を受け取る古い形 (`[[deprecated]]` を付けた 18 個。`PlayerAgent` の 8、`ActionEffector` の 1、`CoachAgent` の 2、CLang の 7) を消す。helios-base と helios が `std::unique_ptr` の形に移った後に行う。消すと、`setIntention( nullptr )` は `std::unique_ptr` の形を呼ぶようになるので、`rcsc/player/player_agent.h` の `setIntention()` のコメントと、古い形のテスト (`testDeprecated` で始まるもの) も直す。
-- [x] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の `clone()` の戻り値を `std::unique_ptr` にする。仮想関数の戻り値の型は派生クラスと一緒にしか変えられず、変えると helios-base と helios の派生クラスがすべてコンパイルできなくなるため、見送った。利用側と合わせて行う。それまでは、`std::unique_ptr< NeckAction >( neck->clone() )` のように包んで渡す。
-  - (2027-01-01) 計画書を作らずに、別の形で対応した。`clone()` の戻り値を変えると、librcsc の利用者の派生クラスがコンパイルできなくなるので、`clone()` は生ポインタのまま残して `[[deprecated]]` を付け、`std::unique_ptr` を返す仮想関数 `copy()` を足した。既定の実装は互いを呼ぶので、`clone()` だけを持つ派生クラスもそのまま動く。
 - [ ] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の、`[[deprecated]]` を付けた `clone()` を消し、`copy()` を純粋仮想にする。helios-base と helios の派生クラスが `copy()` に移った後に行う。それまでは、どちらも持たない派生クラスがコンパイルエラーにならず、呼ぶと終わらない再帰になる。
 - [ ] (2027-01-01) `ArmAction`・`NeckAction`・`ViewAction`・`FocusAction` の複製の関数の名前を、`copy()` から `clone()` に戻す。`std::unique_ptr` を返す `clone()` を足し、`copy()` を deprecated にする。`copy()` は、生ポインタを返す今の `clone()` と並べて置くための名前である。戻すと、スマートポインタを返す `PlayerPredicate::clone()` (`rcsc/player/player_predicate.h`) と名前が揃う。上の項目で生ポインタの `clone()` を消した後に行う。生ポインタの `clone()` が残っている派生クラスは、戻り値の型が合わずコンパイルできなくなるので、利用側に残っていないことを確かめてから行う。
-- [ ] (2027-01-01) `CoachInterceptPredictor::predictReachStep()` (`rcsc/coach/coach_intercept_predictor.cpp` の 152 行) の範囲外の読み出しを直す。選手がボールの進む線の近くにいると、`predictMinStep()` が負の値を返し、`M_ball_cache[-1]` などを読む。UndefinedBehaviorSanitizer を付けた `run_test_coach_world_state` で見つけた。上の変更とは関係なく、前からある。行番号は `7e91acd` のもの。
+- [ ] (2027-01-01) `CoachInterceptPredictor::predictReachStep()` (`rcsc/coach/coach_intercept_predictor.cpp` の 152 行) の範囲外の読み出しを直す。選手がボールの進む線の近くにいると、`predictMinStep()` が負の値を返し、`M_ball_cache[-1]` などを読む。UndefinedBehaviorSanitizer を付けた `run_test_coach_world_state` で見つけた。`clone()` を deprecated にした変更とは関係なく、前からある。行番号は `7e91acd` のもの。
+
+## 選手の照合の分離と差し替え (`docs/plan/2027-01-01-00_player-matcher.md`)
+
+行番号は `2dce2f7` のもの。
+
+- [ ] (2027-01-02) 見た情報と聞いた情報を、意思決定の直前にまとめて選手の記憶に反映し、メッセージの届く順序に結果が左右されないようにする。今は、視覚の照合を see が届いた直後 (`WorldModel::updateAfterSee()`) に、聴覚の照合を意思決定の直前 (`updateJustBeforeDecision()`) に行う。今の rcssserver は、hear をサイクルの始めに送るが、これは今の仕様にすぎず、非同期に届くようになる可能性がある。UDP では、届く順序も保証されない。視覚の照合も意思決定の直前に移し、照合のアルゴリズムの工夫 (下の、見えた選手と聞いた選手を合わせた照合など) と合わせて、別の計画で行う。(§8)
+  - (2027-01-02) 視覚の照合を移すだけの試作では、今の到着順 (hear が先、see が後) の試合の記録で、結果が今と完全に一致した。追加したのは約 110 行である。
+  - (2027-01-02) 合わせて決めること: (1) 通常のモードでは、see が届くとすぐに意思決定を始めるので、その後に届いた hear は使われず、次のサイクルには古い情報として無視される。(2) `PlayerAgent::Impl::updateCurrentTime()` は、遅れて届いた前のサイクルのメッセージで、時刻を前に戻す。(3) see が届いてから意思決定までの間に選手のリストを読む利用者には、前の状態が見える。(4) 意思決定をしないサイクルや、リストを変えるほかの関数 (`update()`、`updateAfterFullstate()`、`setCard()`、`setOurPlayerType()`、`setTheirPlayerType()`、`updatePlayer()`) の前にも、まだ反映していない情報を反映する必要がある。
+- [ ] (2027-01-02) 選手の状態を、意思決定の直前に 1 サイクルに 1 回、前の状態から作り直す形にする。上の、見た情報と聞いた情報をまとめて反映する仕組みの土台とし、同じ計画で行う。今の `WorldModel` は、`PlayerObject` を `std::list` に持ち続け、メッセージが届くたびに書き換える。リストの要素へのポインタを、`M_kickable_opponent`、`M_all_players`、`M_our_players_array`、`InterceptTable` などが持つので、要素はコピーできず、`splice()` でつなぎ替えている。前の状態から、1 サイクル進める、見た情報を反映する、聞いた情報を反映する、ポインタの表などを作る、の順に新しい状態を作り、できた状態は次に作り直すまで変えないようにする。(D11)
+  - (2027-01-02) 選手を 1 本の `std::vector< PlayerObject >` に持ち、所属は `side()` だけで表すことも、合わせて行う。今は所属を、`side()` と、味方・敵・所属不明の 3 つのリストの両方で表すので、所属がわかるたびにリストの間で移す必要があり、同じループを 3 回ずつ書いている (`updatePlayersCollision()` など)。
+  - (2027-01-02) この形にすると起きなくなる不具合: 消えた選手へのポインタを次のサイクルに読むこと (B4、B8)。所属を 1 か所で表せば、敵のゴールキーパーが所属不明のリストに残ること (B5) も起きなくなる。
+  - (2027-01-02) 簡単にならないところ: 前の値を引き継ぐ処理 (`PlayerObject::updateBySee()` など) は残る。位置の差から速度を求めるところや、背番号とタックルのカウントに、前の値が要る。新しい選手は、前の選手をコピーして、観測で上書きして作る。
+  - (2027-01-02) 前例と効率: コーチの `CoachWorldState` は、前の状態の選手をコピーして更新する形になっている。プレイヤーでも、`WorldState` が毎サイクル全選手をコピーしている。`PlayerObject` は 288 バイトで、25 人分で約 7 KB である。かかる時間は測っていない。
+  - (2027-01-02) 合わせて決めること: (1) 意思決定の後に届いた see は、ためておき、次に状態を作るときに、1 サイクル進める前に反映する。(2) 選手のポインタが有効な期間を決めて、コメントに書く。helios の `DefenseSystem::get_blocker2022()` と `get_blocker2023()` は、ポインタを同じサイクルの間 static 変数に持つ。(3) 同じ選手の `id()` は引き継ぐ。`WorldState` が、蹴れる選手を `id()` で探す。(4) `teammateObjects()`、`opponentObjects()`、`unknownPlayerObjects()` の戻り値の型が変わる。helios-base と helios の `develop` では使っていない。helios の作業中のブランチ `feature/player-belief` では、`belief_input_builder.cpp` の 3 か所の範囲 for で使う。リストを 1 本にすると、所属ごとの一覧を別に作る必要がある。
+- [ ] (2027-01-02) 選手の照合と位置の更新で、喋った本人の位置を強く信頼する。今は、味方の位置を誰が話したかを区別しない。位置を話した選手の番号は `AudioMemory::Player` の `sender_` にあるので、`PlayerObject` に、最後に聞いた位置が本人の報告かどうかを覚えさせれば区別できる。照合で使う位置を選ぶところ (`PlayerMatcherDefault::movable_distance()`) と、聞いた位置で `pos()` を置き換える条件 (`PlayerObject::updateByHear()`) の両方を見直す。今の照合は、所属不明に見えた選手と記憶の味方を比べるときだけ、見た位置と聞いた位置が同じ古さなら聞いた位置を使う。この条件も、そのときに見直す。(2.3 の Q1)
+  - (2027-01-02) helios-base の 10 試合の記録で測った位置の誤差の平均: 本人の報告 0.36 m、ほかの味方の報告 0.69 m、敵の報告 0.73 m。距離によらずほぼ一定である。見た味方の位置は、10 m 未満 0.21 m、10〜20 m 0.40 m、20〜30 m 0.63 m、30〜40 m 0.88 m、40 m 以上 1.40 m。本人の報告は、10 m より遠い味方では、見た位置と同じか、より正確である。10 m より近い味方では、見た位置のほうが正確である。helios の 3 試合でも、ほぼ同じ値だった。
+  - (2027-01-02) 照合で同じ古さのときに本人の報告だけを使う形にしても、効果は小さい。背番号の示す位置が 5 m 以上ずれる味方は 1.3 % 減る (helios-base の 10 試合)。本人かどうかを区別せずに、記憶の味方との比較をすべて `<=` にすると 3.8 % 減る。したがって、位置の正確さだけでは、照合への効果を説明できない。位置の更新への効果は、まだ測っていない。
+- [ ] (2027-01-02) 見えた選手と聞いた選手を合わせて照合する。背番号の見えない選手の番号を、同じサイクルに聞いた位置から決められる。今は、見えた選手を先に照合し、聞いた情報は後から当てはめる。
+  - (2027-01-02) 試合の記録で、所属だけが見えた選手の番号を誤る割合は、試作した照合では、helios-base の 4 試合で 4.98 % から 3.82 %、helios の 3 試合で 3.48 % から 1.97 % に減った。聴覚の照合を視覚の照合より先に行うだけでも、4.11 % と 2.17 % に減る。
+- [ ] (2027-01-02) 照合の距離の上限を 10〜20 m に下げるかどうかを、試合で測って決める。今の上限は 100 m で、試合の記録では一度も効いていない。1.2.1 までは 10 m の意味だった。(2.3 の Q3)
+  - (2027-01-02) helios-base の 10 試合の記録で 10 m にすると、誤った組は 16 % 減るが、同じ選手の重複が 74 % 増える。20 m では、3 % 減り、6 % 増える。helios の記録では、増減の様子が違うので、両方で測る。
+- [ ] (2027-01-02) 背番号の見えた選手を、所属不明の記憶の選手と比べるときも、背番号の食い違いを確かめる。今は、同じ所属の記憶の選手と比べるときだけ確かめる。標準の位置推定では、所属不明の選手が背番号を持つことはないので、試合の結果は変わらず、規則が単純になる。(2.3 の Q4)
+- [ ] (2027-01-02) 聴覚で新しく作った敵のゴールキーパーが、同じサイクルに聞いた、約 61 m 先までの別の敵に置き換わることを直す。聴覚の照合 (`rcsc/player/player_matcher_default.cpp` の `find_nearest_to_heard()`) の距離の上限は `distFromSelf()` に比例し、新しく作った選手の `distFromSelf()` は 1000 なので、上限が 61.2 m になる。ゴールキーパーの背番号がわからないときだけ起きる。調べた試合の記録では、起きていない。
+- [ ] (2027-01-02) 敵のゴールキーパーを、先に背番号で聞き、後でゴールキーパーとして聞くと、同じ背番号の敵が 2 人になることを直す。聴覚の照合 (`rcsc/player/player_matcher_default.cpp` の `find_heard_player()` と `find_nearest_to_heard()`) は、ゴールキーパーの印のある敵、背番号のない敵、所属不明の選手だけを探し、ゴールキーパーの背番号を持つ敵を探さない。
+- [ ] (2027-01-02) `WorldModel::updateGoalieByHear()` が、複数の報告の体の向きを、角度の数値のまま平均することを直す (`rcsc/player/world_model.cpp`)。170 度と -170 度の平均が、180 度ではなく 0 度になる。調べた試合の記録では、1 サイクルに 2 つの報告が届いたことはない。
+- [ ] (2027-01-01) 人数の制限 (`WorldModel::removeOverflowPlayers()`) の、消す選手の選び方を見直す。いま見えた背番号のない選手より、見えていない背番号のある選手を残す。(§8)
+- [x] (2027-01-02) 選手のタイプが `PlayerTypeSet` に登録されていないと、行動を決めるときに異常終了することを直す。`updatePlayerType()` が `playerTypePtr()` を null にし、`updateTheirDefenseLine()` (`rcsc/player/world_model.cpp` の 4598 行)、`updatePlayersCollision()` (1061〜1091 行)、`estimateMaybeKickableTeammate()` (4209 行)、`updateLastKicker()` (5139 行) が、null を確かめずに読む。捕球の予測 (`rcsc/player/intercept_simulator_player.cpp` の 205 行) は、確かめている。サーバの `player_type` のメッセージが届かなかったタイプが使われると起きる。`AbstractPlayerObject::setPlayerType()` で、登録のないタイプの代わりに既定のタイプを設定すれば、まとめて直せる。視覚の照合だけは、この計画の Phase 2 で直した。(4.2.2 の B3)
+  - (2027-01-02) この計画の Phase 2 で、上に書いた方法で直した。(D14、4.2.2 の B9)
+- [ ] (2027-01-02) `WorldModel::estimateUnknownPlayerUnum()` (`rcsc/player/world_model.cpp`) が、聞いた敵のゴールキーパーに残りの背番号を付けるときに、`goalie()` を false に戻すことを直す。ゴールキーパーかどうかを、`unum == M_their_goalie_unum` だけで決めるためである。次のサイクルにまたゴールキーパーとして聞くと、同じ場所に 2 人目の敵ができる。ゴールキーパーの背番号がわからず、味方 10 人が記憶にいて、ほかの敵 10 人の背番号がわかり、ゴールラインの近くに別の選手もいるときだけ起きる。(4.2.2 の B5、D14、§8)
+  - (2027-01-02) 試合の記録 (6 試合、74,125 回の決定) で、背番号のないゴールキーパーと、背番号のある別の敵が、1.5 m 以内にいたのは 11 回だった。B5 の修正の前後で変わらない。
+  - (2027-01-02) 直し方を 2 つ試した。どちらも、聞いたゴールキーパーだけでなく、位置から推定したゴールキーパー (`estimateTheirGoalie()`) の扱いも変えるので、不具合の修正では済まない。ゴールキーパーの推定の全体を見直すときに、合わせて直す。
+    - 印を残して背番号を付ける: `getTheirGoalie()` の結果が、27 % の決定で変わる。ほとんどは、背番号のない敵が、正しい 1 番になる改善である。ただし、1 つの試合で、179 回の決定で 5 番をゴールキーパーと誤った。推定した背番号は `M_their_goalie_unum` に入るので、本当のゴールキーパーを見るまで、誤りが残る。
+    - ゴールキーパーの印がある選手には、背番号を付けない: `getTheirGoalie()` の結果が、2.0 % の決定で変わる。ゴールキーパーから 1.5 m 以内に別の敵がいる回数は、164 回から 285 回に増える。
+- [x] (2027-01-02) 初めて見えた選手の速度が見えたとき、`PlayerObject::seenVel()` と `seenVelCount()` にも入れるかどうかを決める。見えた選手から作るコンストラクタ (`rcsc/player/player_object.cpp` の 72 行) は、`vel()` と `velCount()` だけを設定し、`seenVel()` は (0, 0)、`seenVelCount()` は 1000 のままになる。次に速度が見えるか、位置の差から速度を求めるまで、この値が残る。(4.2.2 の B7)
+  - (2027-01-02) 入れることにし、この計画の Phase 2 で直した。(D14、4.2.2 の B10)
+- [ ] (2027-01-02) 捕球の予測で、古い `seenVel()` を使わないようにするかどうかを、試合で測って決める。選手が見えても、速度が見えず、位置の差からも求められないと、`vel()` は (0, 0)、`velCount()` は 1000 になる。このとき `get_vel()` (`rcsc/player/intercept_simulator_player.cpp` の 71 行) は、何サイクル前のものでも `seenVel()` を使う。helios-base と helios にも、同じ式で速度を選ぶ所がある (helios-base の `strict_check_pass_generator.cpp` の 107 行、helios の `generator_pass2026.cpp` の 96 行など)。(4.2.2 の B10、§8)
+  - (2027-01-02) 試合の記録 (6 試合、74,125 回の決定) では、B10 の修正の前に、`velCount()` が 1000 の選手が延べ 483,572 人いた。そのうち 290,300 人は、前に見た速度を持ち、180,379 人の速度は 21 サイクル以上前のものだった。B10 の修正で、初めて見えたときの速度だけを持つ選手が加わり、290,300 人は 294,662 人になる。
+- [ ] (2027-01-02) 位置推定 (`Localization`) を、`server_param` を受け取った後に作る。`LocalizationDefault` は、作るときに `ObjectTable::createLandmarkMap()` (`rcsc/player/object_table.cpp` の 72 行) で `ServerParam::goalHalfWidth()` を読み、ゴールポストの 4 本の旗の座標を決める。今は、サーバへ接続する前の `PlayerAgent::initImpl()` (`rcsc/player/player_agent.cpp` の 852・853 行) で作るので、サーバが `goal_width` を変えても、既定値の 14.02 のままになる。フィールドとペナルティエリアの大きさは librcsc の中の定数なので、影響するのは `goal_width` だけである。(2.5、§8)
+  - (2027-01-02) 利用者は、`handleServerParam()` の中で `setLocalization()` を呼べばよい。`handleServerParam()` は `server_param` を読み込んだ直後に呼ばれるので、今のままでも動く。このことは、この計画の Phase 5 で、`WorldModel::setLocalization()` のコメントに書いた。
+  - (2027-01-02) 既定の `LocalizationDefault` は、`PlayerAgent::Impl::analyzeServerParam()` で、`handleServerParam()` を呼ぶ前 (2088 行の前) に作る。ただし、`server_param` は init の返事の後に届き、`WorldModel::init()` (`rcsc/player/world_model.cpp` の 399 行) は、位置推定が null だと失敗する。移すだけでは接続できなくなるので、この確かめも直す。利用者が `initImpl()` で設定したものを、既定で上書きしないようにもする。
+  - (2027-01-02) helios の `LocalizationPFilter` も、`ObjectTable` をメンバに持つので、同じ影響を受ける。

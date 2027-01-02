@@ -163,7 +163,7 @@ public:
 
     /*!
       \brief update player type id
-      \param type new player type id
+      \param type new player type id. If it is not registered in PlayerTypeSet, the default type is used.
     */
     virtual
     void setPlayerType( const int type );
@@ -216,7 +216,10 @@ public:
 
     /*!
       \brief get the ID number for this object
-      \return ID number
+      \return ID number. 0 is self. The other players of WorldModel have 1 or more.
+
+      A player keeps the same value while WorldModel has it, even if its team or uniform number is changed.
+      The value is never reused for a new player. A copy of the player object has the same value.
     */
     int id() const
     {
@@ -262,7 +265,8 @@ public:
 
     /*!
       \brief get the player type as a pointer.
-      \return player type pointer variable
+      \return player type pointer variable. It is null until setPlayerType() is called.
+      In WorldModel, only the players newly created by a fullstate message have null, until the next decision at the latest.
     */
     const PlayerType * playerTypePtr() const
     {
