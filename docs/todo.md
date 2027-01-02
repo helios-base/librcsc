@@ -36,8 +36,9 @@
 
 ## Issue #135〜#137 と todo の項目への対応 (`docs/plan/2026-12-21-00_maintenance.md`)
 
-- [ ] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
+- [x] (2026-12-23) 選手の照合 (見えた選手を記憶の選手に対応付ける処理) を `WorldModel` から分ける。`WorldModel::localizePlayers()`・`checkTeamPlayer()`・`checkUnknownPlayer()` は約 950 行の一続きの処理で、入力と出力がはっきりしているため、分ければ `WorldModel` を組み立てずにテストでき、位置推定 (`Localization`) と同じく差し替えられる。分けるときは、今の実装を挙動を変えずに切り出してテストを足し、照合の後の処理 (幽霊の確認、衝突、聴覚での更新) との境界を決める。ビルドに入っていない `rcsc/player/player_object_updater.*` (2012 年の、照合のアルゴリズムが違う試作) と、`localizePlayers()` の先頭の、それに切り替える `#if 0` の分岐の扱いも、そのときに決める。(D10、§8)
   - (2027-01-01) `docs/plan/2027-01-01-00_player-matcher.md` の Phase 1〜5 で対応する。
+  - (2027-01-02) 対応した。視覚と聴覚の照合を `PlayerMatcherDefault` に切り出し、`WorldModel::setPlayerMatcher()` で差し替えられるようにした。2012 年の試作と `#if 0` の分岐は消した。(同じ計画書の 4.3.2、4.4.2、4.5.2)
 
 ## ヒートマップの形式の読み書きと、Logger・DebugClient からの書き出し (`docs/plan/2026-12-26-00_heatmap.md`)
 
@@ -101,6 +102,6 @@
 - [ ] (2027-01-02) 捕球の予測で、古い `seenVel()` を使わないようにするかどうかを、試合で測って決める。選手が見えても、速度が見えず、位置の差からも求められないと、`vel()` は (0, 0)、`velCount()` は 1000 になる。このとき `get_vel()` (`rcsc/player/intercept_simulator_player.cpp` の 71 行) は、何サイクル前のものでも `seenVel()` を使う。helios-base と helios にも、同じ式で速度を選ぶ所がある (helios-base の `strict_check_pass_generator.cpp` の 107 行、helios の `generator_pass2026.cpp` の 96 行など)。(4.2.2 の B10、§8)
   - (2027-01-02) 試合の記録 (6 試合、74,125 回の決定) では、B10 の修正の前に、`velCount()` が 1000 の選手が延べ 483,572 人いた。そのうち 290,300 人は、前に見た速度を持ち、180,379 人の速度は 21 サイクル以上前のものだった。B10 の修正で、初めて見えたときの速度だけを持つ選手が加わり、290,300 人は 294,662 人になる。
 - [ ] (2027-01-02) 位置推定 (`Localization`) を、`server_param` を受け取った後に作る。`LocalizationDefault` は、作るときに `ObjectTable::createLandmarkMap()` (`rcsc/player/object_table.cpp` の 72 行) で `ServerParam::goalHalfWidth()` を読み、ゴールポストの 4 本の旗の座標を決める。今は、サーバへ接続する前の `PlayerAgent::initImpl()` (`rcsc/player/player_agent.cpp` の 852・853 行) で作るので、サーバが `goal_width` を変えても、既定値の 14.02 のままになる。フィールドとペナルティエリアの大きさは librcsc の中の定数なので、影響するのは `goal_width` だけである。(2.5、§8)
-  - (2027-01-02) 利用者は、`handleServerParam()` の中で `setLocalization()` を呼べばよい。`handleServerParam()` は `server_param` を読み込んだ直後に呼ばれるので、今のままでも動く。このことは、この計画の Phase 5 で、`WorldModel::setLocalization()` のコメントに書く。
+  - (2027-01-02) 利用者は、`handleServerParam()` の中で `setLocalization()` を呼べばよい。`handleServerParam()` は `server_param` を読み込んだ直後に呼ばれるので、今のままでも動く。このことは、この計画の Phase 5 で、`WorldModel::setLocalization()` のコメントに書いた。
   - (2027-01-02) 既定の `LocalizationDefault` は、`PlayerAgent::Impl::analyzeServerParam()` で、`handleServerParam()` を呼ぶ前 (2088 行の前) に作る。ただし、`server_param` は init の返事の後に届き、`WorldModel::init()` (`rcsc/player/world_model.cpp` の 399 行) は、位置推定が null だと失敗する。移すだけでは接続できなくなるので、この確かめも直す。利用者が `initImpl()` で設定したものを、既定で上書きしないようにもする。
   - (2027-01-02) helios の `LocalizationPFilter` も、`ObjectTable` をメンバに持つので、同じ影響を受ける。

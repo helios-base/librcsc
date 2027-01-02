@@ -299,9 +299,24 @@ public:
 
     /*!
       \brief set new localization method
-      \param localization pointer to the localization instance.
+      \param localization pointer to the localization instance. must not be null.
+
+      Call this in initImpl() of the agent, after PlayerAgent::initImpl(). PlayerAgent::initImpl()
+      sets LocalizationDefault, and overwrites the instance set in the constructor of the agent.
+      initImpl() is called before the connection to the server. If the instance needs the values
+      of ServerParam sent by the server, call this in handleServerParam() of the agent.
     */
     void setLocalization( std::shared_ptr< Localization > localization );
+
+    /*!
+      \brief set the matching algorithm between the seen or heard players and the remembered players.
+      \param matcher pointer to the matcher instance. if null, the default (PlayerMatcherDefault) is set.
+
+      This can be called in the constructor or in initImpl() of the agent.
+      Set it to PlayerAgent::M_worldmodel. The world model for fullstate does not use it.
+      See PlayerMatcher for an example.
+    */
+    void setPlayerMatcher( std::shared_ptr< PlayerMatcher > matcher );
 
     /*!
       \brief set intercept simuator.

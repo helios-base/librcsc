@@ -506,6 +506,23 @@ WorldModel::setLocalization( std::shared_ptr< Localization > localization )
 }
 
 /*-------------------------------------------------------------------*/
+/*!
+
+ */
+void
+WorldModel::setPlayerMatcher( std::shared_ptr< PlayerMatcher > matcher )
+{
+    if ( matcher )
+    {
+        M_player_matcher = matcher;
+    }
+    else
+    {
+        M_player_matcher = std::make_shared< PlayerMatcherDefault >();
+    }
+}
+
+/*-------------------------------------------------------------------*/
 void
 WorldModel::setInterceptSimulator( std::shared_ptr< InterceptSimulatorSelf > self )
 {

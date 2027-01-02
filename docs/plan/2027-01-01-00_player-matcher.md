@@ -671,6 +671,22 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 計画から決めたことと、確かめたことだけを書く。
 
 - B11: `run_test_world_model_players` に `testIllegalNumber` を足した。`Localization` が付けた 0、12、99、-2、1000000 と、視覚メッセージの 0 と 12 が、背番号のない選手として扱われることを確かめる。直す前のライブラリでは失敗する。範囲の外に書く前に失敗するように、配列の範囲の中に書く 0 を最初に確かめる。
+- `setPlayerMatcher()` は、4.5.1 のとおりに足した。`M_player_matcher` は null にならない。
+- `PlayerMatcher` のクラスのコメントには、4.5.1 の例のほかに、誤った使い方のときの動作と、既定の一部だけを変える方法も書いた。`run_test_player_matcher` は、コメントと同じ例のクラスを使う。
+- `run_test_player_matcher` に 10 個のケース (U1〜U10) を足した。`run_test_world_model_players` と同じ、文字列で書く場面を使う (`rcsc/player/detail/test_player_scene.h`)。`std::cerr` の出力を確かめるクラス `CerrCapture` も、このヘッダに足した。
+- 確かめたこと (コンパイラは 4.1.2 と同じ)
+
+| 確かめたこと | 結果 |
+|---|---|
+| テスト | `run_test_world_model_players` の 47 個、`run_test_player_matcher` の 28 個のケースが通る。前からある 46 個と 18 個は、変えていない |
+| ビルド | CMake は GCC と Clang で警告 0 件、CTest が 42 件中 42 件。Autotools (GCC) も警告 0 件で、`make check` と `make distcheck` が 36 件中 36 件。デバッグ出力を有効にしても、警告 0 件でビルドできる |
+| 足したコードを 1 か所ずつ変えた 27 種類の変更 (B11 が 13 種類、差し替えが 14 種類) | すべて見つけた。視覚の照合の 85 種類 (4.3.2) と、聴覚の照合の 82 種類 (4.4.2) で見つかる数は、83 と 80 のまま変わらない |
+| サニタイザ | AddressSanitizer と UndefinedBehaviorSanitizer の報告は 0 件 (2 つのテスト) |
+| 乱数で作った試合の、Phase 4 との比較 (6.2 の 2。32 種類の条件で、230,400 サイクル) | 選手のすべての値で、差 0 件 |
+| 実際の試合の再生の、Phase 4 との比較 (4.2.2 と同じ 121 のログ、74,125 回の決定) | 選手のすべての値、捕球の予測、蹴れる選手、ラインで、差 0 件 |
+| 利用側のビルド | helios-base (`08cd912`)、helios (`189915fa`)、soccerwindow2 (`eb8e5d2`) の `develop` が、ソースを変えずに、警告 0 件でビルドできる |
+| 実際の試合 (6.2 の 3。同期モード、6,000 サイクル、helios-base どうし) | 既定の照合の試合と、左のチームの 11 人が `PlayerMatcher` のコメントの例を使う試合が、どちらも最後まで進み、helios-base の `test/run_game.sh` の確かめを通る。不正な組、不正な背番号、エラーの出力はない |
+| doxygen | ライブラリの警告は増えていない |
 
 ### 4.6 利用側への影響
 
@@ -766,16 +782,16 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 | M7 | 3 | 先に作った組を保つ (`testKeepPairs`) |
 | M8、M9 | 4 | 手で組んだ選手での `PlayerMatcherDefault::matchHeard()`: 背番号で聞いた選手と、ゴールキーパーとして聞いた敵。聞いた選手から作る `Assignment` と、聞いた選手を 1 人ずつ処理する順も含む (`testHeardAssignment`、`testHeardNumber`、`testHeardDistance`、`testHeardGoalie`、`testHeardGoalieDistance`、`testHeardTie`、`testHeardOrder`) |
 | M10 | 4 | `matchHeard()` でも、先に作った組を保つ (`testKeepHeardPairs`) |
-| U1 | 5 | 自分の位置が有効でないときは、`matchSeen()` が呼ばれず、`matchHeard()` は呼ばれる (聴覚の照合は、今も自分の位置を確かめない)。fullstate の後は、どちらも呼ばれない。何も聞いていないときは、`matchHeard()` が呼ばれない |
-| U2 | 5 | `SeenInput` と `HeardInput` の内容: 順、所属、タイプが null でないこと、同じ背番号の報告が 1 つの要素になること |
-| U3 | 5 | エージェントのコンストラクタと `initImpl()` のどちらで設定しても使われる。null で既定に戻る |
-| U4 | 5 | 4.5.1 の例の照合の結果が使われ、既定と違う対応になる |
-| U5 | 5 | 一部の組を先に作り、残りを既定に任せる (`matchSeen()` と `matchHeard()`) |
-| U6 | 5 | すべての組み合わせを `assign()` する照合。エラーの行は、1 回の呼び出しにつき 1 行だけ出る |
-| U7 | 5 | 例外を投げる照合。選手のリストが変わらない |
-| U8 | 5 | 照合の関数の中で、照合を差し替える |
-| U9 | 5 | 組を 1 つも作らない照合で、毎回ゴールキーパーが見え、行動を決めた後にも視覚メッセージが届く場合に、止まらない |
-| U10 | 5 | `matchHeard()` だけを差し替えると、視覚の照合は既定のままになる |
+| U1 | 5 | 自分の位置が有効でないときは、`matchSeen()` が呼ばれず、`matchHeard()` は呼ばれる (聴覚の照合は、今も自分の位置を確かめない)。fullstate の後は、どちらも呼ばれない。何も聞いていないときは、`matchHeard()` が呼ばれない (`testCalls`) |
+| U2 | 5 | `SeenInput` と `HeardInput` の内容: 順、所属、タイプが null でないこと、同じ背番号の報告が 1 つの要素になること、1〜11 以外の背番号が渡らないこと (B11) (`testInputs`) |
+| U3 | 5 | エージェントのコンストラクタと `initImpl()` のどちらで設定しても使われる。null で既定に戻る (`testSetByAgent`) |
+| U4 | 5 | 4.5.1 の例の照合の結果が使われ、既定と違う対応になる (`testExample`) |
+| U5 | 5 | 一部の組を先に作り、残りを既定に任せる (`matchSeen()` と `matchHeard()`) (`testPartialMatcher`) |
+| U6 | 5 | すべての組み合わせを `assign()` する照合。エラーの行は、1 回の呼び出しにつき 1 行だけ出る (`testIllegalPairs`) |
+| U7 | 5 | 例外を投げる照合。選手のリストが変わらない (`testException`) |
+| U8 | 5 | 照合の関数の中で、照合を差し替える (`testReplaceInCall`) |
+| U9 | 5 | 組を 1 つも作らない照合で、毎回ゴールキーパーが見え、行動を決めた後にも視覚メッセージが届く場合に、止まらない (`testNoPair`) |
+| U10 | 5 | `matchHeard()` だけを差し替えると、視覚の照合は既定のままになる (`testReplaceHeardOnly`) |
 
 ケースを作るときの注意 (確かめ用のコードでわかったこと):
 
@@ -939,3 +955,11 @@ M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
 - `docs/todo.md` の、聴覚の照合の 2 つの項目で、指す関数を切り出した先に直した。`world_model.cpp` の行番号を書いていた 2 つの項目では、行番号を消した。
 - 確かめていないこと: macOS。切り出した形での実際の試合 (記録の再生だけを行った。Phase 5 で行う)。
 - この後: Phase 5 (`setPlayerMatcher()` の公開)。
+
+### 2027-01-02: Phase 5 を実装した
+
+- `WorldModel::setPlayerMatcher()` を公開し、利用者の照合で差し替えられるようにした。実装したことと確かめたことは、4.5.2 に書いた。
+- 背番号の範囲の不具合 (B11) を、この Phase で直すことに決めた (D17)。差し替えの公開とは別のコミットで直した。
+- `docs/todo.md` の元の項目 (選手の照合を `WorldModel` から分ける) にチェックを入れた。`setLocalization()` の使い方をコメントに書いたので、位置推定の既定の項目の記述も直した。
+- 確かめていないこと: macOS。fullstate を使う設定での実際の試合。
+- この後: 取り込みの準備 (`./bump-version.sh`、PR の案)。

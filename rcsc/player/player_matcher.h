@@ -50,6 +50,7 @@ class WorldModel;
 
   matchSeen() and matchHeard() only decide the pairs. WorldModel localizes the seen players
   before matchSeen(), and updates, creates, and removes the player objects after them.
+  Set the matcher by WorldModel::setPlayerMatcher().
   Derive from PlayerMatcherDefault to replace only one of the two functions.
 
   The rules for the matcher:
@@ -81,6 +82,64 @@ class WorldModel;
     getOpponentNearestTo(), and the kickable players. They can find no player, or use the
     players of the last decision. Do not use interceptTable(), which can have the pointers to
     the removed players. Use SeenInput::memory_ and HeardInput::memory_.
+
+  If a matcher does something wrong:
+  - The illegal pairs are ignored, and WorldModel reports the number of them to std::cerr. The
+    other pairs are used. See Assignment::assign().
+  - WorldModel does not catch the exceptions. The lists of the players are not changed by the call.
+  - If the matcher calls WorldModel::setPlayerMatcher(), the new one is used from the next call.
+
+  This example replaces only the matching of the seen players, and assigns the nearest pair
+  first. (PlayerMatcherDefault processes the seen players one by one.)
+  \code{.cpp}
+  class ShortestPairFirstMatcher
+      : public rcsc::PlayerMatcherDefault { // matchHeard() is not changed
+  public:
+      void matchSeen( const rcsc::WorldModel &,
+                      const SeenInput & input,
+                      Assignment & assignment ) override
+        {
+            struct Pair {
+                double dist_;
+                std::size_t seen_;
+                std::size_t memory_;
+            };
+
+            assign_same_unum( input, assignment );
+
+            std::vector< Pair > pairs;
+            for ( std::size_t s = 0; s < input.seen_.size(); ++s )
+            {
+                for ( std::size_t m = 0; m < input.memory_.size(); ++m )
+                {
+                    const double dist = movable_distance( input, s, m );
+                    if ( assignment.canAssign( s, m )
+                         && dist < IMPOSSIBLE )
+                    {
+                        pairs.push_back( { dist, s, m } );
+                    }
+                }
+            }
+
+            std::stable_sort( pairs.begin(), pairs.end(),
+                              []( const Pair & lhs, const Pair & rhs ) { return lhs.dist_ < rhs.dist_; } );
+
+            for ( const Pair & p : pairs )
+            {
+                if ( assignment.canAssign( p.seen_, p.memory_ ) )
+                {
+                    assignment.assign( p.seen_, p.memory_ );
+                }
+            }
+        }
+  };
+
+  // in initImpl() of the agent
+  M_worldmodel.setPlayerMatcher( std::make_shared< ShortestPairFirstMatcher >() );
+  \endcode
+
+  To change only a part of the default, assign your pairs first, and then call
+  PlayerMatcherDefault::matchSeen() or PlayerMatcherDefault::matchHeard(), which keeps them.
 */
 class PlayerMatcher {
 public:

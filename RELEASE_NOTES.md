@@ -14,6 +14,26 @@ The first version also has all the changes made since 2026-11-21, when the versi
 
 ## Unreleased
 
+- (2027-01-02) Added `rcsc::PlayerMatcher`, the abstract class of the algorithm that decides which player in the memory of `WorldModel` each seen or heard player is,
+  and `WorldModel::setPlayerMatcher()`, which replaces the algorithm with yours.
+  The algorithm used so far was moved from `WorldModel` to `rcsc::PlayerMatcherDefault`, and is still the default.
+
+  To replace it, derive a class from `PlayerMatcherDefault`, override `matchSeen()`, `matchHeard()`, or both of them,
+  and set it in the constructor or in `initImpl()` of your agent:
+  ```cpp
+  M_worldmodel.setPlayerMatcher( std::make_shared< MyPlayerMatcher >() );
+  ```
+  The matcher only decides the pairs of the players. `WorldModel` still updates, creates, and removes the players.
+  The comment of `PlayerMatcher` (`rcsc/player/player_matcher.h`) has the rules for the matcher and an example.
+
+  Build your program again, because the sizes of `WorldModel` and `PlayerAgent` changed. You do not need to change your source code.
+  Apart from the fixes below, the default gives different results from the previous version only in these rare cases:
+  - Your `Localization` reads the players of `WorldModel` in `localizePlayer()`. All the seen players are now localized before the matching,
+    so the lists of the players have all the players in the memory, instead of those that are not matched yet.
+    After a fullstate message, `playerTypePtr()` of these players can be null until the next decision.
+  - Your `Localization` gives a uniform number to a player whose team was not seen, and two or more reports of the players are heard in the same cycle.
+  - No decision is made in the cycle of a fullstate message, and in the next cycle a player is heard without a see message.
+    `kickableOpponent()` and `maybeKickableOpponent()` can be different.
 - (2027-01-02) Fixed `WorldModel`: when two or more players of a team were recognized as the goalie and 17 or more players of the team were in the memory,
   the program could crash or never return from the update by a see message, because the order of the goalies was inconsistent.
 - (2027-01-02) Fixed `PlayerObject` made from a seen player: `card()` and `lastSeenMoveAccuracy()` were not initialized until they were updated.
