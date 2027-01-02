@@ -90,4 +90,12 @@ if(LIBRCSC_UNIT_TESTS)
   target_link_libraries(run_test_player_agent PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
   add_test(NAME run_test_player_agent COMMAND run_test_player_agent)
   librcsc_set_unit_test_environment(run_test_player_agent)
+
+  # the players that rcsc::WorldModel has after the see, hear and fullstate messages
+  # (docs/plan/2027-01-01-00_player-matcher.md 4.1)
+  add_executable(run_test_world_model_players test_world_model_players.cpp)
+  target_link_libraries(run_test_world_model_players PRIVATE rcsc_build_settings rcsc PkgConfig::CPPUNIT)
+  add_test(NAME run_test_world_model_players COMMAND run_test_world_model_players)
+  librcsc_set_unit_test_environment(run_test_world_model_players)
+  set_tests_properties(run_test_world_model_players PROPERTIES TIMEOUT 180)
 endif()

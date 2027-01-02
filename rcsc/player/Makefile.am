@@ -69,6 +69,10 @@ librcsc_playerinclude_HEADERS = \
 	world_model.h \
 	world_state.h
 
+# used only by the unit tests (not installed)
+noinst_HEADERS = \
+	detail/test_player_scene.h
+
 AM_CPPFLAGS = -I$(top_srcdir)
 AM_CFLAGS = -Wall -W
 AM_CXXFLAGS = -Wall -W
@@ -80,7 +84,8 @@ if UNIT_TEST
 TESTS = \
 	run_test_player_predicate \
 	run_test_debug_client \
-	run_test_player_agent
+	run_test_player_agent \
+	run_test_world_model_players
 endif
 
 check_PROGRAMS = $(TESTS)
@@ -128,6 +133,25 @@ run_test_player_agent_LDADD = \
 run_test_player_predicate_SOURCES = test_player_predicate.cpp
 run_test_player_predicate_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
 run_test_player_predicate_LDADD = \
+	librcsc_player.la \
+	$(top_builddir)/rcsc/formation/librcsc_formation.la \
+	$(top_builddir)/rcsc/common/librcsc_common.la \
+	$(top_builddir)/rcsc/clang/librcsc_clang.la \
+	$(top_builddir)/rcsc/net/librcsc_net.la \
+	$(top_builddir)/rcsc/gz/librcsc_gz.la \
+	$(top_builddir)/rcsc/rcg/librcsc_rcg.la \
+	$(top_builddir)/rcsc/param/librcsc_param.la \
+	$(top_builddir)/rcsc/time/librcsc_time.la \
+	$(top_builddir)/rcsc/geom/librcsc_geom.la \
+	$(top_builddir)/rcsc/util/librcsc_util.la \
+	$(CPPUNIT_LIBS)
+
+# the players that rcsc::WorldModel has after the see, hear and fullstate messages
+# (docs/plan/2027-01-01-00_player-matcher.md 4.1).
+# librcsc.la is built after this directory. Link the convenience libraries used by PlayerAgent.
+run_test_world_model_players_SOURCES = test_world_model_players.cpp
+run_test_world_model_players_CXXFLAGS = $(CPPUNIT_CFLAGS) -Wall -W
+run_test_world_model_players_LDADD = \
 	librcsc_player.la \
 	$(top_builddir)/rcsc/formation/librcsc_formation.la \
 	$(top_builddir)/rcsc/common/librcsc_common.la \

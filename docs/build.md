@@ -225,6 +225,8 @@ The tests of the CMake build are:
 | `run_test_coach_debug_client` | the unit test of the shapes written by `rcsc::CoachDebugClient` in `rcsc/coach`, with a UDP socket on 127.0.0.1 as the debug server (CppUnit) |
 | `run_test_player_predicate` | the unit test of the player predicates of `rcsc/player` given by reference (e.g. the composite predicates of temporary objects). It also checks at compile time that a pointer to a predicate (a raw pointer or `std::shared_ptr`) is not accepted (CppUnit) |
 | `run_test_debug_client` | the unit test of the shapes and the heatmaps written by `rcsc::DebugClient` in `rcsc/player` (e.g. the order of the messages, and the largest message), with a UDP socket on 127.0.0.1 as the debug server, and a file in the temporary directory (CppUnit) |
+| `run_test_player_agent` | the unit test of the objects owned by `rcsc::PlayerAgent` and `rcsc::ActionEffector` in `rcsc/player` and given by `std::unique_ptr` (the actions and their copies, the intention, the say messages and the parsers), and of the deprecated forms taking a raw pointer (CppUnit) |
+| `run_test_world_model_players` | the unit test of the players held by `rcsc::WorldModel` in `rcsc/player` after the see, hear, and fullstate messages: which remembered player each seen or heard player is, the limit of the number of the players, and the order of the messages. The scenes are written in strings (`rcsc/player/detail/test_player_scene.h`, not installed) (CppUnit) |
 | `run_test_coach_agent` | the unit test of `rcsc::CoachAgent` in `rcsc/coach`: no decision and no command by the timeout before the reply to the init command, with a UDP socket on 127.0.0.1 as the server, and the option `--transport` (the default `udp`, a connection by `tcp` and `TCP` to a TCP socket on 127.0.0.1, an unknown value that fails `init()`, and a message longer than 8192 bytes given to the parser of the agent) (CppUnit) |
 | `install` | installs librcsc into `test-install` in the build directory, for the following tests |
 | `installed_headers` | each installed header file can be compiled alone (e.g. no header file that it includes is missing in the installation), and none of them includes the Boost headers |
@@ -242,7 +244,7 @@ The tests of the CMake build are:
   The tests of the connection to rcssserver (`run_test_online_client`, `run_test_online_client_signal`, `run_test_online_client_tcp` and `run_test_coach_agent`)
   stop themselves by `alarm()` after 120 seconds if they hang, and CTest stops them after 180 seconds.
   `run_test_online_client_tcp` takes about 5 seconds, the time limit of the connection.
-  `run_test_message_splitter` also stops itself by `alarm()` after 120 seconds.
+  `run_test_message_splitter` and `run_test_world_model_players` also stop themselves by `alarm()` after 120 seconds, and CTest stops the latter after 180 seconds.
 - The `install` test does not change `install_manifest.txt` of your installation, so the `uninstall` target still works for it.
 - `-DBUILD_TESTING=OFF` disables all the tests.
 
