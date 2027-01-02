@@ -28,6 +28,9 @@ The first version also has all the changes made since 2026-11-21, when the versi
 - (2027-01-02) Fixed `PlayerObject::id()`: two players of `WorldModel` could have the same value, because the values restarted from 1 by a fullstate message, or when another `WorldModel` in the program was updated.
   They now keep increasing in the program, and are never used again for another player.
   The library no longer calls `PlayerObject::reset_player_count()`, which is only for the tests.
+- (2027-01-02) Fixed `PlayerObject::seenVelCount()`: it stayed 0 after the velocity was seen once. It is now the number of the cycles since then, as those of the ball and self.
+  If your program uses a condition such as `player->seenVelCount() == 0`, the condition is now true only in the cycle in which the velocity was seen,
+  calculated from the two seen positions, or given by a fullstate message.
 
 ## 20270101.03
 

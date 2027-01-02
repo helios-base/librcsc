@@ -184,6 +184,7 @@ PlayerObject::update()
     M_seen_pos_count = std::min( 1000, M_seen_pos_count + 1 );
     M_heard_pos_count = std::min( 1000, M_heard_pos_count + 1 );
     M_vel_count = std::min( 1000, M_vel_count + 1 );
+    M_seen_vel_count = std::min( 1000, M_seen_vel_count + 1 );
     M_body_count = std::min( 1000, M_body_count + 1 );
     M_face_count = std::min( 1000, M_face_count + 1 );
     M_pointto_count = std::min( 1000, M_pointto_count + 1 );

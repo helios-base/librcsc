@@ -133,6 +133,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testLostKickable );
     CPPUNIT_TEST( testHeardGoalieOfUnknownPlayers );
     CPPUNIT_TEST( testId );
+    CPPUNIT_TEST( testSeenVelCount );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1376,6 +1377,37 @@ public:
           other.wm_.updateGameMode( rcsc::GameMode( rcsc::GameMode::BeforeKickOff, rcsc::NEUTRAL, other.now(), 0, 0 ), other.now() );
           CPPUNIT_ASSERT_EQUAL( std::string( "o8#3(60,0)" ), other.play( "o8(60,0)" ) );
           CPPUNIT_ASSERT_EQUAL( std::string( "o9#4(70,0)" ), other.play( "o9(70,0)" ) );
+      }
+
+    // B7: seenVelCount() stayed 0 after the velocity was seen once
+    void testSeenVelCount()
+      {
+          rcsc::Localization::PlayerT seen;
+          seen.pos_ = seen.rpos_ = Vector2D( 20.0, 0.0 );
+          seen.vel_.assign( 0.5, 0.0 );
+
+          PlayerObject player( rcsc::RIGHT, seen );
+          player.updateBySee( rcsc::RIGHT, seen );
+          for ( int i = 0; i <= 3; ++i )
+          {
+              CPPUNIT_ASSERT_EQUAL( i, player.seenVelCount() );
+              player.update();
+          }
+          player.updateBySee( rcsc::RIGHT, seen );
+          CPPUNIT_ASSERT_EQUAL( 0, player.seenVelCount() );
+
+          // the upper limit is the same as that of the other counts
+          player.forget();
+          player.update();
+          CPPUNIT_ASSERT_EQUAL( 1000, player.seenVelCount() );
+
+          // the velocity given by the movement
+          PlayerScene scene;
+          for ( const Case & c : { Case{ "o5(20,0) | o5(20.5,0)", "0" }, Case{ "see", "1" }, Case{ "x3", "4" }, Case{ "fo5(21,0)", "0" }, Case{ "see", "1" } } )
+          {
+              scene.play( c.script );
+              CPPUNIT_ASSERT_EQUAL_MESSAGE( c.script, std::stoi( c.expected ), scene.wm_.opponentObjects().front().seenVelCount() );
+          }
       }
 };
 
