@@ -12,6 +12,11 @@ The changes that are not in a version yet are written under `## Unreleased`.
 
 The first version also has all the changes made since 2026-11-21, when the version was only the year (`2026`).
 
+## Unreleased
+
+- (2027-01-02) Fixed `WorldModel`: when two or more players of a team were recognized as the goalie and 17 or more players of the team were in the memory,
+  the program could crash or never return from the update by a see message, because the order of the goalies was inconsistent.
+
 ## 20270101.03
 
 - (2027-01-01) Added the virtual function `copy()` to `rcsc::NeckAction`, `ViewAction`, `FocusAction` and `ArmAction`. It returns the copy of the action as `std::unique_ptr`.

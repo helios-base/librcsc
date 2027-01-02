@@ -282,8 +282,10 @@ struct PlayerPtrAccuracySorter {
     bool operator()( const PlayerObject * lhs,
                      const PlayerObject * rhs ) const
       {
-          if ( lhs->goalie() ) return true;
-          if ( rhs->goalie() ) return false;
+          if ( lhs->goalie() != rhs->goalie() )
+          {
+              return lhs->goalie();
+          }
           if ( lhs->unum() != Unum_Unknown
                && rhs->unum() == Unum_Unknown )
           {
@@ -3045,7 +3047,7 @@ WorldModel::localizePlayers( const VisualSensor & see )
     int unknown_count = M_unknown_players.size();
     int total_count = unknown_count + teammate_count + opponent_count;
     while ( unknown_count > 0
-            && total_count > 25 ) //11 * 2 - 1 )
+            && total_count > 25 )
     {
 #ifdef DEBUG_PRINT_PLAYER_UPDATE
         dlog.addText( Logger::WORLD,

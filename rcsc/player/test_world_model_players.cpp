@@ -29,6 +29,7 @@
 // The expected values are those of the matching before it is separated from
 // WorldModel, including its quirks (Q1-Q4). Do not change them in the
 // refactoring. (docs/plan/2027-01-01-00_player-matcher.md 2.2, 2.3, 4.1, S10)
+// The cases of the bugs fixed before the separation (B1-B8) are at the end. (2.4, 4.2)
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -122,6 +123,8 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testNoDecision );
     CPPUNIT_TEST( testCardAndFullstate );
     CPPUNIT_TEST( testKickable );
+    // fixed bugs
+    CPPUNIT_TEST( testManyGoalies );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1188,6 +1191,32 @@ public:
               fullstate.play( "t3(20,0) | ft3" + pos + after );
               CPPUNIT_ASSERT( fullstate.wm_.kickableTeammate() );
           }
+      }
+
+    // B1: two or more goalies in 17 or more players. std::sort() read the outside of the array,
+    // if the goalies were at two of the second, the middle and the last of it (GCC).
+    void testManyGoalies()
+      {
+          for ( int goalies = 2; goalies <= 30; ++goalies )
+          {
+              std::string script;
+              for ( int i = 0; i < 30; ++i )
+              {
+                  script += ( i < goalies ? "o1g(" : "o(" ) + std::to_string( 10 + i * 3 ) + ",0) ";
+              }
+
+              PlayerScene scene;
+              scene.play( script );
+              CPPUNIT_ASSERT_EQUAL( std::size_t( 11 ), scene.wm_.opponentObjects().size() );
+              // the goalies are not removed before the other players
+              CPPUNIT_ASSERT_EQUAL( std::min( goalies, 11 ),
+                                    static_cast< int >( std::count_if( scene.wm_.opponentObjects().begin(), scene.wm_.opponentObjects().end(),
+                                                                       []( const PlayerObject & p ) { return p.goalie(); } ) ) );
+          }
+
+          // the goalies are compared in the same way as the other players: the one (#1) without the number is removed
+          checkIds( "/ 2 3 4 5 6 7 8 9 10 11 12 / ",
+                    "hg(65,-20) | o1g(20,0) o1g(25,0) o1g(30,0) o1g(35,0) o1g(40,0) o1g(45,0) o1g(50,0) o1g(55,0) o1g(60,0) o1g(65,0) o1g(70,0)" );
       }
 };
 
