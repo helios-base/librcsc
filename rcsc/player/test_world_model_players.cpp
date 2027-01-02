@@ -29,7 +29,7 @@
 // The expected values are those of the matching before it is separated from
 // WorldModel, including its quirks (Q1-Q4). Do not change them in the
 // refactoring. (docs/plan/2027-01-01-00_player-matcher.md 2.2, 2.3, 4.1, S10)
-// The cases of the bugs fixed before the separation (B1-B10) are at the end. (2.4, 4.2)
+// The cases of the fixed bugs (B1-B11) are at the end. (2.4, 4.2, 4.5)
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -58,6 +58,7 @@ using rcsc::PlayerType;
 using rcsc::PlayerTypeSet;
 using rcsc::ServerParam;
 using rcsc::Vector2D;
+using rcsc::test::CerrCapture;
 using rcsc::test::PlayerScene;
 using rcsc::test::SceneLocalization;
 
@@ -140,6 +141,7 @@ class WorldModelPlayersTest
     CPPUNIT_TEST( testLostKickableByFullstate );
     CPPUNIT_TEST( testUnregisteredType );
     CPPUNIT_TEST( testNewPlayerVelocity );
+    CPPUNIT_TEST( testIllegalNumber );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1547,6 +1549,46 @@ public:
                   p->update();
               }
           }
+      }
+
+    // B11: the number other than 1-11 was used as the index of the arrays of ourPlayer() and theirPlayer()
+    void testIllegalNumber()
+      {
+          // The number 0 is written in the range of the arrays. Check it first, so that the test fails
+          // without writing out of the range if the numbers are not checked.
+          for ( const int unum : { 0, 12, 99, -2, 1000000 } )
+          {
+              PlayerScene scene;
+              scene.localization_->guess_unum_ = unum;
+              scene.localization_->guess_x_ = 0.0;
+
+              const CerrCapture cerr;
+              CPPUNIT_ASSERT_EQUAL( std::string( "t#3(25,0) o5#1(20,0) o#2(30,0) u#4(40,0)" ),
+                                    scene.play( "o5(20,0) o(30,0) t(25,0) u(40,0)" ) );
+              CPPUNIT_ASSERT_EQUAL( std::string( "our : 7 [1, 0] ***ERROR*** (WorldModel::localizeSeenPlayers)"
+                                                 " 3 illegal uniform number(s) of the seen players were ignored.\n" ),
+                                    cerr.str() );
+              CPPUNIT_ASSERT( ! scene.wm_.ourPlayer( unum ) );
+              CPPUNIT_ASSERT( ! scene.wm_.theirPlayer( unum ) );
+              CPPUNIT_ASSERT( scene.wm_.theirPlayer( 5 ) == &scene.wm_.opponentObjects().front() );
+
+              // the same as the players without the number: matched by the distance, and the known number is kept
+              CPPUNIT_ASSERT_EQUAL( std::string( "t#3(25.5,0) o5#1(20.5,0) o#2(30.5,0) u#4(40.5,0)" ),
+                                    scene.play( "o(20.5,0) o(30.5,0) t(25.5,0) u(40.5,0)" ) );
+          }
+
+          // the number in the see message
+          const CerrCapture cerr;
+          check( {
+              { "o0(20,0) t0(30,0)", "t#2(30,0) o#1(20,0)" },
+              { "o12(20,0) t12(30,0)", "t#2(30,0) o#1(20,0)" },
+              { "o1(20,0) o11(30,0) t1(40,0) t11(50,0)", "t1#3(40,0) t11#4(50,0) o1#1(20,0) o11#2(30,0)" },
+          } );
+          CPPUNIT_ASSERT_EQUAL( std::string( "our : 7 [1, 0] ***ERROR*** (WorldModel::localizeSeenPlayers)"
+                                             " 2 illegal uniform number(s) of the seen players were ignored.\n"
+                                             "our : 7 [1, 0] ***ERROR*** (WorldModel::localizeSeenPlayers)"
+                                             " 2 illegal uniform number(s) of the seen players were ignored.\n" ),
+                                cerr.str() );
       }
 };
 

@@ -2693,6 +2693,7 @@ WorldModel::localizeSeenPlayers( const VisualSensor & see ) const
     const double MY_FACE_ERR = self().faceError();
 
     std::vector< Localization::PlayerT > seen_players;
+    int illegal_unum_count = 0;
 
     for ( const SeenGroup & group : groups )
     {
@@ -2713,8 +2714,27 @@ WorldModel::localizeSeenPlayers( const VisualSensor & see ) const
             }
 
             player.side_ = group.side_; // the value set by M_localize is not used
+
+            // The uniform number is used as the index of the arrays, e.g. M_our_players_array.
+            if ( player.unum_ != Unum_Unknown
+                 && ( player.unum_ < 1 || 11 < player.unum_ ) )
+            {
+                player.unum_ = Unum_Unknown;
+                ++illegal_unum_count;
+            }
+
             seen_players.push_back( player );
         }
+    }
+
+    if ( 0 < illegal_unum_count )
+    {
+        std::cerr << teamName() << " : " << self().unum() << ' '
+                  << time()
+                  << " ***ERROR*** (WorldModel::localizeSeenPlayers) "
+                  << illegal_unum_count
+                  << " illegal uniform number(s) of the seen players were ignored."
+                  << std::endl;
     }
 
     return seen_players;

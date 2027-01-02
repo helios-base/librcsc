@@ -47,6 +47,7 @@
 #include <rcsc/game_time.h>
 
 #include <cstdio>
+#include <iostream>
 #include <memory>
 #include <regex>
 #include <sstream>
@@ -64,6 +65,34 @@ class EmptyAgent
 protected:
     void actionImpl() override
       { }
+};
+
+/*!
+  \brief captures std::cerr while this object exists
+*/
+class CerrCapture {
+private:
+    std::ostringstream M_os;
+    std::streambuf * M_old;
+
+    // not used
+    CerrCapture( const CerrCapture & ) = delete;
+    CerrCapture & operator=( const CerrCapture & ) = delete;
+
+public:
+    CerrCapture()
+        : M_old( std::cerr.rdbuf( M_os.rdbuf() ) )
+      { }
+
+    ~CerrCapture()
+      {
+          std::cerr.rdbuf( M_old );
+      }
+
+    std::string str() const
+      {
+          return M_os.str();
+      }
 };
 
 /*!

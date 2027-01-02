@@ -37,6 +37,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
   The default type is now used for such a player.
 - (2027-01-02) Fixed `PlayerObject` made from a seen player: when the velocity was seen, `seenVel()` stayed (0, 0) and `seenVelCount()` stayed 1000. They are now the seen velocity and 0.
   As a result, if such a player is seen again and its velocity is not known, the interception prediction uses the velocity seen before, as it does for the other players.
+- (2027-01-02) Fixed `WorldModel`: if your `Localization` gave a seen player a uniform number other than 1 to 11, the program wrote out of the range of an array.
+  Such a number is now replaced with `Unum_Unknown`, and the number of the replaced players is reported to `std::cerr`.
 
 ## 20270101.03
 

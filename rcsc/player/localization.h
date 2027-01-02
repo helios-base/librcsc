@@ -55,7 +55,7 @@ public:
     */
     struct PlayerT {
         SideID side_; //!< side id
-        int unum_; //!< uniform number
+        int unum_; //!< uniform number, 1 to 11 or Unum_Unknown. WorldModel replaces the other values with Unum_Unknown.
         bool goalie_; //!< true if goalie
         Vector2D pos_; //!< global coordinate
         Vector2D rpos_; //!< relative coordinate
