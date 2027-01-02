@@ -18,6 +18,8 @@ The first version also has all the changes made since 2026-11-21, when the versi
   the program could crash or never return from the update by a see message, because the order of the goalies was inconsistent.
 - (2027-01-02) Fixed `PlayerObject` made from a seen player: `card()` and `lastSeenMoveAccuracy()` were not initialized until they were updated.
   They are now `NO_CARD` and 1000, and `lastSeenMove()` is `Vector2D::INVALIDATED` instead of (0, 0), as those of the other new players.
+- (2027-01-02) Fixed `WorldModel`: the program crashed when the players of a see message were matched with a player in the memory whose `playerTypePtr()` was null,
+  i.e. when no decision was made after a fullstate message, or when the type was not registered in `PlayerTypeSet`. The matching now uses the default type for the player.
 
 ## 20270101.03
 

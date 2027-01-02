@@ -128,6 +128,7 @@ class WorldModelPlayersTest
     // fixed bugs
     CPPUNIT_TEST( testManyGoalies );
     CPPUNIT_TEST( testNewPlayer );
+    CPPUNIT_TEST( testNoPlayerType );
     CPPUNIT_TEST_SUITE_END();
 
 private:
@@ -1239,6 +1240,30 @@ public:
           CPPUNIT_ASSERT_EQUAL( static_cast< int >( rcsc::NO_CARD ), static_cast< int >( card ) );
           CPPUNIT_ASSERT( ! move.isValid() );
           CPPUNIT_ASSERT_EQUAL( 1000, move_accuracy );
+      }
+
+    // B3: the matching used the null type. The default type is used instead.
+    void testNoPlayerType()
+      {
+          check( {
+              // no decision after fullstate
+              { "fo5(20,0) ft3(30,0) skip | o(21,0) t(31,0)", "t3#1(31,0) o5#2(21,0)" },
+              { "fo5(20,0) ft3(30,0) skip | u(22.59,0) u(32.61,0)", "t3#1(30,0)s1 o5#2(22.59,0) u#3(32.61,0)" },
+              // The type is not registered. The type is null again after the matching, and is also used in the
+              // decision, if the opponent is not seen in the cycle. So, the opponent is always seen here.
+              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | o(21,0) t(31,0)", "t3#2(31,0)? o5#1(21,0)?" },
+              { "type:o5=3 type:t3=3 o5(20,0) t3(30,0) | u(22.59,0) u(32.61,0)", "t3#2(30,0)s1? o5#1(22.59,0)? u#3(32.61,0)" },
+          } );
+
+          // not the fastest type: the player is between the limits of the two types after 10 cycles without decisions
+          PlayerTypeSet::instance().generate( 5 );
+          PlayerScene scene; // the fastest type is decided here
+          const double default_speed = PlayerTypeSet::i().get( rcsc::Hetero_Default )->realSpeedMax();
+          const double fastest_speed = PlayerTypeSet::i().get( rcsc::Hetero_Unknown )->realSpeedMax();
+          CPPUNIT_ASSERT( default_speed + 0.01 < fastest_speed );
+          const double d = ( default_speed + fastest_speed ) * 0.5 * 1.1 * 10 + 1.5;
+          scene.play( "fo5(20,0) skip | skip | skip | skip | skip | skip | skip | skip | skip | skip | u(" + std::to_string( 20.0 + d ) + ",0)" );
+          CPPUNIT_ASSERT_EQUAL( std::string( "/ 1 / 2 " ), scene.ids() );
       }
 };
 

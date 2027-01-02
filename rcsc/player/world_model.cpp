@@ -2755,6 +2755,20 @@ WorldModel::localizePlayers( const VisualSensor & see )
     const double MY_FACE_ERR = self().faceError();
 
     //////////////////////////////////////////////////////////////////
+    // The type is used by the matching. It is null, if the player was created by
+    // fullstate and no decision was made after that, or if the type is not registered.
+    for ( PlayerObject::List * players : { &M_teammates, &M_opponents, &M_unknown_players } )
+    {
+        for ( PlayerObject & p : *players )
+        {
+            if ( ! p.playerTypePtr() )
+            {
+                p.setPlayerType( Hetero_Default );
+            }
+        }
+    }
+
+    //////////////////////////////////////////////////////////////////
     // search order is very important !!
     //   If we replace the unknown player to unknown teammate,
     //   it may cause a mistake for pass target selection.
